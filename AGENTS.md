@@ -19,6 +19,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
 | `npm run test:unit` | Only the tests that need no download |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
+| `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
@@ -30,6 +31,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
+| `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, and opening the library from disk |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
@@ -37,7 +39,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `test/library/` | The same code on the real part library |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk is in `src/data`, `src/catalog` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk is in `src/data`, `src/catalog` and `src/cli`.
 
 ## Rules
 

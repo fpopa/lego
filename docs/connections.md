@@ -35,6 +35,7 @@ A part inherits the connections of every file it is drawn from, placed as it pla
 - **Mirrored files keep them.** LDCad's page gives `mirror=none`, drop it, as the default for clips and fingers. We keep them, and correct the rotation, because their mirror image is the same shape; an explicit `mirror=none` is obeyed. Generic shapes are kept only when round.
 - **`SNAP_INCL`** takes the other shadow file's own lines and those it includes, but not what its part inherits. The page says "non recursively"; without following includes, parts that include `3003.dat` would get nothing.
 - **`grid` has a second form** the page does not mention: three counts and three steps, for x, y and z.
+- **Fingers are centered on their position** unless the line says `center=false`. The page gives the opposite default, but then they would stick out of their parts: of 281 finger shapes, 190 fit inside their part only when centered, 3 only when not.
 - **Repairs:** 7 files have a mirrored or inexact `ori`; the axis is kept and the rest made a true rotation. A shape described twice at one place is listed once.
 - `MIRROR_INFO` and `HINTS` are for LDCad's editor and are skipped. An unknown `SNAP_` line is an error, so an update of the library cannot lose shapes silently.
 

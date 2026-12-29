@@ -110,6 +110,11 @@ describe('connections', () => {
     expect([clean(clip!.axis), clean(clip!.position)]).toEqual([[-1, 0, 0], [4, 2, -20]]);
   });
 
+  it('centers hinge fingers on their position, unless told not to', () => {
+    const line = '0 !LDCAD SNAP_FGR [seq=18 4 18] [radius=4] [pos=0 20 0]';
+    expect(positions(read([], [line, `${line} [center=false]`]))).toEqual([[0, 40, 0], [0, 20, 0]]);
+  });
+
   it('alternates hinge fingers and gaps from the first gender', () => {
     expect(read([], ['0 !LDCAD SNAP_FGR [group=h] [genderOfs=F] [seq=18 4 18] [radius=4]'])[0]).toMatchObject({
       kind: 'fingers',
