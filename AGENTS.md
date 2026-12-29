@@ -19,6 +19,7 @@ npm run data
 | `npm run test:unit` | Only the tests that need no download |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
+| `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
 
@@ -28,6 +29,7 @@ npm run data
 |---|---|
 | `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
+| `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, and opening the library from disk |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/headless/` | Running `src/render` in the installed Chrome |
@@ -37,7 +39,7 @@ npm run data
 | `test/library/` | The same code on the real part library |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/headless` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/headless` and `src/cli`.
 
 ## Rules
 
