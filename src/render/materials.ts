@@ -186,14 +186,68 @@ export function shadowOnly(): THREE.Material {
   return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 }
 
-/** One flat color. `through`: added to what is there, also where other things are in front. */
-export function flat(color: string, { through = false } = {}): THREE.Material {
-  return new THREE.MeshBasicMaterial({
-    color,
+/** What `marking` materials read about each new piece: see `MarkTable` in scene.ts. */
+export interface MarkUniforms {
+  marks: { value: THREE.Texture | null };
+  /** Where the pieces of the mesh being drawn start in the table. Below 0: they are not in it. */
+  first: { value: number };
+}
+
+/** Draws new pieces for the program to read, not for the eye. `color` is GLSL: `mark` holds the piece's row. */
+export function marking(color: string, { through = false } = {}): THREE.ShaderMaterial {
+  const uniforms: MarkUniforms = { marks: { value: null }, first: { value: -1 } };
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms: { ...uniforms },
+    vertexShader: /* glsl */ `
+      uniform sampler2D marks;
+      uniform float first;
+      flat out vec4 mark;
+      void main() {
+        mark = first < 0.0 ? vec4( -1.0 ) : texelFetch( marks, ivec2( int( first ) + gl_InstanceID, 0 ), 0 );
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: `flat in vec4 mark;\nout vec4 color;\nvoid main() { ${color} }`,
     side: THREE.DoubleSide,
-    toneMapped: false,
-    ...(through && { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }),
+    depthTest: !through,
+    depthWrite: !through,
   });
+}
+
+/** Of an arrow: how wide its head is, how long that is, and how wide the shaft is, for one of length 1. */
+const ARROW = { head: 0.62, neck: 0.5, shaft: 0.25 };
+
+/** A flat arrow that keeps its broad side to the camera. Drawn for the program to read, in green. */
+export function arrow(tip: THREE.Vector3, way: THREE.Vector3, length: number): THREE.Mesh {
+  const { head, neck, shaft } = ARROW;
+  const corners = [0, 0, neck, head / 2, neck, -head / 2, neck, shaft / 2, 1, shaft / 2, 1, -shaft / 2, neck, -shaft / 2];
+  // x: how far behind the tip, y: to the side.
+  const geometry = new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? 0 : corners[Math.floor(i / 3) * 2 + (i % 3)]!)), 3))
+    .setIndex([0, 1, 2, 3, 4, 5, 3, 5, 6]);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { tip: { value: tip }, way: { value: way }, size: { value: length } },
+    vertexShader: /* glsl */ `
+      uniform vec3 tip;
+      uniform vec3 way;
+      uniform float size;
+      void main() {
+        vec3 at = ( modelViewMatrix * vec4( tip, 1.0 ) ).xyz;
+        vec3 along = normalize( mat3( modelViewMatrix ) * way );
+        vec3 side = normalize( cross( along, at ) + vec3( 1e-6 ) );
+        gl_Position = projectionMatrix * vec4( at + size * ( side * position.y - along * position.x ), 1.0 );
+      }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4( 0.0, 1.0, 0.0, 0.0 ); }',
+    side: THREE.DoubleSide,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 /** Marks where the nearest transparent surface is, without drawing it. */

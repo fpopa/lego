@@ -88,7 +88,7 @@ dialog button { padding: 10px 18px; border-radius: 10px; background: var(--accen
 #message { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; white-space: pre-wrap; color: var(--quiet); pointer-events: none; }
 #message:empty { display: none; }
 
-body[data-mode='3d'] :is(#page, nav) { display: none; }
+body[data-mode='3d'] :is(#page, nav, #replay) { display: none; }
 body[data-mode='3d'] .tools { bottom: 44px; }
 
 /* A phone held upright: the parts go above the picture, in one row. */

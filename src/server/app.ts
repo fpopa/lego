@@ -1,10 +1,11 @@
 /** Serves the app with one build file, on this computer only. Node only. */
 import { basename, join, resolve } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
-import { DATA_PATH, type AppData } from '../app/data.ts';
+import { DATA_PATH, WAYS_PATH, type AppData } from '../app/data.ts';
+import { waysIn } from '../checker/check.ts';
 import { describeProblems, readBuild } from '../data/build-file.ts';
 import { openShapes } from '../data/shapes.ts';
-import { flattenBuild } from '../format/build.ts';
+import { flattenBuild, type Build } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
 import { pack, renderModel, type PartShape } from '../render/model.ts';
 
@@ -43,23 +44,27 @@ function buildData(file: string, library: Library): Plugin {
       server.watcher.on('change', (changed) => {
         if (resolve(changed) === file) server.ws.send({ type: 'full-reload' });
       });
-      server.middlewares.use(DATA_PATH, (_request, response) => {
-        const result = readBuild(file, library);
-        response.setHeader('Cache-Control', 'no-store');
-        if (!result.ok) {
-          response.statusCode = 422;
-          response.setHeader('Content-Type', 'text/plain; charset=utf-8');
-          response.end(describeProblems(basename(file), result));
-          return;
-        }
-        response.setHeader('Content-Type', 'application/octet-stream');
-        response.end(pack(appData(result.build, library, shapeOf)));
+      const answer = (path: string, type: string, make: (build: Build) => string | Uint8Array): void => {
+        server.middlewares.use(path, (_request, response) => {
+          const result = readBuild(file, library);
+          response.setHeader('Cache-Control', 'no-store');
+          if (!result.ok) response.statusCode = 422;
+          response.setHeader('Content-Type', result.ok ? type : 'text/plain; charset=utf-8');
+          response.end(result.ok ? make(result.build) : describeProblems(basename(file), result));
+        });
+      };
+      answer(DATA_PATH, 'application/octet-stream', (build) => pack(appData(build, library, shapeOf)));
+      let ways: { build: string; json: string } | undefined;
+      answer(WAYS_PATH, 'application/json', (build) => {
+        const text = JSON.stringify(build);
+        if (ways?.build !== text) ways = { build: text, json: JSON.stringify(waysIn(build, library)) };
+        return ways.json;
       });
     },
   };
 }
 
-export function appData(build: AppData['build'], library: Library, shapeOf: (part: string) => PartShape): AppData {
+export function appData(build: Build, library: Library, shapeOf: (part: string) => PartShape): AppData {
   const { parts, colors } = renderModel(flattenBuild(build), library, shapeOf);
   const infos = Object.keys(parts).map((id) => library.info(id));
   return {

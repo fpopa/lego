@@ -1,14 +1,17 @@
+import type { WayIn } from '../checker/order.ts';
+import { boxOf, type Box, type Move, type NewItem } from '../render/marks.ts';
 import { pieceCorners } from '../render/model.ts';
 import { PartStore } from '../render/scene.ts';
 import { FOV, STUDIO_BACKDROP, type Area, type Backdrop } from '../render/studio.ts';
-import type { View } from '../render/views.ts';
+import { axes, type View } from '../render/views.ts';
 import type { Vec3 } from '../transform.ts';
-import { flattenBuild } from '../format/build.ts';
+import { flattenBuild, type PlacedPart } from '../format/build.ts';
 import { bookletPages, piecesOn, type Item, type Page } from './booklet.ts';
 import { chooseView, orbitAround, PAGE_VIEWS, pagesToFit, sightScore, type Orbit } from './camera.ts';
-import { loadData, type AppData } from './data.ts';
+import { loadData, loadWays, type AppData } from './data.ts';
 import { colorName, lengthOf, sizeOf } from './labels.ts';
-import { Stage } from './stage.ts';
+import { arrowLengthFor, comesFromBehind, cornersOfMoves, movesOn } from './moves.ts';
+import { Stage, type Showing } from './stage.ts';
 import { Thumbs } from './thumbs.ts';
 
 /** The same as --box in style.css. */
@@ -18,6 +21,17 @@ const ASIDE: Backdrop = { middle: '#f3efe3', rim: '#ddd5c2' };
 const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+/** An item is drawn through what hides it when less than this share of it can be seen. */
+const HIDDEN = 0.25;
+
+/** The new things on a page, and how they are shown. */
+interface News {
+  readonly pieces: readonly PlacedPart[];
+  readonly items: readonly NewItem[];
+  readonly itemOf: (piece: PlacedPart) => string | undefined;
+  readonly moves: readonly Move[];
+}
 
 /** Where the camera is on a page, and up to which page it leaves room. */
 interface Shot {
@@ -39,7 +53,31 @@ function start(data: AppData): Stage {
   let mode: 'steps' | '3d' = 'steps';
 
   // --- where the camera goes ---
-  const views = new Map<number, View>();
+  const ways = new Map<string, Map<string, WayIn>>();
+  const news = new Map<number, News>();
+  const newsOf = (index: number): News => {
+    let found = news.get(index);
+    if (!found) {
+      const p = pages[index]!;
+      const { pieces, isNew } = piecesOn(build, p);
+      const itemOf = (piece: PlacedPart): string | undefined => (isNew(piece) ? piece.path.split('/', 1)[0]! : undefined);
+      const boxes = new Map<string, Box[]>();
+      for (const piece of pieces) {
+        const name = itemOf(piece);
+        if (name === undefined) continue;
+        if (!boxes.has(name)) boxes.set(name, []);
+        boxes.get(name)!.push(boxOf(pieceCorners(piece, data.parts)));
+      }
+      const items = [...boxes].map(([name, own]) => ({ name, boxes: own }));
+      const placedWhole = new Set(pieces.filter((piece) => isNew(piece) && piece.path.includes('/')).map((piece) => itemOf(piece)!));
+      const length = arrowLengthFor(pieces.flatMap((piece) => pieceCorners(piece, data.parts)));
+      const moves = movesOn(items, ways.get(`${p.assembly?.id ?? ''} ${p.step}`) ?? new Map(), (name) => placedWhole.has(name), length);
+      news.set(index, (found = { pieces, items, itemOf, moves }));
+    }
+    return found;
+  };
+  /** The side each page is shown from, and what cannot be seen well from there. */
+  const views = new Map<number, { view: View; hidden: ReadonlySet<string> }>();
   const shots = new Map<number, Shot>();
   /** By the number of a scene: its pages, and for each the corners of what is built by then. */
   const scenes = new Map<number, { pages: number[]; corners: Vec3[][] }>();
@@ -50,29 +88,49 @@ function start(data: AppData): Stage {
       const { pieces } = piecesOn(build, pages[own.at(-1)!]!);
       const corners = pieces.map((piece) => pieceCorners(piece, data.parts));
       // The pieces come in building order, so each page has the first so many of them.
-      scene = { pages: own, corners: own.map((_, step) => corners.slice(0, pieces.findLastIndex((x) => x.steps[0] === step) + 1).flat()) };
+      const arrows: Vec3[] = [];
+      scene = {
+        pages: own,
+        corners: own.map((index, step) => {
+          arrows.push(...cornersOfMoves(newsOf(index).moves));
+          return [...corners.slice(0, pieces.findLastIndex((x) => x.steps[0] === step) + 1).flat(), ...arrows];
+        }),
+      };
       scenes.set(p.scene, scene);
     }
     return scene;
   };
-  const viewOf = (index: number): View => {
-    let view = views.get(index);
-    if (!view) {
+  const viewOf = (index: number): { view: View; hidden: ReadonlySet<string> } => {
+    let found = views.get(index);
+    if (!found) {
       const p = pages[index]!;
       const { pages: own } = sceneOf(p);
-      const before = p.step === 0 ? PAGE_VIEWS[0]! : viewOf(own[p.step - 1]!);
-      const { pieces, isNew } = piecesOn(build, p);
-      view = p.step === 0 ? before : chooseView(before, (v) => sightScore(stage.visibleShares(pieces, isNew, v)));
-      views.set(index, view);
+      if (p.step === 0) found = { view: PAGE_VIEWS[0]!, hidden: new Set() };
+      else {
+        const { pieces, items, itemOf, moves } = newsOf(index);
+        const sharesFrom = new Map<View, number[]>();
+        const shares = (view: View): number[] => {
+          if (!sharesFrom.has(view)) sharesFrom.set(view, stage.visibleShares(pieces, { itemOf }, view));
+          return sharesFrom.get(view)!;
+        };
+        // What is pushed in from behind is hard to follow, however well it can be seen.
+        const view = chooseView(viewOf(own[p.step - 1]!).view, (v) => {
+          const { back } = axes(v);
+          const behind = new Set(moves.filter((move) => comesFromBehind(move, back)).flatMap((move) => move.items));
+          return sightScore(shares(v).map((share, i) => (behind.has(items[i]!.name) ? 0.3 * share : share)));
+        });
+        found = { view, hidden: new Set(items.filter((_, i) => shares(view)[i]! < HIDDEN).map((item) => item.name)) };
+      }
+      views.set(index, found);
     }
-    return view;
+    return found;
   };
   const shotOf = (index: number): Shot => {
     let shot = shots.get(index);
     if (!shot) {
       const p = pages[index]!;
       const { pages: own, corners } = sceneOf(p);
-      const view = viewOf(index);
+      const { view } = viewOf(index);
       const before = p.step === 0 ? undefined : shotOf(own[p.step - 1]!);
       shot = before && before.view === view && before.until >= p.step ? before : { view, until: pagesToFit(corners, p.step, view, FOV, stage.aspect) };
       shots.set(index, shot);
@@ -157,7 +215,7 @@ function start(data: AppData): Stage {
     for (const item of pages[page + 1]?.items ?? []) void thumbs.of(item).catch(() => {});
   };
 
-  let shown: { mode: string; scene: number } | undefined;
+  let shown: { mode: string; scene: number; page?: number } | undefined;
   const update = (): void => {
     document.body.dataset['mode'] = mode;
     $('mode-steps').setAttribute('aria-pressed', String(mode === 'steps'));
@@ -167,17 +225,19 @@ function start(data: AppData): Stage {
     history.replaceState(null, '', mode === '3d' ? '#3d' : `#${page + 1}`);
     if (mode === '3d') {
       stage.backdrop = STUDIO_BACKDROP;
-      stage.show(whole, undefined, orbitAround(wholeCorners, FINISHED_VIEW, FOV, stage.aspect), shown !== undefined && shown.scene === 0);
+      stage.show(whole, undefined, orbitAround(wholeCorners, FINISHED_VIEW, FOV, stage.aspect), { travel: shown !== undefined && shown.scene === 0, play: false });
       shown = { mode, scene: 0 };
       return;
     }
     const p = pages[page]!;
-    const { pieces, isNew } = piecesOn(build, p);
+    const { pieces, itemOf, moves } = newsOf(page);
     stage.backdrop = p.assembly ? ASIDE : STUDIO_BACKDROP;
-    // On the same thing the camera moves over; something else simply appears.
     // Where everything is new, marking it says nothing.
-    stage.show(pieces, pieces.every(isNew) ? undefined : isNew, orbitOf(page), shown?.scene === p.scene);
-    shown = { mode, scene: p.scene };
+    const showing: Showing = { itemOf, moves, through: viewOf(page).hidden, outlines: p.step > 0 };
+    // On the same thing the camera moves over; something else simply appears.
+    stage.show(pieces, showing, orbitOf(page), { travel: shown?.scene === p.scene, play: shown?.page !== page });
+    $('replay').hidden = moves.length === 0;
+    shown = { mode, scene: p.scene, page };
   };
 
   const go = (to: number): void => {
@@ -213,6 +273,7 @@ function start(data: AppData): Stage {
   $('closer').onclick = () => stage.zoom(0.75);
   $('farther').onclick = () => stage.zoom(1 / 0.75);
   $('reset').onclick = () => stage.reset();
+  $('replay').onclick = () => stage.playMoves();
   $('view').ondblclick = () => stage.reset();
   $('show-credits').onclick = () => $<HTMLDialogElement>('credits').showModal();
 
@@ -253,6 +314,23 @@ function start(data: AppData): Stage {
   size = `${innerWidth} ${innerHeight}`;
   $('message').textContent = '';
   update();
+  loadWays().then(
+    (all) => {
+      for (const way of all) {
+        const key = `${way.assembly ?? ''} ${way.step}`;
+        if (!ways.has(key)) ways.set(key, new Map());
+        ways.get(key)!.set(way.path.split('/').at(-1)!, way);
+      }
+      for (const cache of [news, scenes, views, shots]) cache.clear();
+      document.body.dataset['ways'] = 'ready';
+      if (mode === 'steps' && newsOf(page).moves.length > 0) {
+        shown = { ...shown!, page: -1 };
+        update();
+      }
+    },
+    // The steps are of use without the arrows too.
+    (error: unknown) => console.error(error),
+  );
   return stage;
 }
 
