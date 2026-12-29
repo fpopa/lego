@@ -7,9 +7,10 @@ TypeScript on Node, run directly (`node src/cli/part.ts`): there is no build ste
 ```sh
 npm install
 npm run data
+npm run data:sets
 ```
 
-`npm run data` fills `data/`, which git ignores. Worktrees can share one download: `export BRICK_DATA_DIR=~/ws/lego/data`.
+These fill `data/`, which git ignores: the part library, and the catalog of sets, which is rebuilt daily (`npm run data:sets -- --force` gets the latest). Worktrees can share one download: `export BRICK_DATA_DIR=~/ws/lego/data`.
 
 ## Commands
 
@@ -21,6 +22,7 @@ npm run data
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
+| `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
 
 ## Layout
@@ -28,7 +30,8 @@ npm run data
 | Path | What is in it |
 |---|---|
 | `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
-| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
+| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
+| `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, and opening the library from disk |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
@@ -39,7 +42,7 @@ npm run data
 | `test/library/` | The same code on the real part library |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/checker`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/headless` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/headless` and `src/cli`.
 
 ## Rules
 

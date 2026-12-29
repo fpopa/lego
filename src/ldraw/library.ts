@@ -4,6 +4,7 @@ import { parseColors, type Color } from './colors.ts';
 import { ConnectionReader, type Connection } from './connections.ts';
 import { parseLDrawFile, type LDrawFile } from './file.ts';
 import { buildGeometry, type PartGeometry } from './geometry.ts';
+import { ownConnections, ownNote, type PartNote } from './own-connections.ts';
 
 /** Where the library's files come from. Names are lower case with "/": "s/3001s01.dat". */
 export interface LibraryFiles {
@@ -37,6 +38,7 @@ export class Library implements PieceCatalog {
     this.#connections = new ConnectionReader({
       load: (name) => this.#load(name),
       shadow: (name) => files.shadow(name),
+      own: ownConnections,
     });
   }
 
@@ -50,6 +52,16 @@ export class Library implements PieceCatalog {
 
   movedTo(id: string): string | undefined {
     return this.#find(`${id}.dat`)?.movedTo;
+  }
+
+  /**
+   * The one id to compare parts by: renamed parts and second numbers for the same shape lead to it.
+   * Undefined when the library has no such part.
+   */
+  canonical(id: string): string | undefined {
+    const file = this.#find(`${id}.dat`);
+    const next = file?.movedTo ?? file?.aliasOf;
+    return next === undefined ? file && id : this.canonical(next);
   }
 
   info(id: string): PartInfo {
@@ -85,6 +97,11 @@ export class Library implements PieceCatalog {
    */
   connections(id: string): Connection[] {
     return this.#connections.read(`${id}.dat`);
+  }
+
+  /** For the few parts that do not hold a build together by themselves: what they are instead. */
+  note(id: string): PartNote | undefined {
+    return ownNote(id) ?? ownNote(this.canonical(id) ?? id);
   }
 
   #find(name: string): LDrawFile | undefined {
