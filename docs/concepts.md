@@ -1,6 +1,6 @@
 # Three concepts for the trial build
 
-Rough builds, not finished ones: 262 to 449 real pieces each, all from the `count` stock of the 14 sets, all passing collision and connection. **Not checked:** stability, building order, and whether a hand can reach. "Of" below is what the boxes hold.
+Rough builds, not finished ones: 262 to 449 real pieces each, all from the `count` stock of the 14 sets, all passing collision and connection. The finished models also pass the stability rule of `lego-2-stability` (eed11cf). In the steps as they are now, the street passes too; in the whale and the jukebox some pieces hang loose until a later step, which the full build has to mend. **Not checked:** building order, and whether a hand can reach. "Of" below is what the boxes hold.
 
 My ranking: **1. the whale, 2. the canal street, 3. the jukebox.** The scores are the designer's own guess for the build as it could be when finished, on the plan's scale of 1 to 5; someone else has to judge.
 
@@ -34,7 +34,7 @@ The street scores higher and still comes second: LEGO has announced a set with n
 
 - White bricks are at their end: all 38 of 2 x 4, 32 of 33 of 1 x 2, all of 1 x 4 and 1 x 6. White 2 x 2 bricks, brackets and most plates are left, so a bigger whale needs other parts, not more of these.
 - The back behind the fin is stairs, and the head has bare studs on top. White has almost no tiles.
-- The flukes hang far out, and the head hangs over the jaw. Stability has to confirm both.
+- The flukes hang far out, and the head hangs over the jaw. The model stands, by the checker; a knock is another matter.
 - The sea is a flat plate with a few waves.
 
 **Compare with.** 31051 Lighthouse Point (2016, 528 pieces), 41094 Heartlake Lighthouse (2015, 475), 31158 Sea Animals (2024, 421). I know of no official set with this subject.
@@ -57,7 +57,7 @@ The street scores higher and still comes second: LEGO has announced a set with n
 - The striped house looks like a pole from the front. It needs a door and windows that say "house".
 - Windows are clear bricks with the seams showing. 34 of 35 clear 1 x 2 bricks are used; there are few window frames.
 - The back shows red walls and mixed floors, and the rooms are empty.
-- The fronts are one stud thick, and above the first floor most are not tied to the walls behind them. This has to change before it is stable.
+- The fronts are one stud thick, and above the first floor most are not tied to the walls behind them. It stands, by the checker, but will not feel firm.
 
 **Compare with.** 40583 Houses of the World 1 (2023, 348), 31105 Townhouse Toy Store (2020, 554), 31065 Park Street Townhouse (2017, 566).
 
