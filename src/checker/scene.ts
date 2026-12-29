@@ -25,6 +25,8 @@ export interface Piece extends PlacedPart {
   readonly box: Box;
   /** In the build's frame. Empty: nobody has described this part. */
   readonly connections: readonly PlacedConnection[];
+  /** Known to take nothing from below, such as a baseplate. */
+  readonly topOnly: boolean;
 }
 
 /** Two pieces that are near each other, `a` before `b` in building order. */
@@ -54,7 +56,8 @@ export class Scene {
         const connection = placeConnection(c, part);
         return { connection, box: connectionBox(connection) };
       });
-      return { ...part, index, shape, connections, box: placedBounds(shape.solid.min, shape.solid.max, part) };
+      const topOnly = library.note(part.part)?.is === 'top only';
+      return { ...part, index, shape, connections, topOnly, box: placedBounds(shape.solid.min, shape.solid.max, part) };
     });
     this.pairs = nearPairs(this.pieces, NEAR).map(([a, b]) => ({ a, b, mates: findMates(a, b) }));
   }
@@ -111,6 +114,16 @@ export class Scene {
     let found = this.#footprints.get(piece.index);
     if (!found) this.#footprints.set(piece.index, (found = footprint(piece.shape, piece, piece.box)));
     return found;
+  }
+
+  /** The y of the table under these pieces: where the lowest of them ends. */
+  table(pieces: readonly Piece[]): number {
+    let y = -Infinity;
+    for (const p of [...pieces].sort((p, q) => q.box.max[1] - p.box.max[1])) {
+      if (p.box.max[1] <= y) break;
+      y = Math.max(y, this.footprint(p).level);
+    }
+    return y;
   }
 
   /** Whether `other` is in the way when `piece` leaves along `way`, a direction in the build's frame of length 1, for so far. */

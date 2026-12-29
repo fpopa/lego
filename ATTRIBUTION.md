@@ -28,6 +28,10 @@ This project does not contain the data below: `npm run data` and `npm run data:s
 - Terms of the data: **not read by us.** Rebrickable's site refuses automated readers. We credit both, and do not publish the data.
 - Changes: the file is used as it comes; the program adds up inventories and finds the LDraw part of each piece when it runs.
 
+## How bricks hold: two papers
+
+The stability rule follows the method, and uses the stud grip and brick weights, of [BrickGPT](https://arxiv.org/abs/2505.05469) (A. Pun and others, 2025) and [StableLego](https://arxiv.org/abs/2402.10711) (R. Liu and others, 2024). No code or data of theirs is used. What we changed is in [docs/checker.md](docs/checker.md).
+
 ## LEGO
 
 LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.

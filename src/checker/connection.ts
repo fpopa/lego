@@ -244,7 +244,7 @@ function mayHold(scene: Scene, { a, b }: Pair): { how: string; undescribed?: Pie
       continue;
     }
     // Only what is under it is in doubt: its studs are described.
-    const up = studsWithoutHoles(own);
+    const up = own.topOnly ? undefined : studsWithoutHoles(own);
     if (up && blocked(scene, own, other, up)) {
       return { how: `no holes are described for the underside of "${own.path}" (${own.part})`, undescribed: own };
     }

@@ -104,19 +104,14 @@ describe('models known to be good', () => {
   });
 
   const folder = join(import.meta.dirname, '../../examples');
-  /** Faults that are known and really there. Anything else that turns up in an example is a mistake, here or in it. */
-  const known: Record<string, readonly string[]> = {
-    // The petals are wider than one stud.
-    'cottage.json': ['collision fail flower-1/petals flower-2/petals', 'collision fail flower-2/petals chair/hinge'],
-  };
   /** Not builds: parts laid out side by side for the renderer. */
   const samples = ['transparent.json'];
   it.each(readdirSync(folder).filter((f) => f.endsWith('.json') && !samples.includes(f)))('examples/%s', async (file) => {
     const parsed = parseBuild(JSON.parse(readFileSync(join(folder, file), 'utf8')));
     if (!parsed.ok) throw new Error('not valid');
-    const { rules } = await checkBuild(parsed.build, library);
-    const found = rules.flatMap((r) => r.findings.map((f) => [r.rule, f.verdict, ...f.pieces].join(' ')));
-    expect(found.filter((f) => !known[file]?.includes(f))).toEqual([]);
+    const report = await checkBuild(parsed.build, library);
+    expect(problems(report)).toEqual([]);
+    expect(report.rules.map((r) => r.rule)).toEqual(['collision', 'connection', 'stability', 'order']);
   });
 });
 
@@ -232,6 +227,11 @@ describe('parts whose connections nobody described', () => {
     expect(rule(result, 'collision').verdict).toBe('pass');
     expect(rule(result, 'connection').verdict).not.toBe('fail');
   });
+});
+
+it('knows that a baseplate holds on to nothing below it', async () => {
+  const result = await check([['low', '3001', [0, 0, 0]], ['base', '3811', [0, -4, 0]]]);
+  expect(rule(result, 'connection').verdict).toBe('fail');
 });
 
 it('checks 500 pieces in seconds', async () => {
