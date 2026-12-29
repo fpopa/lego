@@ -24,11 +24,16 @@ export interface LDrawFile {
   readonly author?: string;
   /** Set when LDraw renamed the part: the file only points to the new id. */
   readonly movedTo?: string;
+  /** Set when the file is another number for exactly the same shape: LDraw's 3556 is its 3001. */
+  readonly aliasOf?: string;
   /** Faces are declared to have a known front side. */
   readonly certified: boolean;
   /** Triangles and quads are already turned to counter-clockwise seen from the front. */
   readonly lines: readonly (SubfileRef | Shape)[];
 }
+
+/** Position and rotation of a file that is used just as it is. */
+const UNMOVED = '0,0,0,1,0,0,0,1,0,0,0,1';
 
 const POINTS = { 2: 2, 3: 3, 4: 4, 5: 4 } as const;
 
@@ -96,6 +101,11 @@ export function parseLDrawFile(text: string): LDrawFile {
   }
 
   const moved = /^~Moved to (\S+)/i.exec(description ?? '')?.[1];
+  const only = lines.length === 1 ? lines[0] : undefined;
+  const alias =
+    description?.startsWith('=') && only?.kind === 'ref' && [...only.position, ...only.rotation].join() === UNMOVED
+      ? only.file.replace(/\.dat$/, '')
+      : undefined;
   return {
     description: description ?? '',
     certified,
@@ -104,6 +114,7 @@ export function parseLDrawFile(text: string): LDrawFile {
     ...(license !== undefined && { license }),
     ...(author !== undefined && { author }),
     ...(moved !== undefined && { movedTo: normalizeName(moved).replace(/\.dat$/, '') }),
+    ...(alias !== undefined && { aliasOf: alias }),
   };
 }
 

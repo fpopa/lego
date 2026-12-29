@@ -10,6 +10,8 @@
   "scripts": {
     "data": "node src/data/fetch.ts",
     "app": "node src/cli/app.ts",
+    "data:sets": "node src/catalog/fetch.ts",
+    "inventory": "node src/cli/inventory.ts",
     "part": "node src/cli/part.ts",
     "validate": "node src/cli/validate.ts",
     "check-build": "node src/cli/check.ts",

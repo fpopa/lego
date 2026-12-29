@@ -1,6 +1,6 @@
 # Attribution
 
-This project does not contain the data below: `npm run data` downloads it to a folder git ignores. The terms were read in the downloaded files themselves on 2026-12-30.
+This project does not contain the data below: `npm run data` and `npm run data:sets` download it to a folder git ignores. The terms were read in the downloaded files themselves on 2026-12-30, except where it says otherwise.
 
 ## Part shapes and colors: the LDraw Parts Library
 
@@ -19,7 +19,14 @@ This project does not contain the data below: `npm run data` downloads it to a f
 - Creator: Roland Melkert and contributors, named in each file's `!HISTORY` lines.
 - Source: https://github.com/RolandMelkert/LDCadShadowLibrary
 - License: [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). Anything published that adapts it must carry the same license.
-- Changes: the files are used as they come; the program reads connection points from them when it runs.
+- Changes: the files are used as they come; the program reads connection points from them when it runs, then adds and removes some (`src/ldraw/own-connections.ts`). What it adds was worked out from LDraw's drawings, in this library's notation and with two of its group names, so that the points fit its own.
+
+## Sets, their parts and colors: Rebrickable, through rb.db
+
+- Creator of the data: [Rebrickable](https://rebrickable.com) and its contributors, who publish the catalog as [download files](https://rebrickable.com/downloads/).
+- Source: [rb.db](https://github.com/ojuuji/rb.db) by ojuuji, a SQLite copy of those files that is rebuilt daily. Its code and documentation are under the MIT license.
+- Terms of the data: **not read by us.** Rebrickable's site refuses automated readers. We credit both, and do not publish the data.
+- Changes: the file is used as it comes; the program adds up inventories and finds the LDraw part of each piece when it runs.
 
 ## LEGO
 

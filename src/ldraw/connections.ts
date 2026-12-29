@@ -19,6 +19,7 @@ import {
   type Vec3,
 } from '../transform.ts';
 import { normalizeName, type LDrawFile } from './file.ts';
+import type { OwnConnections } from './own-connections.ts';
 
 export type Gender = 'male' | 'female';
 
@@ -31,7 +32,7 @@ interface ConnectionBase {
   readonly rotation: Mat3;
   /** When set, it only connects to a shape of the same group. */
   readonly group?: string;
-  /** The file whose shadow declares it, such as "stud.dat". */
+  /** The file it is declared for, such as "stud.dat". */
   readonly source: string;
 }
 
@@ -110,6 +111,8 @@ export interface ConnectionSource {
   load(name: string): LDrawFile;
   /** The text of the shadow file of the same name, if there is one. */
   shadow(name: string): string | undefined;
+  /** What we add to that file, or take away from it. */
+  own?(name: string): OwnConnections | undefined;
 }
 
 /** Reads connections, remembering every file it has seen: most parts share the same few. */
@@ -125,7 +128,7 @@ export class ConnectionReader {
     return withoutRepeats(this.#collect(name, []).map(finish));
   }
 
-  /** What the file inherits from the files it uses, then its own shadow, which may clear some of that. */
+  /** What the file inherits from the files it uses, then its shadow, which may clear some of that, then our own data. */
   #collect(name: string, trail: readonly string[]): readonly Declared[] {
     const known = this.#seen.get(name);
     if (known) return known;
@@ -138,15 +141,32 @@ export class ConnectionReader {
         if (placed) inherited.push(placed);
       }
     }
-    const all = this.#applyShadow(name, inherited, []);
+    const all = this.#applyOwn(name, this.#applyShadow(name, inherited, []));
     this.#seen.set(name, all);
     return all;
   }
 
   #applyShadow(name: string, inherited: readonly Declared[], trail: readonly string[]): readonly Declared[] {
     if (trail.includes(name)) throw new Error(`Shadow file includes itself: ${[...trail, name].join(' > ')}`);
-    let out = [...inherited];
-    for (const { meta, props } of parseShadow(this.#source.shadow(name) ?? '')) {
+    return this.#applyLines(this.#source.shadow(name) ?? '', name, inherited, trail);
+  }
+
+  #applyOwn(name: string, described: readonly Declared[]): readonly Declared[] {
+    const own = this.#source.own?.(name);
+    if (!own) return described;
+    let out = described;
+    for (const at of own.drop ?? []) {
+      const rest = out.filter((c) => length(add(c.position, scale(at, -1))) > NEAR);
+      // The shadow library may have been corrected since.
+      if (rest.length === out.length) throw new Error(`Nothing to drop at ${at.join(' ')} in ${name}`);
+      out = rest;
+    }
+    return this.#applyLines(own.add ?? '', name, out, []);
+  }
+
+  #applyLines(text: string, name: string, described: readonly Declared[], trail: readonly string[]): readonly Declared[] {
+    let out = [...described];
+    for (const { meta, props } of parseShadow(text)) {
       const id = props.get('id');
       if (meta === 'SNAP_CLEAR') {
         out = id === undefined ? [] : out.filter((c) => c.id !== id);
@@ -333,6 +353,7 @@ function toRotation(m: Mat3): Mat3 {
 }
 
 const SAME = 1e-3;
+const NEAR = 0.1;
 
 /**
  * Carries a connection into the file that uses its file. Undefined when the use distorts it: files
