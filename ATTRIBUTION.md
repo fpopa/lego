@@ -1,0 +1,25 @@
+# Attribution
+
+This project does not contain the data below: `npm run data` downloads it to a folder git ignores. The terms were read in the downloaded files themselves on 2026-12-30.
+
+## Part shapes and colors: the LDraw Parts Library
+
+- Creators: the authors of the [LDraw.org](https://www.ldraw.org) Parts Library. Each part file names its own in the `Author` and `!HISTORY` lines.
+- Source: https://library.ldraw.org/library/updates/complete.zip
+- License: each file states its own in its `!LICENSE` line, either
+  - [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), or
+  - [Creative Commons Attribution 2.0](https://creativecommons.org/licenses/by/2.0/) and Attribution 4.0 International.
+- Changes: the files are used as they come. The program converts them to triangles and edge lines when it runs. LDraw counts such a converted part as a derivative work that needs this attribution, and a rendered image as one that does not (`CAreadme.txt`).
+
+"LDraw" is a trademark owned and licensed by the Estate of James Jessiman.
+
+## How parts connect: the LDCad Shadow Library
+
+- Creator: Roland Melkert and contributors, named in each file's `!HISTORY` lines.
+- Source: https://github.com/RolandMelkert/LDCadShadowLibrary
+- License: [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). Anything published that adapts it must carry the same license.
+- Changes: the files are used as they come; the program reads connection points from them when it runs.
+
+## LEGO
+
+LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.

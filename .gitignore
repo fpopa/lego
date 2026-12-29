@@ -5,3 +5,6 @@ __pycache__/
 !.env.example
 .DS_Store
 dist/
+# Downloaded part data (LDraw, LDCad shadow library): fetched by `npm run data`, never committed.
+/data/
+/out/

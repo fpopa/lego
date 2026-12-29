@@ -1,0 +1,41 @@
+# Connection points
+
+LDraw files only draw a part. How it connects comes from the [LDCad shadow library](https://github.com/RolandMelkert/LDCadShadowLibrary): for many LDraw files it has a file of the same name with lines like `0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]`, "a round peg of radius 6, length 4", which is a stud. [LDCad's page](https://www.melkert.net/LDCad/tech/meta) describes the lines. `library.connections(id)` reads them ([`src/ldraw/connections.ts`](../src/ldraw/connections.ts)).
+
+## The four kinds
+
+Counted over all 20,549 real parts of LDraw's 2026-11 release with `npm run survey`. **15,807 of them (77%) have at least one connection described.**
+
+| Kind | Found | What it is |
+|---|---:|---|
+| `cylinder` | 287,078 | A peg (`male`) or hole (`female`): studs, tubes, pins, axles, bars. A row of sections, each round, axle-shaped or square, with radius and length |
+| `clip` | 2,612 | Grips a round peg of its radius from the side |
+| `generic` | 1,514 | Anything else with a counterpart: ball joints, window glass, train couplings |
+| `fingers` | 1,013 | Interlocking hinge fingers, turning around their axis |
+
+By cross-section there are 598 distinct shapes, but few matter: studs (male round r6), the holes that take them (female r6, round or square), bars and hollow studs (r4), clips (r4), pin holes (r8 + r6 + r8), axles and axle holes.
+
+113 `group` names mark shapes that fit only their own counterpart, such as `hgBrC` for the two halves of the classic brick hinge.
+
+## How to use them
+
+- `position` is where the shape starts and `axis` the unit direction it runs in, in the part's own frame. A stud's axis points out of the brick; a hole's points into it. So a stud sits in a hole when both have the same position and axis. For `generic`, `position` is the middle.
+- `rotation` is the full orientation, needed for axle and square shapes.
+- `closed` ends let nothing through. `slides` means the other half can sit anywhere along the shape.
+- **An empty list means nobody has described the part**, not that it connects to nothing. A checker must say "unknown" there.
+- Shapes with a `group` match only the same group.
+- Holes are described where a stud can sit, not as the space that is empty: a tube between four holes, for instance, is not its own hole. So a missing match is not proof that two parts do not connect.
+- Parts may have more shapes than are useful: the small peg under a 1 x 2 plate (male r4) is listed too.
+
+## How they are read
+
+A part inherits the connections of every file it is drawn from, placed as it places the file; then the lines of its own shadow file add to that or clear it. That is how nearly every part with studs gets them, from `stud.dat`.
+
+- **Stretched files lose their shapes.** LDraw parts stretch a stud or a peg to draw something else. A shape survives scaling only as its `scale` property allows.
+- **Mirrored files keep them.** LDCad's page gives `mirror=none`, drop it, as the default for clips and fingers. We keep them, and correct the rotation, because their mirror image is the same shape; an explicit `mirror=none` is obeyed. Generic shapes are kept only when round.
+- **`SNAP_INCL`** takes the other shadow file's own lines and those it includes, but not what its part inherits. The page says "non recursively"; without following includes, parts that include `3003.dat` would get nothing.
+- **`grid` has a second form** the page does not mention: three counts and three steps, for x, y and z.
+- **Repairs:** 7 files have a mirrored or inexact `ori`; the axis is kept and the rest made a true rotation. A shape described twice at one place is listed once.
+- `MIRROR_INFO` and `HINTS` are for LDCad's editor and are skipped. An unknown `SNAP_` line is an error, so an update of the library cannot lose shapes silently.
+
+The data is CC BY-SA 4.0 (see [ATTRIBUTION.md](../ATTRIBUTION.md)): anything we would publish that is derived from it, such as a table of connections, falls under the same license.

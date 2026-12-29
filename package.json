@@ -1,0 +1,28 @@
+{
+  "name": "lego",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Proposes new brick builds from the sets you own, with step-by-step instructions.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "data": "node src/data/fetch.ts",
+    "part": "node src/cli/part.ts",
+    "validate": "node src/cli/validate.ts",
+    "survey": "node src/cli/survey.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
