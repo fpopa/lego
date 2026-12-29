@@ -7,6 +7,7 @@ import { flattenBuild } from '../format/build.ts';
 import { bookletPages, piecesOn, type Item, type Page } from './booklet.ts';
 import { chooseView, orbitAround, PAGE_VIEWS, pagesToFit, sightScore, type Orbit } from './camera.ts';
 import { loadData, type AppData } from './data.ts';
+import { colorName, lengthOf, sizeOf } from './labels.ts';
 import { Stage } from './stage.ts';
 import { Thumbs } from './thumbs.ts';
 
@@ -30,7 +31,7 @@ function start(data: AppData): Stage {
   const stage = new Stage($<HTMLCanvasElement>('view'), store);
   const thumbs = new Thumbs(build, store, PARTS_BOX);
   const pages = bookletPages(build);
-  const colorNames = new Map(data.colors.map((c) => [c.code, c.name.replaceAll('_', ' ')]));
+  const colorNames = new Map(data.colors.map((c) => [c.code, colorName(c.name)]));
   const whole = flattenBuild(build);
   const wholeCorners = whole.flatMap((p) => pieceCorners(p, data.parts));
 
@@ -93,19 +94,35 @@ function start(data: AppData): Stage {
     // Beside the parts, or below them on a phone. The room under them is kept the same on all
     // pages, or the build would jump when the number of parts changes.
     if (box.width < width * 0.6) return { x: box.right + 16, y: top, width: width - box.right - 32, height: bottom - top };
-    const under = box.top + 200;
+    const under = box.top + 214;
     return { x: 0, y: under, width, height: bottom - under };
   };
 
   const itemElement = (item: Item): HTMLLIElement => {
-    const name = 'part' in item ? `${data.names[item.part]}, ${colorNames.get(item.color)}` : build.assemblies![item.assembly]!.title;
+    const kind = 'part' in item ? data.names[item.part]! : build.assemblies![item.assembly]!.title;
+    const color = 'part' in item ? colorNames.get(item.color)! : undefined;
     const li = document.createElement('li');
-    li.title = name;
+    li.title = color === undefined ? kind : `${kind}, ${color}`;
     const image = document.createElement('img');
-    image.alt = name;
-    const count = document.createElement('span');
-    count.textContent = `${item.count}×`;
-    li.append(image, count);
+    image.alt = li.title;
+    const add = (to: HTMLElement, tag: string, className: string, text: string): HTMLElement => {
+      const e = document.createElement(tag);
+      e.className = className;
+      e.textContent = text;
+      to.append(e);
+      return e;
+    };
+    li.append(image);
+    const line = add(li, 'div', 'count', '');
+    add(line, 'strong', '', `${item.count}×`);
+    if ('part' in item) {
+      const { min, max } = data.parts[item.part]!.bounds;
+      const length = lengthOf(kind, Math.max(...max.map((m, i) => m - min[i]!)));
+      const size = sizeOf(kind);
+      if (length !== undefined) add(line, 'span', 'length', length).title = `As long as ${length} studs`;
+      else if (size !== undefined) add(line, 'span', 'size', size);
+    }
+    add(li, 'div', 'color', color ?? kind);
     thumbs.of(item).then(
       ({ url, width, height }) => {
         image.src = url;
