@@ -1,0 +1,51 @@
+# Working on this repo
+
+TypeScript on Node, run directly (`node src/cli/part.ts`): there is no build step. No paid services, no API keys.
+
+## Set up
+
+```sh
+npm install
+npm run data
+```
+
+`npm run data` fills `data/`, which git ignores. Worktrees can share one download: `export BRICK_DATA_DIR=~/ws/lego/data`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
+| `npm run test:unit` | Only the tests that need no download |
+| `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
+| `npm run part -- <id>` | A part's size, origin and connection points |
+| `npm run survey` | Counts the connection data over all parts (half a minute) |
+
+## Layout
+
+| Path | What is in it |
+|---|---|
+| `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
+| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
+| `src/data/` | The download, and opening the library from disk |
+| `src/transform.ts` | Vectors, matrices, placements |
+| `src/cli/` | One file per command |
+| `test/unit/` | Rules, on small hand-written inputs |
+| `test/library/` | The same code on the real part library |
+| `examples/` | Build files. Tests check that all are valid |
+
+`src/format`, `src/ldraw` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk is in `src/data` and `src/cli`.
+
+## Rules
+
+- **Units and axes are LDraw's everywhere:** LDU, and `-y` is up. Convert only at the edge of something that needs it.
+- **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
+- **Do not fetch from rebrickable.com.** It refuses automated readers.
+- No LEGO logo, and nothing that presents this as the LEGO Group's own.
+- Fail with a message that names the file or the piece. Data that is missing is reported as missing, never guessed.
+- TypeScript that Node can run by itself: no enums, no parameter properties, imports with `.ts`.
+- A change to the format changes `docs/build-format.md` in the same PR, and `version` when old files stop being valid.
+
+## Branches and PRs
+
+Work in a worktree beside the repo, `git worktree add ../lego-wt/<branch> -b <branch>`, on a branch named after the issue, such as `lego-2-checker`. Open a PR to `main`; its title starts with the issue, `LEGO-2: ...`. Merge commits, no rebasing of pushed branches. After the merge, remove the worktree and the branch.

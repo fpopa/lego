@@ -1,0 +1,39 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Small gate",
+  "description": "Two pillars with a lamp on each, joined by a beam. The smallest example that uses a sub-assembly twice.",
+  "steps": [
+    {
+      "title": "Base",
+      "add": [{ "id": "base", "part": "3034", "color": 71, "position": [0, 0, 0] }]
+    },
+    {
+      "title": "Pillars",
+      "add": [
+        { "id": "pillar-left", "assembly": "pillar", "position": [-60, 0, 0] },
+        { "id": "pillar-right", "assembly": "pillar", "position": [60, 0, 0], "rotation": [-1, 0, 0, 0, 1, 0, 0, 0, -1] }
+      ]
+    },
+    {
+      "title": "Beam",
+      "add": [{ "id": "beam", "part": "3034", "color": 320, "position": [0, -56, 0] }]
+    },
+    {
+      "title": "Lamps",
+      "add": [
+        { "id": "lamp-left", "part": "3062b", "color": 46, "position": [-70, -80, 10] },
+        { "id": "lamp-right", "part": "3062b", "color": 46, "position": [70, -80, 10] }
+      ]
+    }
+  ],
+  "assemblies": {
+    "pillar": {
+      "title": "Pillar",
+      "steps": [
+        { "add": [{ "id": "lower", "part": "3003", "color": 19, "position": [0, -24, 0] }] },
+        { "add": [{ "id": "upper", "part": "3003", "color": 4, "position": [0, -48, 0] }] }
+      ]
+    }
+  }
+}
