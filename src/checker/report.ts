@@ -3,7 +3,8 @@
 /** `unknown`: the data cannot tell. It is never a pass in disguise: the findings say what is missing. */
 export type Verdict = 'pass' | 'fail' | 'unknown';
 
-export type RuleName = 'collision' | 'connection';
+export const RULES = ['collision', 'connection', 'stability', 'order', 'inventory'] as const;
+export type RuleName = (typeof RULES)[number];
 
 export interface Finding {
   readonly verdict: 'fail' | 'unknown';
@@ -13,16 +14,23 @@ export interface Finding {
   readonly message: string;
 }
 
+/** Something that breaks a rule on paper but is known to be right in reality. It does not count against the build. */
+export interface Accepted {
+  readonly pieces: readonly string[];
+  readonly message: string;
+}
+
 export interface RuleReport {
   readonly rule: RuleName;
   readonly verdict: Verdict;
   /** What was looked at, in one line. */
   readonly summary: string;
   readonly findings: readonly Finding[];
+  readonly accepted: readonly Accepted[];
 }
 
-export function report(rule: RuleName, summary: string, findings: readonly Finding[]): RuleReport {
-  return { rule, verdict: worst(findings.map((f) => f.verdict)), summary, findings };
+export function report(rule: RuleName, summary: string, findings: readonly Finding[], accepted: readonly Accepted[] = []): RuleReport {
+  return { rule, verdict: worst(findings.map((f) => f.verdict)), summary, findings, accepted };
 }
 
 export function worst(verdicts: readonly Verdict[]): Verdict {
