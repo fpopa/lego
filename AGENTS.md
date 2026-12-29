@@ -1,6 +1,6 @@
 # Working on this repo
 
-TypeScript on Node, run directly (`node src/cli/part.ts`): there is no build step. No paid services, no API keys.
+TypeScript on Node, run directly (`node src/cli/part.ts`): there is no build step. Pictures need Google Chrome; `CHROME_PATH` names another one, such as Chromium. No paid services, no API keys.
 
 ## Set up
 
@@ -17,6 +17,7 @@ npm run data
 |---|---|
 | `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
 | `npm run test:unit` | Only the tests that need no download |
+| `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
@@ -30,19 +31,22 @@ npm run data
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, and opening the library from disk |
+| `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
+| `src/headless/` | Running `src/render` in the installed Chrome |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
 | `test/library/` | The same code on the real part library |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/checker` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk is in `src/data` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/headless` and `src/cli`.
 
 ## Rules
 
 - **Units and axes are LDraw's everywhere:** LDU, and `-y` is up. Convert only at the edge of something that needs it.
 - **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
 - **Do not fetch from rebrickable.com.** It refuses automated readers.
+- After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn.
 - No LEGO logo, and nothing that presents this as the LEGO Group's own.
 - Fail with a message that names the file or the piece. Data that is missing is reported as missing, never guessed.
 - TypeScript that Node can run by itself: no enums, no parameter properties, imports with `.ts`.
