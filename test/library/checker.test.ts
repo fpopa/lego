@@ -234,6 +234,11 @@ describe('parts whose connections nobody described', () => {
   });
 });
 
+it('knows that a baseplate holds on to nothing below it', async () => {
+  const result = await check([['low', '3001', [0, 0, 0]], ['base', '3811', [0, -4, 0]]]);
+  expect(rule(result, 'connection').verdict).toBe('fail');
+});
+
 it('checks 500 pieces in seconds', async () => {
   const rows = wall(7, 6, 12);
   expect(rows.length).toBeGreaterThan(500);

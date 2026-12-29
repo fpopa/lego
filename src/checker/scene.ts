@@ -25,6 +25,8 @@ export interface Piece extends PlacedPart {
   readonly box: Box;
   /** In the build's frame. Empty: nobody has described this part. */
   readonly connections: readonly PlacedConnection[];
+  /** Known to take nothing from below, such as a baseplate. */
+  readonly topOnly: boolean;
 }
 
 /** Two pieces that are near each other, `a` before `b` in building order. */
@@ -54,7 +56,8 @@ export class Scene {
         const connection = placeConnection(c, part);
         return { connection, box: connectionBox(connection) };
       });
-      return { ...part, index, shape, connections, box: placedBounds(shape.solid.min, shape.solid.max, part) };
+      const topOnly = library.note(part.part)?.is === 'top only';
+      return { ...part, index, shape, connections, topOnly, box: placedBounds(shape.solid.min, shape.solid.max, part) };
     });
     this.pairs = nearPairs(this.pieces, NEAR).map(([a, b]) => ({ a, b, mates: findMates(a, b) }));
   }
