@@ -217,8 +217,8 @@ export function marking(color: string, { through = false } = {}): THREE.ShaderMa
 /** Of an arrow: how wide its head is, how long that is, and how wide the shaft is, for one of length 1. */
 const ARROW = { head: 0.62, neck: 0.5, shaft: 0.25 };
 
-/** A flat arrow that keeps its broad side to the camera. Drawn for the program to read, in green. */
-export function arrow(tip: THREE.Vector3, way: THREE.Vector3, length: number): THREE.Mesh {
+/** A flat arrow that keeps its broad side to the camera. Drawn for the program to read: in green, or in blue to be faint. */
+export function arrow(tip: THREE.Vector3, way: THREE.Vector3, length: number): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const { head, neck, shaft } = ARROW;
   const corners = [0, 0, neck, head / 2, neck, -head / 2, neck, shaft / 2, 1, shaft / 2, 1, -shaft / 2, neck, -shaft / 2];
   // x: how far behind the tip, y: to the side.
@@ -226,7 +226,7 @@ export function arrow(tip: THREE.Vector3, way: THREE.Vector3, length: number): T
     .setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? 0 : corners[Math.floor(i / 3) * 2 + (i % 3)]!)), 3))
     .setIndex([0, 1, 2, 3, 4, 5, 3, 5, 6]);
   const material = new THREE.ShaderMaterial({
-    uniforms: { tip: { value: tip }, way: { value: way }, size: { value: length } },
+    uniforms: { tip: { value: tip }, way: { value: way }, size: { value: length }, faint: { value: false } },
     vertexShader: /* glsl */ `
       uniform vec3 tip;
       uniform vec3 way;
@@ -237,7 +237,7 @@ export function arrow(tip: THREE.Vector3, way: THREE.Vector3, length: number): T
         vec3 side = normalize( cross( along, at ) + vec3( 1e-6 ) );
         gl_Position = projectionMatrix * vec4( at + size * ( side * position.y - along * position.x ), 1.0 );
       }`,
-    fragmentShader: 'void main() { gl_FragColor = vec4( 0.0, 1.0, 0.0, 0.0 ); }',
+    fragmentShader: 'uniform bool faint; void main() { gl_FragColor = faint ? vec4( 0.0, 0.0, 1.0, 0.0 ) : vec4( 0.0, 1.0, 0.0, 0.0 ); }',
     side: THREE.DoubleSide,
     depthTest: false,
     depthWrite: false,

@@ -222,7 +222,8 @@ export class Stage {
 
   #setScale(scale: number): void {
     this.#scale = scale;
-    this.#studio.markWidth = 2.6 * scale;
+    // On a phone the build is small, and so are its lines.
+    this.#studio.markWidth = (Math.min(this.#area.width, this.#area.height) < 480 ? 1.8 : 2.6) * scale;
     const px = (v: number): number => Math.max(1, Math.round(v * scale));
     const { x, y, width, height } = this.#area;
     this.#studio.resize(px(this.#size.width), px(this.#size.height), { x: x * scale, y: y * scale, width: width * scale, height: height * scale });

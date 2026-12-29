@@ -72,7 +72,7 @@ export class Studio {
   );
   /** Where new pieces can be seen: each of the four kinds of `tellApart` in a channel of its own. */
   readonly #mask = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
-  /** Red: pieces drawn through what hides them. Green: arrows. */
+  /** Red: pieces drawn through what hides them. Green: arrows, and blue: faint ones. */
   readonly #hints = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false });
   readonly #draws = {
     hides: new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }),
@@ -458,7 +458,7 @@ function developMaterial(sum: THREE.Texture, mask: THREE.Texture, hints: THREE.T
             hintWide = max( hintWide, texture2D( hints, vUv + way * 1.7 ).rg );
           }
           vec4 here = texture2D( mask, vUv );
-          vec2 hint = texture2D( hints, vUv ).rg;
+          vec3 hint = texture2D( hints, vUv ).rgb;
           float inside = most( here );
           float around = most( line ) * ( 1.0 - inside );
           // A pale rim keeps the line apart from pieces of a like color.
@@ -472,6 +472,7 @@ function developMaterial(sum: THREE.Texture, mask: THREE.Texture, hints: THREE.T
           // Between two new pieces that meet: thinner, half on each.
           c = mix( c, markColor, most( thin * ( 1.0 - here ) ) * inside );
           c = mix( c, vec3( 1.0 ), max( hintLine.g, hintWide.g ) * ( 1.0 - hint.g ) );
+          c = mix( c, markColor, 0.35 * hint.b );
           c = mix( c, markColor, hint.g );
         }
         gl_FragColor = vec4( c, 1.0 );

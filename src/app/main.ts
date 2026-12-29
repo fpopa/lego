@@ -22,6 +22,8 @@ const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+/** Of the width of the window. */
+const WIDEST_BOX = 0.42;
 /** An item is drawn through what hides it when less than this share of it can be seen. */
 const HIDDEN = 0.25;
 
@@ -31,6 +33,14 @@ interface News {
   readonly items: readonly NewItem[];
   readonly itemOf: (piece: PlacedPart) => string | undefined;
   readonly moves: readonly Move[];
+}
+
+/** Where a page is shown from, and what cannot be seen well from there. */
+interface Side {
+  readonly view: View;
+  readonly hidden: ReadonlySet<string>;
+  /** From where most of what is hidden can be seen, and how much of it that is. */
+  readonly other?: Side & { readonly shows: number };
 }
 
 /** Where the camera is on a page, and up to which page it leaves room. */
@@ -76,9 +86,10 @@ function start(data: AppData): Stage {
     }
     return found;
   };
-  /** The side each page is shown from, and what cannot be seen well from there. */
-  const views = new Map<number, { view: View; hidden: ReadonlySet<string> }>();
+  const views = new Map<number, Side>();
+  /** For screens of the shape `shotsFor`. */
   const shots = new Map<number, Shot>();
+  let shotsFor = 0;
   /** By the number of a scene: its pages, and for each the corners of what is built by then. */
   const scenes = new Map<number, { pages: number[]; corners: Vec3[][] }>();
   const sceneOf = (p: Page): { pages: number[]; corners: Vec3[][] } => {
@@ -100,7 +111,7 @@ function start(data: AppData): Stage {
     }
     return scene;
   };
-  const viewOf = (index: number): { view: View; hidden: ReadonlySet<string> } => {
+  const viewOf = (index: number): Side => {
     let found = views.get(index);
     if (!found) {
       const p = pages[index]!;
@@ -119,7 +130,15 @@ function start(data: AppData): Stage {
           const behind = new Set(moves.filter((move) => comesFromBehind(move, back)).flatMap((move) => move.items));
           return sightScore(shares(v).map((share, i) => (behind.has(items[i]!.name) ? 0.3 * share : share)));
         });
-        found = { view, hidden: new Set(items.filter((_, i) => shares(view)[i]! < HIDDEN).map((item) => item.name)) };
+        const hiddenFrom = (v: View): Set<string> => new Set(items.filter((_, i) => shares(v)[i]! < HIDDEN).map((item) => item.name));
+        const hidden = hiddenFrom(view);
+        found = { view, hidden };
+        if (hidden.size > 0) {
+          const others = PAGE_VIEWS.map((v) => ({ view: v, hidden: hiddenFrom(v) }));
+          const shows = (side: Side): number => [...hidden].filter((name) => !side.hidden.has(name)).length;
+          const other = others.reduce((best, side) => (shows(side) > shows(best) ? side : best));
+          if (shows(other) > 0) found = { view, hidden, other: { ...other, shows: shows(other) } };
+        }
       }
       views.set(index, found);
     }
@@ -137,9 +156,12 @@ function start(data: AppData): Stage {
     }
     return shot;
   };
-  const orbitOf = (index: number): Orbit => {
+  const orbitOf = (index: number, side?: View): Orbit => {
+    // Another shape of screen, or a wider parts box, needs other distances, but shows the same sides.
+    if (shotsFor !== stage.aspect) shots.clear();
+    shotsFor = stage.aspect;
     const { view, until } = shotOf(index);
-    return orbitAround(sceneOf(pages[index]!).corners[until]!, view, FOV, stage.aspect);
+    return orbitAround(sceneOf(pages[index]!).corners[until]!, side ?? view, FOV, stage.aspect);
   };
 
   // --- the page ---
@@ -181,18 +203,29 @@ function start(data: AppData): Stage {
       else if (size !== undefined) add(line, 'span', 'size', size);
     }
     add(li, 'div', 'color', color ?? kind);
+    // Larger parts look larger, but not by as much as they are.
+    const { width, height } = thumbs.size(item);
+    const longer = Math.max(width, height);
+    const size = Math.min(136, Math.max(44, 9.5 * Math.sqrt(longer)));
+    image.style.setProperty('--width', `${Math.round((size * width) / longer)}px`);
+    image.style.setProperty('--height', `${Math.round((size * height) / longer)}px`);
     thumbs.of(item).then(
-      ({ url, width, height }) => {
-        image.src = url;
-        // Larger parts look larger, but not by as much as they are.
-        const longer = Math.max(width, height);
-        const size = Math.min(136, Math.max(44, 9.5 * Math.sqrt(longer)));
-        image.style.setProperty('--width', `${Math.round((size * width) / longer)}px`);
-        image.style.setProperty('--height', `${Math.round((size * height) / longer)}px`);
-      },
+      (url) => (image.src = url),
       (error: unknown) => console.error(error),
     );
     return li;
+  };
+
+  /** Makes the box wider rather than let its parts scroll, as long as the build keeps most of the room. */
+  const fitBox = (): void => {
+    const [items, { style }] = [$('items'), $('page')];
+    style.removeProperty('--page-width');
+    const narrow = $('page').getBoundingClientRect().width;
+    if (narrow > innerWidth * 0.6) return;
+    for (let width = narrow; items.scrollHeight > items.clientHeight + 1 && width + 40 < innerWidth * WIDEST_BOX; ) {
+      width += 40;
+      style.setProperty('--page-width', `${width}px`);
+    }
   };
 
   const fillPage = (): void => {
@@ -207,6 +240,7 @@ function start(data: AppData): Stage {
     $('note').hidden = p.note === undefined;
     $('box-label').textContent = assembly && assembly.copies > 1 ? `Parts for all ${assembly.copies}` : 'You need';
     $('items').replaceChildren(...p.items.map(itemElement));
+    fitBox();
     $<HTMLInputElement>('progress').value = String(page + 1);
     $('progress').style.setProperty('--done', `${pages.length === 1 ? 100 : (100 * page) / (pages.length - 1)}%`);
     $('progress-text').textContent = `${page + 1} of ${pages.length}`;
@@ -215,6 +249,8 @@ function start(data: AppData): Stage {
     for (const item of pages[page + 1]?.items ?? []) void thumbs.of(item).catch(() => {});
   };
 
+  /** Whether the page is seen from its other side, as the reader asked. */
+  let turned = false;
   let shown: { mode: string; scene: number; page?: number } | undefined;
   const update = (): void => {
     document.body.dataset['mode'] = mode;
@@ -233,9 +269,15 @@ function start(data: AppData): Stage {
     const { pieces, itemOf, moves } = newsOf(page);
     stage.backdrop = p.assembly ? ASIDE : STUDIO_BACKDROP;
     // Where everything is new, marking it says nothing.
-    const showing: Showing = { itemOf, moves, through: viewOf(page).hidden, outlines: p.step > 0 };
+    if (shown?.page !== page) turned = false;
+    const { other, ...own } = viewOf(page);
+    const side = turned && other ? other : own;
+    const showing: Showing = { itemOf, moves, through: side.hidden, outlines: p.step > 0 };
+    $('hidden').hidden = !other;
+    if (other) $('hidden-text').textContent = turned ? 'Seen from the other side' : `${other.shows === 1 ? '1 new piece is' : `${other.shows} new pieces are`} hidden here`;
+    $('look').textContent = turned ? 'Turn back' : 'Show';
     // On the same thing the camera moves over; something else simply appears.
-    stage.show(pieces, showing, orbitOf(page), { travel: shown?.scene === p.scene, play: shown?.page !== page });
+    stage.show(pieces, showing, orbitOf(page, side.view), { travel: shown?.scene === p.scene, play: shown?.page !== page });
     $('replay').hidden = moves.length === 0;
     shown = { mode, scene: p.scene, page };
   };
@@ -273,6 +315,10 @@ function start(data: AppData): Stage {
   $('closer').onclick = () => stage.zoom(0.75);
   $('farther').onclick = () => stage.zoom(1 / 0.75);
   $('reset').onclick = () => stage.reset();
+  $('look').onclick = () => {
+    turned = !turned;
+    update();
+  };
   $('replay').onclick = () => stage.playMoves();
   $('view').ondblclick = () => stage.reset();
   $('show-credits').onclick = () => $<HTMLDialogElement>('credits').showModal();
@@ -304,8 +350,6 @@ function start(data: AppData): Stage {
   new ResizeObserver(() => {
     if (size === `${innerWidth} ${innerHeight}`) return;
     size = `${innerWidth} ${innerHeight}`;
-    // Another shape of screen needs other distances, but shows the same sides.
-    shots.clear();
     if (shown) update();
   }).observe(document.body);
 

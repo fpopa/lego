@@ -109,7 +109,7 @@ export interface BuildScene {
   readonly newItems: readonly NewItem[];
   /** The groups in `marked` that move, for each what it moves like. */
   readonly movers: readonly { readonly group: THREE.Group; readonly move: Move }[];
-  /** Items that are drawn through what hides them. */
+  /** Items that are drawn through what hides them. Their arrows are faint. */
   showThrough(names: ReadonlySet<string>): void;
   /** Corners of every piece's bounding box, for framing. */
   readonly corners: readonly Vec3[];
@@ -137,9 +137,10 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, { it
   object.add(marked);
   const movers = moves.map((move) => {
     const group = new THREE.Group();
-    group.add(arrowMesh(move));
+    const mesh = arrowMesh(move);
+    group.add(mesh);
     marked.add(group);
-    return { group, move };
+    return { group, move, arrow: mesh };
   });
   const moverOf = new Map(movers.flatMap(({ group, move }) => move.items.map((name) => [name, group] as const)));
   const newItems = new Map<string, NewItem & { readonly boxes: Box[] }>();
@@ -205,7 +206,11 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, { it
     marked,
     newItems: items,
     movers,
-    showThrough: (names) => table.showThrough(names),
+    showThrough(names) {
+      table.showThrough(names);
+      // Drawn in full, the arrow would seem to point at what is in front.
+      for (const { move, arrow: { material } } of movers) material.uniforms['faint']!.value = move.items.every((name) => names.has(name));
+    },
     corners,
     floor: box.min.y,
     radius: sphere.radius,
@@ -225,7 +230,7 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, { it
   };
 }
 
-function arrowMesh({ arrow: { tip, way, length } }: Move): THREE.Mesh {
+function arrowMesh({ arrow: { tip, way, length } }: Move): ReturnType<typeof arrow> {
   const mesh = arrow(new THREE.Vector3(...tip), new THREE.Vector3(...way), length);
   mesh.layers.set(LAYERS.arrows);
   return mesh;

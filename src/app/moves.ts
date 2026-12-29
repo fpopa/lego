@@ -3,16 +3,15 @@ import type { WayIn } from '../checker/order.ts';
 import { around, boxOf, gap, type Box, type Move, type NewItem } from '../render/marks.ts';
 import { add, dot, scale, type Vec3 } from '../transform.ts';
 
-/** Straight down over more than a brick's height is worth showing: it goes in between things. LDU. */
-const DEEP = 24;
 /** Between an arrow and what it pushes, LDU. */
 const SPACE = 5;
 /** What stands off is this many arrow lengths away. */
-const STAND_OFF = 1.2;
+const STAND_OFF = 0.8;
 
 /**
- * The moves of a page. Most pieces go straight down onto studs, which needs no showing; sub-assemblies
- * are always shown. `ways` are those of the page's step, by the name of the item. An item without a way,
+ * The moves of a page. Most pieces are pressed down onto studs, which needs no showing; sub-assemblies
+ * are always shown. The arrow is for that last stretch, also when a piece first has to come in from
+ * another side. `ways` are those of the page's step, by the name of the item. An item without a way,
  * or for which none was found, is left out rather than guessed at.
  */
 export function movesOn(items: readonly NewItem[], ways: ReadonlyMap<string, WayIn>, isAssembly: (name: string) => boolean, arrowLength: number): Move[] {
@@ -21,7 +20,7 @@ export function movesOn(items: readonly NewItem[], ways: ReadonlyMap<string, Way
     const found = ways.get(item.name);
     if (!found?.way) continue;
     const { way, before, distance } = found;
-    if (!isAssembly(item.name) && !before && way[1] > 0.99 && distance <= DEEP) continue;
+    if (!isAssembly(item.name) && way[1] > 0.99) continue;
     const own = { items: [item], way, distance, ...(before && { before }) };
     // Neighbours that go the same way go as one, with one arrow.
     const joined = groups.filter((g) => same(g.way, way) && same(g.before, before) && g.items.some((other) => gap(around(other.boxes), around(item.boxes)) <= 1));
@@ -33,12 +32,15 @@ export function movesOn(items: readonly NewItem[], ways: ReadonlyMap<string, Way
     groups.push(own);
   }
   return groups.map((g) => {
-    const last = toScene(g.way);
-    const first = g.before ? toScene(g.before) : last;
-    const turn = g.before ? scale(last, -g.distance) : undefined;
-    const out = scale(first, -STAND_OFF * arrowLength);
-    const tip = add(scale(first, -SPACE), add(startOf(g.items.flatMap((item) => item.boxes), first), turn ?? [0, 0, 0]));
-    return { items: g.items.map((item) => item.name), from: turn ? [add(turn, out), turn] : [out], arrow: { tip, way: first, length: arrowLength } };
+    const way = toScene(g.way);
+    const standOff = STAND_OFF * arrowLength;
+    const turn = scale(way, -g.distance);
+    const tip = add(startOf(g.items.flatMap((item) => item.boxes), way), scale(way, -SPACE));
+    return {
+      items: g.items.map((item) => item.name),
+      from: g.before ? [add(turn, scale(toScene(g.before), -standOff)), turn] : [scale(way, -standOff)],
+      arrow: { tip, way, length: arrowLength },
+    };
   });
 }
 
@@ -64,12 +66,15 @@ function startOf(boxes: readonly Box[], way: Vec3): Vec3 {
 /** The arrows of a page are as large as suits what is built, in LDU: a small thing is drawn larger. */
 export function arrowLengthFor(corners: readonly Vec3[]): number {
   const { min, max } = boxOf(corners);
-  return Math.min(90, Math.max(26, 0.11 * Math.hypot(...[0, 1, 2].map((k) => max[k]! - min[k]!))));
+  return Math.min(90, Math.max(26, 0.08 * Math.hypot(...[0, 1, 2].map((k) => max[k]! - min[k]!))));
 }
 
 /** The far end of the arrow and the pieces standing off have to fit in the picture too. */
 export function cornersOfMoves(moves: readonly Move[]): Vec3[] {
-  return moves.map(({ arrow }) => add(arrow.tip, scale(arrow.way, -arrow.length)));
+  return moves.flatMap(({ arrow, from }) => {
+    const end = add(arrow.tip, scale(arrow.way, -arrow.length));
+    return [end, add(end, from[0]!)];
+  });
 }
 
 /** Whether a move would come from behind what is built, seen with the camera at `back`. */

@@ -58,6 +58,9 @@ h1 { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; t
 .length { min-width: 22px; height: 22px; padding: 0 5px; border: 1.5px solid currentColor; border-radius: 11px; font-size: 13px; font-weight: 600; line-height: 19px; text-align: center; background: var(--paper); }
 .color { max-width: 96px; font-size: 12px; line-height: 1.25; color: var(--quiet); }
 
+#hidden { position: fixed; right: var(--gap); top: 76px; display: flex; align-items: center; gap: 4px; padding-left: 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; }
+#look { height: 44px; padding: 0 14px; font-weight: 600; color: var(--accent); }
+
 .tools { position: fixed; right: var(--gap); bottom: 112px; display: flex; flex-direction: column; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
 .tools button { width: 46px; height: 46px; display: grid; place-items: center; }
 .tools button + button { border-top: 1px solid var(--line); }
@@ -88,7 +91,7 @@ dialog button { padding: 10px 18px; border-radius: 10px; background: var(--accen
 #message { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; white-space: pre-wrap; color: var(--quiet); pointer-events: none; }
 #message:empty { display: none; }
 
-body[data-mode='3d'] :is(#page, nav, #replay) { display: none; }
+body[data-mode='3d'] :is(#page, nav, #replay, #hidden) { display: none; }
 body[data-mode='3d'] .tools { bottom: 44px; }
 
 /* A phone held upright: the parts go above the picture, in one row. */
@@ -112,6 +115,8 @@ body[data-mode='3d'] .tools { bottom: 44px; }
   #back span { display: none; }
   /* Two fingers zoom. */
   .tools { bottom: 98px; }
+  /* Beside the buttons: above the build are the parts. */
+  #hidden { top: auto; bottom: 98px; right: calc(var(--gap) + 58px); }
   #closer, #farther { display: none; }
   .tools button + button { border-top: 0; }
   .progress { gap: 10px; }
@@ -128,6 +133,7 @@ body[data-mode='3d'] .tools { bottom: 44px; }
   nav { bottom: 28px; }
   nav button { height: 44px; }
   .tools { bottom: 84px; }
+  #hidden { top: 52px; }
   .tools button { height: 40px; width: 42px; }
   footer { bottom: 6px; font-size: 11px; }
 }
