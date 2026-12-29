@@ -1,0 +1,127 @@
+:root {
+  --ink: #1d2733;
+  --quiet: #5a6675;
+  --line: #c9d1db;
+  --paper: #ffffff;
+  /* The same as PARTS_BOX in main.ts, which the pictures of the parts are made on. */
+  --box: #e3ecf4;
+  --accent: #14679e;
+  --gap: 24px;
+  --page-width: 288px;
+  color-scheme: light;
+  font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; overflow: hidden; background: #e6e9ee; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+a { color: inherit; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:disabled { opacity: 0.35; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#view:focus-visible { outline-offset: -4px; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+body[data-mode='loading'] > :not(#message) { visibility: hidden; }
+
+header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--gap) 0; pointer-events: none; }
+header > * { pointer-events: auto; }
+h1 { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modes { display: flex; flex: none; padding: 3px; border-radius: 10px; background: #d3d9e1; }
+.modes button { padding: 7px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #435061; white-space: nowrap; }
+.modes button[aria-pressed='true'] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px #1d273326; }
+
+#page { position: fixed; top: 76px; left: var(--gap); width: var(--page-width); max-height: calc(100dvh - 76px - 116px); display: flex; flex-direction: column; gap: 14px; }
+.heading { display: flex; align-items: center; gap: 14px; }
+.heading > div { flex: 1; min-width: 0; }
+#number { font-size: 60px; line-height: 0.95; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#part-of { font-size: 14px; color: var(--quiet); }
+#step-title { font-size: 18px; line-height: 1.25; font-weight: 600; }
+#copies { flex: none; padding: 6px 12px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 15px; white-space: nowrap; }
+#note { font-size: 15px; }
+
+#box { min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 14px; border-radius: 12px; background: var(--box); border: 1px solid #b9c9d8; }
+#box-label { font-size: 13px; color: var(--quiet); margin-bottom: 8px; }
+#items { list-style: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; overflow: auto; overscroll-behavior: contain; }
+#items li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#items img { display: block; width: var(--width, 60px); height: var(--height, 50px); object-fit: contain; object-position: left bottom; }
+#items img:not([src]) { visibility: hidden; }
+#items span { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tools { position: fixed; right: var(--gap); bottom: 112px; display: flex; flex-direction: column; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.tools button { width: 46px; height: 46px; display: grid; place-items: center; }
+.tools button + button { border-top: 1px solid var(--line); }
+.tools button:hover { background: #f0f3f6; }
+
+nav { position: fixed; left: var(--gap); right: var(--gap); bottom: 40px; display: flex; align-items: center; gap: 24px; }
+nav button { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; min-width: 124px; padding: 0 20px; border-radius: 12px; font-weight: 600; background: var(--paper); border: 1px solid var(--line); white-space: nowrap; }
+nav button:hover:not(:disabled) { background: #f0f3f6; }
+#next { background: var(--accent); border-color: var(--accent); color: white; }
+#next:hover { background: #10557f; }
+.progress { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; }
+#progress-text { flex: none; min-width: 64px; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--quiet); }
+#progress { --done: 0%; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; background: none; cursor: pointer; }
+#progress::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--done), #c3ccd7 var(--done)); }
+#progress::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--done), #c3ccd7 var(--done)); }
+#progress::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--line); }
+#progress::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--line); }
+
+footer { position: fixed; left: var(--gap); right: var(--gap); bottom: 10px; font-size: 12px; color: var(--quiet); white-space: nowrap; }
+footer button { padding: 0; margin-left: 8px; text-decoration: underline; font-size: inherit; }
+
+dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 14px; color: var(--ink); font-size: 15px; }
+dialog::backdrop { background: #1d273366; }
+dialog h2 { font-size: 18px; margin-bottom: 12px; }
+dialog p { margin-bottom: 12px; }
+dialog button { padding: 10px 18px; border-radius: 10px; background: var(--accent); color: white; font-weight: 600; }
+
+#message { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; white-space: pre-wrap; color: var(--quiet); pointer-events: none; }
+#message:empty { display: none; }
+
+body[data-mode='3d'] :is(#page, nav) { display: none; }
+body[data-mode='3d'] .tools { bottom: 44px; }
+
+/* A phone held upright: the parts go above the picture, in one row. */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root { --gap: 14px; }
+  header { padding-top: 12px; }
+  h1 { font-size: 16px; }
+  .modes button { padding: 7px 10px; font-size: 13px; }
+  #page { top: 60px; right: var(--gap); width: auto; max-height: none; gap: 8px; }
+  #number { font-size: 44px; }
+  #step-title { font-size: 17px; }
+  #box { padding: 8px 12px; }
+  #box-label { margin-bottom: 4px; }
+  #items { flex-wrap: nowrap; }
+  #items li { flex: none; }
+  /* The picture is placed for a box of this height at most: see `area` in main.ts. */
+  #items img { max-height: 68px; width: auto; max-width: var(--width, 60px); }
+  nav { bottom: 34px; gap: 14px; }
+  nav button { min-width: 0; padding: 0 16px; }
+  #back span { display: none; }
+  /* Two fingers zoom. */
+  .tools { bottom: 98px; }
+  #closer, #farther { display: none; }
+  .tools button + button { border-top: 0; }
+  .progress { gap: 10px; }
+  #progress-text { min-width: 0; font-size: 14px; }
+  footer { font-size: 11px; bottom: 9px; }
+}
+
+/* A phone held sideways. */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --page-width: 236px; --gap: 16px; }
+  header { padding-top: 10px; }
+  #page { top: 52px; max-height: calc(100dvh - 52px - 88px); gap: 8px; }
+  #number { font-size: 40px; }
+  nav { bottom: 28px; }
+  nav button { height: 44px; }
+  .tools { bottom: 84px; }
+  .tools button { height: 40px; width: 42px; }
+  footer { bottom: 6px; font-size: 11px; }
+}

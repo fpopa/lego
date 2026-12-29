@@ -4,8 +4,11 @@ import type { PartGeometry } from '../ldraw/geometry.ts';
 export interface ColorMesh {
   /** MAIN_COLOR, or the color the part itself fixes, as for a print. */
   readonly color: number;
+  /** 3 numbers per vertex. */
   readonly positions: Float32Array;
   readonly normals: Float32Array;
+  /** 3 vertices per triangle. */
+  readonly index: Uint32Array;
 }
 
 /** Faces that meet at less than this are one curved surface, unless LDraw draws an edge there. */
@@ -19,9 +22,12 @@ export function smoothMeshes(part: Mesh): ColorMesh[] {
   const { triangles: t, triangleColors } = part;
   const count = triangleColors.length;
 
-  const ids = new Map<string, number>();
+  const ids = new Map<number | string, number>();
   const pointId = (a: ArrayLike<number>, i: number): number => {
-    const key = `${Math.round(a[i]! * 50)},${Math.round(a[i + 1]! * 50)},${Math.round(a[i + 2]! * 50)}`;
+    const [x, y, z] = [Math.round(a[i]! * 50), Math.round(a[i + 1]! * 50), Math.round(a[i + 2]! * 50)];
+    // One number is much faster than text, and holds three coordinates of up to 1300 LDU.
+    const fits = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65536;
+    const key = fits ? ((x + 65536) * 131072 + y + 65536) * 131072 + z + 65536 : `${x},${y},${z}`;
     let id = ids.get(key);
     if (id === undefined) ids.set(key, (id = ids.size));
     return id;
@@ -96,17 +102,32 @@ export function smoothMeshes(part: Mesh): ColorMesh[] {
     else byColor.set(triangleColors[f]!, [f]);
   }
   return [...byColor].map(([color, faces]) => {
-    const positions = new Float32Array(faces.length * 9);
-    const normals = new Float32Array(faces.length * 9);
+    // Corners that share a normal are at the same point, so they are one vertex.
+    const vertices = new Map<number, number>();
+    const index = new Uint32Array(faces.length * 3);
+    const corners: number[] = [];
     faces.forEach((f, at) => {
-      positions.set(t.subarray(f * 9, f * 9 + 9), at * 9);
       for (let k = 0; k < 3; k++) {
-        const r = root(f * 3 + k) * 3;
-        const size = Math.hypot(sums[r]!, sums[r + 1]!, sums[r + 2]!) || 1;
-        for (let i = 0; i < 3; i++) normals[at * 9 + k * 3 + i] = sums[r + i]! / size;
+        const r = root(f * 3 + k);
+        let v = vertices.get(r);
+        if (v === undefined) {
+          vertices.set(r, (v = corners.length));
+          corners.push(f * 3 + k);
+        }
+        index[at * 3 + k] = v;
       }
     });
-    return { color, positions, normals };
+    const positions = new Float32Array(corners.length * 3);
+    const normals = new Float32Array(corners.length * 3);
+    corners.forEach((c, v) => {
+      const r = root(c) * 3;
+      const size = Math.hypot(sums[r]!, sums[r + 1]!, sums[r + 2]!) || 1;
+      for (let i = 0; i < 3; i++) {
+        positions[v * 3 + i] = t[c * 3 + i]!;
+        normals[v * 3 + i] = sums[r + i]! / size;
+      }
+    });
+    return { color, positions, normals, index };
   });
 }
 

@@ -1,10 +1,11 @@
 /** Renders a build file to a picture: npm run render -- examples/cottage.json --sheet */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { takePictures } from '../headless/chrome.ts';
+import { describeProblems, readBuild } from '../data/build-file.ts';
 import { openLibrary } from '../data/folder.ts';
-import { checkPieces, flattenBuild, parseBuild } from '../format/build.ts';
+import { flattenBuild } from '../format/build.ts';
 import { renderModel } from '../render/model.ts';
 import type { Shot } from '../render/page.ts';
 import { SHEET_VIEWS, VIEWS, type ViewName } from '../render/views.ts';
@@ -69,9 +70,8 @@ const samples = Number(values.samples);
 if (!size || !Number.isInteger(samples) || samples < 1) fail(USAGE);
 
 const library = openLibrary();
-const parsed = parseBuild(JSON.parse(readFileSync(file, 'utf8')));
-const problems = parsed.ok ? checkPieces(parsed.build, library) : parsed.problems;
-if (!parsed.ok || problems.length > 0) fail([`${file} is not valid:`, ...problems.map((p) => `  ${p.path}: ${p.message}`)].join('\n'));
+const parsed = readBuild(file, library);
+if (!parsed.ok) fail(describeProblems(file, parsed));
 
 const pieces = flattenBuild(parsed.build);
 const started = Date.now();

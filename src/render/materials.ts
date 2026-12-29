@@ -178,6 +178,16 @@ export function shadowOnly(): THREE.Material {
   return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 }
 
+/** One flat color. `through`: added to what is there, also where other things are in front. */
+export function flat(color: string, { through = false } = {}): THREE.Material {
+  return new THREE.MeshBasicMaterial({
+    color,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    ...(through && { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }),
+  });
+}
+
 /** Marks where the nearest transparent surface is, without drawing it. */
 export function depthOnly(): THREE.Material {
   return new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -259,11 +269,11 @@ export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLig
 }
 
 /** A soft photo-studio backdrop, lighter in the middle. Colors are linear light. */
-export function backdrop(): THREE.ShaderMaterial {
+export function backdrop({ middle, rim }: { middle: string; rim: string }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      middle: { value: new THREE.Color('#f4f5f7') },
-      rim: { value: new THREE.Color('#d9dde3') },
+      middle: { value: new THREE.Color(middle) },
+      rim: { value: new THREE.Color(rim) },
       aspect: { value: 1 },
     },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4( position.xy, 1.0, 1.0 ); }',

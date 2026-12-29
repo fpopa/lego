@@ -9,6 +9,7 @@
   },
   "scripts": {
     "data": "node src/data/fetch.ts",
+    "app": "node src/cli/app.ts",
     "part": "node src/cli/part.ts",
     "validate": "node src/cli/validate.ts",
     "render": "node src/cli/render.ts",
@@ -28,6 +29,7 @@
     "esbuild": "^0.28.2",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

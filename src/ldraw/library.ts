@@ -21,6 +21,7 @@ export interface PartInfo {
   readonly name: string;
   readonly movedTo?: string;
   readonly license?: string;
+  readonly author?: string;
 }
 
 export class Library implements PieceCatalog {
@@ -53,12 +54,13 @@ export class Library implements PieceCatalog {
   }
 
   info(id: string): PartInfo {
-    const { description, movedTo, license } = this.#load(`${id}.dat`);
+    const { description, movedTo, license, author } = this.#load(`${id}.dat`);
     return {
       id,
       name: description,
       ...(movedTo !== undefined && { movedTo }),
       ...(license !== undefined && { license }),
+      ...(author !== undefined && { author }),
     };
   }
 
