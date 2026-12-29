@@ -137,8 +137,14 @@ describe('order', () => {
       expect(rules[0]!.accepted[0]!.message).toMatch(/until step 3 joins it to the rest\. Joining it sooner/);
     });
 
-    it('refuses them when nothing ever joins them, or when they do not lie on the table', async () => {
-      expect((await check(build([plates, other]), 'order')).says).toHaveLength(2);
+    it('refuses only the one that nothing ever joins', async () => {
+      const { says, rules } = await check(build([plates, other]), 'order');
+      expect(says).toHaveLength(1);
+      expect(says[0]).toMatch(/^fail: Step 1: "right" does not join/);
+      expect(rules[0]!.accepted.map((a) => a.message)).toEqual(['Step 1: "left" lies on the table until step 2 joins it to the rest.']);
+    });
+
+    it('refuses them when they do not lie on the table', async () => {
       const high: Row[] = [['base', '3020', [0, 0, 0]], ['high', '3020', [0, -16, 0]]];
       const { says } = await check(build([high, [['between', '3020', [0, -8, 0]]]]), 'order');
       expect(says[0]).toMatch(/^fail: Step 1: "high" does not join/);

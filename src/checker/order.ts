@@ -79,6 +79,7 @@ class Order {
   readonly #near: Map<Piece, Piece[]>;
   readonly #owner = new Map<Piece, Item>();
   readonly #collisions = new Map<string, boolean>();
+  #main: ReadonlySet<Item> | undefined;
 
   constructor(stages: Stages) {
     this.#stages = stages;
@@ -130,10 +131,16 @@ class Order {
     return item.pieces.some((p) => p.box.max[1] >= table - GAP && this.#scene.footprint(p).level >= table - GAP);
   }
 
-  /** The first later step after which an item hangs together with something that was there before it, or came with it. */
+  /**
+   * The first later step after which an item hangs together with the rest: with the pieces that are
+   * there and end up in the build's main part, or, if there are none, with anything. Pieces that
+   * nothing ever joins to the main part are no reason to refuse the others.
+   */
   #joinedLater(item: Item, i: number): number | undefined {
     const { steps } = this.#stages;
-    const rest = new Set(steps.slice(0, i + 1).flat().filter((x) => x !== item));
+    this.#main ??= this.#findMain();
+    if (!this.#main.has(item)) return undefined;
+    const rest = new Set(steps.slice(0, i + 1).flat().filter((x) => x !== item && this.#main!.has(x)));
     for (let k = i + 1; k < steps.length; k++) {
       const present = new Set(steps.slice(0, k + 1).flat());
       const reached = new Set([item]);
@@ -145,13 +152,33 @@ class Order {
             if (!present.has(owner) || reached.has(owner)) continue;
             const link = this.#link(own, other);
             if (!link || link.basis === 'possible') continue;
-            if (rest.has(owner)) return k;
+            if (rest.size === 0 || rest.has(owner)) return k;
             reached.add(owner);
           }
         }
       }
     }
     return undefined;
+  }
+
+  /** The items that hang together in the finished build; of several such groups the largest. */
+  #findMain(): ReadonlySet<Item> {
+    const left = new Set(this.#stages.steps.flat());
+    let main = new Set<Item>();
+    for (const start of left) {
+      const group = new Set([start]);
+      for (const x of group) {
+        left.delete(x);
+        for (const own of x.pieces) {
+          for (const other of this.#near.get(own)!) {
+            const link = this.#link(own, other);
+            if (link && link.basis !== 'possible') group.add(this.#owner.get(other)!);
+          }
+        }
+      }
+      if (group.size > main.size) main = group;
+    }
+    return main;
   }
 
   /** New items that nothing holds: neither what stands nor another item of the step. */
