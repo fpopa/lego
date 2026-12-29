@@ -23,7 +23,7 @@ const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 /** Of the width of the window. */
-const WIDEST_BOX = 0.42;
+const WIDEST_BOX = 0.5;
 /** An item is drawn through what hides it when less than this share of it can be seen. */
 const HIDDEN = 0.25;
 
@@ -216,16 +216,19 @@ function start(data: AppData): Stage {
     return li;
   };
 
-  /** Makes the box wider rather than let its parts scroll, as long as the build keeps most of the room. */
+  /** Makes the box wider, and then its pictures smaller, rather than let its parts scroll. The build keeps half the room. */
   const fitBox = (): void => {
     const [items, { style }] = [$('items'), $('page')];
+    const overflows = (): boolean => items.scrollHeight > items.clientHeight + 1;
     style.removeProperty('--page-width');
+    items.classList.remove('dense');
     const narrow = $('page').getBoundingClientRect().width;
     if (narrow > innerWidth * 0.6) return;
-    for (let width = narrow; items.scrollHeight > items.clientHeight + 1 && width + 40 < innerWidth * WIDEST_BOX; ) {
+    for (let width = narrow; overflows() && width + 40 < innerWidth * WIDEST_BOX; ) {
       width += 40;
       style.setProperty('--page-width', `${width}px`);
     }
+    items.classList.toggle('dense', overflows());
   };
 
   const fillPage = (): void => {
@@ -334,7 +337,7 @@ function start(data: AppData): Stage {
       '-': () => stage.zoom(1 / 0.75),
       '0': () => stage.reset(),
       ...(mode === 'steps'
-        ? { ArrowLeft: () => go(page - 1), ArrowRight: () => next(), Home: () => go(0), End: () => go(pages.length - 1) }
+        ? { ArrowLeft: () => go(page - 1), ArrowRight: () => next(), Home: () => go(0), End: () => go(pages.length - 1), r: () => stage.playMoves() }
         : Object.fromEntries(Object.entries(turn).map(([key, by]) => [key, () => stage.turn(...by)]))),
     };
     const act = keys[e.key];

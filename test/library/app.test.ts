@@ -137,3 +137,19 @@ it('says that new pieces are hidden, and shows them from the other side on reque
   expect(await text(page, 'look')).toBe('Turn back');
   expect(Math.abs((await page.evaluate(() => stage.orbit.azimuth)) - before)).toBeGreaterThan(60);
 });
+
+it('makes the parts box wider rather than let many kinds of part scroll', async () => {
+  const colors = [0, 1, 2, 4, 5, 6, 7, 8, 14, 15, 19, 25, 27, 28, 70, 71, 72, 73, 84, 85];
+  const add = colors.map((color, i) => ({ id: `b${i}`, part: '3001', color, position: [0, -24 * i, 0] }));
+  const steps = [{ add: add.slice(0, 1) }, { add: add.slice(1) }];
+  const { page } = await open(await serve(write('many.json', { ...LAMP, title: 'Many', steps })));
+  await page.setViewport({ width: 1440, height: 900 });
+  const box = () => page.$eval('#items', (e) => ({ width: e.clientWidth, scrolls: e.scrollHeight > e.clientHeight + 1 }));
+  const few = await box();
+  await page.keyboard.press('ArrowRight');
+  const many = await box();
+  expect([few.scrolls, many.scrolls]).toEqual([false, false]);
+  expect(many.width).toBeGreaterThan(few.width);
+  await page.keyboard.press('ArrowLeft');
+  expect((await box()).width).toBe(few.width);
+});
