@@ -25,7 +25,8 @@ export interface PartInfo {
 
 export class Library implements PieceCatalog {
   readonly #files: LibraryFiles;
-  readonly #parsed = new Map<string, LDrawFile>();
+  /** Undefined: looked for, and not there. */
+  readonly #parsed = new Map<string, LDrawFile | undefined>();
   readonly #geometry = new Map<string, PartGeometry>();
   readonly #connections: ConnectionReader;
   readonly colors: ReadonlyMap<number, Color>;
@@ -61,10 +62,20 @@ export class Library implements PieceCatalog {
     };
   }
 
-  /** Throws when the library has no such part. */
-  geometry(id: string): PartGeometry {
-    let g = this.#geometry.get(id);
-    if (!g) this.#geometry.set(id, (g = buildGeometry(`${id}.dat`, (name) => this.#load(name))));
+  /**
+   * Throws when the library has no such part. "fine" draws round shapes with 48 sides in place of 16,
+   * for pictures. The two differ slightly on curves, so facts about a part come from "normal".
+   */
+  geometry(id: string, detail: 'normal' | 'fine' = 'normal'): PartGeometry {
+    const key = `${detail} ${id}`;
+    let g = this.#geometry.get(key);
+    if (!g) {
+      const load =
+        detail === 'fine'
+          ? (name: string) => this.#find(`48/${name}`) ?? this.#load(name)
+          : (name: string) => this.#load(name);
+      this.#geometry.set(key, (g = buildGeometry(`${id}.dat`, load)));
+    }
     return g;
   }
 
@@ -77,12 +88,10 @@ export class Library implements PieceCatalog {
   }
 
   #find(name: string): LDrawFile | undefined {
-    let file = this.#parsed.get(name);
-    if (!file) {
-      const text = this.#files.official(name);
-      if (text === undefined) return undefined;
-      this.#parsed.set(name, (file = parseLDrawFile(text)));
-    }
+    if (this.#parsed.has(name)) return this.#parsed.get(name);
+    const text = this.#files.official(name);
+    const file = text === undefined ? undefined : parseLDrawFile(text);
+    this.#parsed.set(name, file);
     return file;
   }
 
