@@ -1,7 +1,7 @@
 /** Takes pictures of a build with the Chrome that is installed. Node only. */
 import { join } from 'node:path';
 import { build } from 'esbuild';
-import puppeteer from 'puppeteer-core';
+import puppeteer, { type Browser } from 'puppeteer-core';
 import { pack, type RenderModel } from '../render/model.ts';
 import type { PictureRequest } from '../render/page.ts';
 
@@ -14,13 +14,7 @@ export async function takePictures(model: RenderModel, request: PictureRequest):
     target: 'esnext',
     write: false,
   });
-  const path = process.env['CHROME_PATH'];
-  const browser = await puppeteer.launch({
-    ...(path === undefined ? { channel: 'chrome' as const } : { executablePath: path }),
-    // A Mac draws with its graphics chip. Elsewhere, such as on GitHub, Chrome does it in software.
-    args: process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    protocolTimeout: 600_000,
-  });
+  const browser = await launchChrome();
   try {
     const page = await browser.newPage();
     const errors: string[] = [];
@@ -36,4 +30,15 @@ export async function takePictures(model: RenderModel, request: PictureRequest):
   } finally {
     await browser.close();
   }
+}
+
+/** The Chrome that is installed, or the one CHROME_PATH names. */
+export function launchChrome(): Promise<Browser> {
+  const path = process.env['CHROME_PATH'];
+  return puppeteer.launch({
+    ...(path === undefined ? { channel: 'chrome' as const } : { executablePath: path }),
+    // A Mac draws with its graphics chip. Elsewhere, such as on GitHub, Chrome does it in software.
+    args: process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    protocolTimeout: 600_000,
+  });
 }

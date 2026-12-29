@@ -88,7 +88,7 @@ export class Stage {
     this.#controls.minDistance = Math.min(60, home.distance * 0.2);
     this.#controls.maxDistance = home.distance * 4;
     this.#home = home;
-    if (travel && !isSame(this.#orbit, home)) this.reset();
+    if (travel && !isSame(this.orbit, home)) this.reset();
     else this.#place(home);
     this.#refine();
   }
@@ -104,13 +104,13 @@ export class Stage {
   reset(): void {
     if (!this.#home) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.#place(this.#home);
-    else this.#travel = { from: this.#orbit, to: this.#home, start: performance.now() };
+    else this.#travel = { from: this.orbit, to: this.#home, start: performance.now() };
     this.#wake();
   }
 
   /** Below 1 comes closer. */
   zoom(factor: number): void {
-    const from = this.#orbit;
+    const from = this.orbit;
     const distance = Math.min(this.#controls.maxDistance, Math.max(this.#controls.minDistance, from.distance * factor));
     this.#travel = { from, to: { ...from, distance }, start: performance.now() - TRAVEL_TIME / 2 };
     this.#wake();
@@ -118,7 +118,7 @@ export class Stage {
 
   /** For turning with the keyboard. Degrees. */
   turn(azimuth: number, elevation: number): void {
-    const from = this.#orbit;
+    const from = this.orbit;
     const to = { ...from, azimuth: from.azimuth + azimuth, elevation: Math.min(88, Math.max(-88, from.elevation + elevation)) };
     this.#travel = { from, to, start: performance.now() - TRAVEL_TIME / 2 };
     this.#wake();
@@ -129,7 +129,13 @@ export class Stage {
     return this.#scene !== undefined && this.#frame === 0;
   }
 
-  get #orbit(): Orbit {
+  /** True while the camera is on its way by itself. */
+  get travels(): boolean {
+    return this.#travel !== undefined;
+  }
+
+  /** Where the camera is now. */
+  get orbit(): Orbit {
     const { x, y, z } = this.#controls.target;
     return {
       azimuth: (this.#controls.getAzimuthalAngle() * 180) / Math.PI,
@@ -202,7 +208,7 @@ export class Stage {
   }
 
   #aim(): void {
-    const orbit = this.#orbit;
+    const orbit = this.orbit;
     this.#studio.look(orbit, poseOf(orbit));
     this.#moved = false;
     this.#samples = 0;

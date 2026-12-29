@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import type { Color } from '../ldraw/colors.ts';
 
 /**
+ * Light that reaches everything alike, also what lies in the shadow of all lamps. The studio uses it
+ * when it has time for only a few lamps; all materials share it.
+ */
+export const fillLight = { value: 0 };
+
+/**
  * The studio lights a build by many directional lights in turn and averages the pictures. That gives
  * real soft shadows for diffuse light, but a mirror image of a directional light is a dot. So gloss
  * comes only from the surroundings picture (the environment map), and diffuse light only from the
@@ -10,7 +16,9 @@ import type { Color } from '../ldraw/colors.ts';
  */
 function splitLighting(material: THREE.MeshPhysicalMaterial, { diffuse = 1, gloss = 1 } = {}): void {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms['fillLight'] = fillLight;
     shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float fillLight;\nvoid main() {')
       .replace(
         '#include <lights_physical_fragment>',
         /* glsl */ `
@@ -24,7 +32,7 @@ function splitLighting(material: THREE.MeshPhysicalMaterial, { diffuse = 1, glos
         '#include <lights_fragment_end>',
         /* glsl */ `
         #include <lights_fragment_end>
-        vec3 arriving = reflectedLight.directDiffuse / workColor;
+        vec3 arriving = reflectedLight.directDiffuse / workColor + fillLight;
         reflectedLight.directDiffuse = arriving * material.diffuseColor * ${diffuse.toFixed(3)};
         reflectedLight.indirectDiffuse *= 0.0;
         reflectedLight.directSpecular *= 0.0;
@@ -257,12 +265,12 @@ export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLig
   const uniforms = { fullLight: { value: 1 }, strength: { value: 0.75 } };
   material.userData = uniforms;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { fillLight });
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nvoid main() {')
+      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nuniform float fillLight;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
-        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * reflectedLight.directDiffuse / fullLight ), 1.0 );',
+        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * ( reflectedLight.directDiffuse + fillLight ) / ( fullLight + fillLight ) ), 1.0 );',
       );
   };
   return material as ReturnType<typeof shadowFloor>;

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { backdrop, flat, shadowFloor, throughPlastic } from './materials.ts';
+import { backdrop, fillLight, flat, shadowFloor, throughPlastic } from './materials.ts';
 import { LAYERS, type BuildScene, type TransparentShadow } from './scene.ts';
 import { visibleShares } from './sight.ts';
 import { frame, type CameraPose, type View } from './views.ts';
@@ -22,6 +22,8 @@ const KEY_AZIMUTH = -42;
 const KEY_ELEVATION = 52;
 /** Lights of the surroundings in each sample. */
 const DOME_LIGHTS = 4;
+/** In a plain sample, this share of the surroundings' light comes from everywhere at once, without shadows. */
+const PLAIN_FILL = 0.6;
 /** How far transparent plastic shifts what is behind it, in LDU. */
 const BEND = 5;
 /** Edges of transparent parts that lie behind another transparent surface are this faint. */
@@ -162,7 +164,8 @@ export class Studio {
 
   /**
    * Adds one more sample to the average. A `plain` one is a single quick picture also when there are
-   * transparent parts, whose shadows are then grey: for frames that pass in a moment.
+   * transparent parts, whose shadows are then grey, and has softer light: for frames that pass in a
+   * moment. Don't mix the two in one picture.
    */
   sample({ plain = false } = {}): void {
     const build = this.#build;
@@ -175,6 +178,9 @@ export class Studio {
       lines.uniforms['size']!.value.set(width, height);
       lines.uniforms['width']!.value = Math.max(0.8, Math.min(width, height) / 900);
     }
+    const domeShare = plain ? 1 - PLAIN_FILL : 1;
+    // What a surface gets from all around where nothing is in the way, less what is usually hidden.
+    fillLight.value = plain ? ((PLAIN_FILL * (SKY + GROUND)) / 2) * 0.6 : 0;
     this.#point(halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5);
     const key = keyDirection(this.#view, i);
     this.#aim(this.#key, key, KEY * Math.PI, build);
@@ -182,8 +188,8 @@ export class Studio {
     let fullLight = Math.max(0, key.y) * KEY;
     this.#dome.forEach((light, k) => {
       const { direction, light: strength } = domeSample(i * DOME_LIGHTS + k);
-      this.#aim(light, direction, strength, build);
-      fullLight += (Math.max(0, direction.y) * strength) / Math.PI;
+      this.#aim(light, direction, strength * domeShare, build);
+      fullLight += (Math.max(0, direction.y) * strength * domeShare) / Math.PI;
     });
     (this.#floor.material as ReturnType<typeof shadowFloor>).userData.fullLight.value = fullLight;
 

@@ -10,6 +10,7 @@ This project does not contain the data below: `npm run data` downloads it to a f
   - [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), or
   - [Creative Commons Attribution 2.0](https://creativecommons.org/licenses/by/2.0/) and Attribution 4.0 International.
 - Changes: the files are used as they come. The program converts them to triangles and edge lines when it runs. LDraw counts such a converted part as a derivative work that needs this attribution, and a rendered image as one that does not (`CAreadme.txt`).
+- The app sends the converted shapes of the parts in a build to the browser. Its page therefore credits LDraw at the bottom, and under "Credits" names the authors of the parts. Keep that wherever shapes are sent.
 
 "LDraw" is a trademark owned and licensed by the Estate of James Jessiman.
 
