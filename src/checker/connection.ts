@@ -2,6 +2,7 @@
 import { connectionLength, type Connection, type CylinderConnection } from '../ldraw/connections.ts';
 import { add, applyTransform, dot, length, scale, turn, type Vec3 } from '../transform.ts';
 import { JOINT_TOLERANCE } from './collision.ts';
+import { knownOverlap } from './known.ts';
 import { hasStud, moveToJoin, NEAR_MISS } from './mate.ts';
 import { inverse } from './overlap.ts';
 import { list, report, show, type Finding, type RuleReport } from './report.ts';
@@ -20,6 +21,18 @@ export interface Link {
   readonly how: string;
   /** For `possible`: the piece whose description falls short. */
   readonly undescribed?: Piece;
+  /** For `shape`, when a described peg is what holds. */
+  readonly peg?: Peg;
+}
+
+/** A peg in a hole that nobody described. */
+export interface Peg {
+  readonly owner: Piece;
+  readonly at: Vec3;
+  readonly axis: Vec3;
+  readonly radius: number;
+  readonly length: number;
+  readonly isStud: boolean;
 }
 
 /** Links between all pieces. Those by shape are looked for only where they decide something. */
@@ -36,12 +49,12 @@ export function findLinks(scene: Scene): Link[] {
   for (const pair of open) {
     const { a, b } = pair;
     if (groups.of(a.index) === groups.of(b.index)) continue;
-    const how = heldByShape(scene, pair);
-    if (how === undefined) {
+    const held = heldByShape(scene, pair);
+    if (held === undefined) {
       undecided.push(pair);
       continue;
     }
-    links.push({ a, b, basis: 'shape', how });
+    links.push({ a, b, basis: 'shape', ...held });
     groups.unite(a.index, b.index);
   }
   for (const pair of undecided) {
@@ -51,6 +64,16 @@ export function findLinks(scene: Scene): Link[] {
     if (maybe) links.push({ a, b, basis: 'possible', ...maybe });
   }
   return links;
+}
+
+/** How two pieces hold each other by themselves, whatever else joins them: `findLinks` skips what decides nothing. */
+export function linkOf(scene: Scene, pair: Pair): Link | undefined {
+  const { a, b, mates } = pair;
+  if (mates.length > 0) return { a, b, basis: 'described', how: mates[0]!.name };
+  const held = heldByShape(scene, pair);
+  if (held) return { a, b, basis: 'shape', ...held };
+  const maybe = mayHold(scene, pair);
+  return maybe && { a, b, basis: 'possible', ...maybe };
 }
 
 export function checkConnection(scene: Scene, links: readonly Link[]): RuleReport {
@@ -167,7 +190,7 @@ function word(c: Connection): string {
 }
 
 /** The 26 directions of a cube's faces, edges and corners. */
-const DIRECTIONS: readonly Vec3[] = [-1, 0, 1]
+export const DIRECTIONS: readonly Vec3[] = [-1, 0, 1]
   .flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z): Vec3 => [x, y, z])))
   .filter((v) => dot(v, v) > 0)
   .map((v) => scale(v, 1 / length(v)))
@@ -187,16 +210,21 @@ function touches(scene: Scene, a: Piece, b: Piece): boolean {
 }
 
 /** Proof from the shapes that two pieces hold each other, where no description says so. */
-function heldByShape(scene: Scene, { a, b }: Pair): string | undefined {
+function heldByShape(scene: Scene, { a, b }: Pair): { how: string; peg?: Peg } | undefined {
+  if (knownOverlap(a.part, b.part)?.joins && scene.overlap(a, b, 0)) return { how: 'links of one hose' };
   for (const [own, other] of [[a, b], [b, a]] as const) {
     for (const { connection: c } of own.connections) {
       if (c.kind !== 'cylinder' || c.gender !== 'male' || around(c, other) !== 'gripped') continue;
       // Pushed home: the other piece cannot go any further towards the peg's base.
-      if (blocked(scene, own, other, scale(c.axis, -1))) return `${word(c)} gripped on all sides`;
+      if (!blocked(scene, own, other, scale(c.axis, -1))) continue;
+      const long = connectionLength(c);
+      const at = add(c.position, scale(c.axis, long / 2));
+      const peg = { owner: own, at, axis: c.axis, radius: radiusAt(c, long / 2), length: long, isStud: hasStud(c) };
+      return { how: `${word(c)} gripped on all sides`, peg };
     }
   }
   if (scene.overlap(a, b, JOINT_TOLERANCE)) return undefined;
-  return DIRECTIONS.every((d) => blocked(scene, a, b, d)) ? 'locked together: neither can move any way' : undefined;
+  return DIRECTIONS.every((d) => blocked(scene, a, b, d)) ? { how: 'locked together: neither can move any way' } : undefined;
 }
 
 /** What may hold two pieces together where the descriptions fall short. */
@@ -216,7 +244,7 @@ function mayHold(scene: Scene, { a, b }: Pair): { how: string; undescribed?: Pie
       continue;
     }
     // Only what is under it is in doubt: its studs are described.
-    const up = studsWithoutHoles(own);
+    const up = own.topOnly ? undefined : studsWithoutHoles(own);
     if (up && blocked(scene, own, other, up)) {
       return { how: `no holes are described for the underside of "${own.path}" (${own.part})`, undescribed: own };
     }
@@ -264,7 +292,7 @@ function radiusAt(c: CylinderConnection, along: number): number {
 }
 
 /** Which pieces hang together. */
-class Groups {
+export class Groups {
   readonly #parent: number[];
 
   constructor(size: number) {

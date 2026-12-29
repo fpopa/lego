@@ -5,7 +5,7 @@ import type { Intervals, Solid } from './solid.ts';
 /** Distance between the lines that are tried, LDU. An overlap narrower than this both ways can slip through. */
 const SPACING = 1;
 /** Off the round numbers parts are drawn on, so that lines do not run along faces and edges. */
-const OFFSET = [0.4871, 0.5237, 0.5113] as const;
+export const OFFSET = [0.4871, 0.5237, 0.5113] as const;
 
 /** A solid with its own grid of lines, each cast once: most parts are used, and compared, many times. */
 export class Shape {
@@ -26,14 +26,14 @@ export class Shape {
 }
 
 type Axis = 0 | 1 | 2;
-const AXES = [0, 1, 2] as const;
-const UNITS: readonly [Vec3, Vec3, Vec3] = [
+export const AXES = [0, 1, 2] as const;
+export const UNITS: readonly [Vec3, Vec3, Vec3] = [
   [1, 0, 0],
   [0, 1, 0],
   [0, 0, 1],
 ];
 
-function gridPoint(axis: Axis, i: number, j: number, along: number): Vec3 {
+export function gridPoint(axis: Axis, i: number, j: number, along: number): Vec3 {
   const p: [number, number, number] = [0, 0, 0];
   const [u, v] = [((axis + 1) % 3) as Axis, ((axis + 2) % 3) as Axis];
   p[axis] = along;

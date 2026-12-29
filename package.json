@@ -23,6 +23,7 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "highs": "^1.16.1",
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },
