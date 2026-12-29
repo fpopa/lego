@@ -125,8 +125,11 @@ export interface PlacedPart extends Transform {
   readonly steps: readonly number[];
 }
 
-/** Every piece of the build with sub-assemblies resolved, in the order the steps place them. */
-export function flattenBuild(build: Build): PlacedPart[] {
+/**
+ * Every piece of the build with sub-assemblies resolved, in the order the steps place them. Given
+ * other steps, such as those of one assembly, it places only their pieces, in the frame they are in.
+ */
+export function flattenBuild(build: Build, steps: readonly Step[] = build.steps): PlacedPart[] {
   const out: PlacedPart[] = [];
   const visit = (list: readonly Step[], frame: Transform, path: string, at: readonly number[]): void => {
     list.forEach((s, i) => {
@@ -144,7 +147,7 @@ export function flattenBuild(build: Build): PlacedPart[] {
       }
     });
   };
-  visit(build.steps, ORIGIN, '', []);
+  visit(steps, ORIGIN, '', []);
   return out;
 }
 

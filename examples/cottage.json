@@ -51,7 +51,7 @@
         {"id": "path-1", "part": "3068b", "color": 71, "position": [20, -8, -20]},
         {"id": "path-2", "part": "3068b", "color": 71, "position": [20, -8, -60]},
         {"id": "flower-1", "assembly": "flower", "position": [-70, 0, -10]},
-        {"id": "flower-2", "assembly": "flower", "position": [-70, 0, -30]},
+        {"id": "flower-2", "assembly": "flower", "position": [50, 0, -70]},
         {"id": "flower-3", "assembly": "flower", "position": [70, 0, -10]}
       ] },
     { "title": "Deck chair", "add": [

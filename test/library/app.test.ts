@@ -1,0 +1,93 @@
+/** The app as a user has it: served, and opened in Chrome. */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'puppeteer-core';
+import type { ViteDevServer } from 'vite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { Stage } from '../../src/app/stage.ts';
+import { dataFolder, openLibrary } from '../../src/data/folder.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
+import { startApp } from '../../src/server/app.ts';
+
+declare const stage: Stage;
+
+const library = openLibrary();
+const folder = mkdtempSync(join(tmpdir(), 'lego-app-'));
+const servers: ViteDevServer[] = [];
+let browser: Browser;
+beforeAll(async () => void (browser = await launchChrome()));
+afterAll(async () => {
+  await browser.close();
+  for (const s of servers) await s.close();
+  rmSync(folder, { recursive: true });
+});
+
+async function serve(file: string): Promise<string> {
+  const server = await startApp({ file, library, port: 5400 });
+  servers.push(server);
+  return server.resolvedUrls!.local[0]!;
+}
+
+function write(name: string, build: unknown): string {
+  const file = join(folder, name);
+  writeFileSync(file, JSON.stringify(build));
+  return file;
+}
+
+async function open(url: string): Promise<{ page: Page; errors: string[] }> {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 480, height: 320 });
+  const errors: string[] = [];
+  page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url);
+  await page.waitForFunction(() => 'stage' in globalThis);
+  return { page, errors };
+}
+
+const text = (page: Page, id: string): Promise<string> => page.$eval(`#${id}`, (e) => (e as HTMLElement).innerText);
+
+it('pages through the cottage, with its sub-assemblies, to the 3D view', async () => {
+  const { page, errors } = await open(await serve(join(import.meta.dirname, '../../examples/cottage.json')));
+  expect(await text(page, 'progress-text')).toBe('1 of 15');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  expect([await text(page, 'number'), await text(page, 'step-title'), await text(page, 'copies')]).toEqual(['7', 'Flower', 'Make 3']);
+  expect(await page.$$eval('#items span', (all) => all.map((e) => e.textContent))).toEqual(['3×', '3×']);
+  await page.waitForFunction(() => [...document.querySelectorAll('#items img')].every((i) => (i as HTMLImageElement).naturalWidth > 0));
+  await page.click('#back');
+  expect(await text(page, 'step-title')).toBe('Ridge and chimney');
+  await page.keyboard.press('End');
+  await page.click('#next');
+  expect(await page.evaluate(() => [location.hash, document.body.dataset['mode']])).toEqual(['#3d', '3d']);
+  expect(await text(page, 'show-credits')).toBe('Credits');
+  // A shader that does not compile only logs.
+  expect(errors).toEqual([]);
+});
+
+it('turns the camera for a piece that the build hides, and only then', async () => {
+  const wall = [0, 1, 2].map((i) => ({ id: `wall-${i}`, part: '3001', color: 4, position: [0, -24 * i, 0] }));
+  const steps = [
+    { add: wall },
+    { add: [{ id: 'top', part: '3001', color: 1, position: [0, -72, 0] }] },
+    // Low, and right behind: the back is at +z.
+    { add: [{ id: 'behind', part: '3005', color: 14, position: [-10, 0, 30] }] },
+  ];
+  const { page } = await open(await serve(write('hidden.json', { format: 'brick-build', version: 1, title: 'Hidden', description: '', steps })));
+  const sides: number[] = [];
+  for (const _ of steps) {
+    await page.waitForFunction(() => !stage.travels);
+    sides.push(await page.evaluate(() => Math.round(stage.orbit.azimuth + 360) % 360));
+    await page.keyboard.press('ArrowRight');
+  }
+  expect(sides.slice(0, 2)).toEqual([35, 35]);
+  expect([145, 215]).toContain(sides[2]);
+});
+
+it('says what is wrong with a build file, and serves nothing but the app', async () => {
+  const url = await serve(write('broken.json', { format: 'brick-build', version: 1, title: 'Broken', description: '', steps: [{ add: [{ id: 'a', part: 'nope', color: 4, position: [0, 0, 0] }] }] }));
+  const data = await fetch(`${url}build.bin`);
+  expect([data.status, await data.text()]).toEqual([422, expect.stringContaining('steps[0].add[0].part: LDraw has no part "nope"')]);
+  const library = await fetch(`${url}@fs${join(dataFolder(), 'manifest.json')}`);
+  expect(library.status).toBe(403);
+});

@@ -1,6 +1,6 @@
 /** Runs inside headless Chrome: takes a model, gives back PNG pictures. */
-import { decodeModel } from './model.ts';
-import { buildScene } from './scene.ts';
+import { unpack, type RenderModel } from './model.ts';
+import { buildScene, PartStore } from './scene.ts';
 import { Studio } from './studio.ts';
 import type { View } from './views.ts';
 
@@ -21,6 +21,7 @@ export interface PictureRequest {
 }
 
 declare global {
+  /** `model` is a packed RenderModel in base64. */
   var takePictures: (model: string, request: PictureRequest) => string[];
 }
 
@@ -28,11 +29,12 @@ globalThis.takePictures = (text, { shots, width, height, samples, columns }) => 
   const canvas = document.createElement('canvas');
   const studio = new Studio(canvas);
   studio.resize(width, height);
-  studio.show(buildScene(decodeModel(text)));
+  const model = unpack(Uint8Array.fromBase64(text).buffer) as RenderModel;
+  studio.show(buildScene(model.pieces, new PartStore(model)));
   const take = ({ view }: Shot): HTMLCanvasElement => {
     studio.look(view);
     const total = studio.samplesFor(samples);
-    for (let i = 0; i < total; i++) studio.sample(total);
+    for (let i = 0; i < total; i++) studio.sample();
     studio.present();
     return canvas;
   };
