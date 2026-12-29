@@ -1,0 +1,346 @@
+/** Rule 4: every piece can be brought to its place when its step comes, and joins something there. */
+import { add, dot, scale, type Vec3 } from '../transform.ts';
+import { TOLERANCE, JOINT_TOLERANCE } from './collision.ts';
+import { DIRECTIONS, linkOf, type Link } from './connection.ts';
+import { list, report, show, type Finding, type RuleReport } from './report.ts';
+import type { Pair, Piece, Scene } from './scene.ts';
+import { across } from './statics.ts';
+import { stepName, type Item, type Stages } from './stages.ts';
+
+/** Room for the lip of a pin or the ridge of a bar, LDU: it is squeezed on the way in. */
+const SQUEEZE = 2.5;
+/** Height of a stud, LDU, with the tolerance. */
+const STUD = 4.5;
+/** Joints that snap or bend open: how they go together says nothing about a rigid path. */
+const SNAPS: ReadonlySet<string> = new Set(['clip on bar', 'hinge', 'ball in socket', 'matching halves']);
+
+type Steps = readonly (readonly Item[])[];
+
+export function checkOrder(all: readonly Stages[]): RuleReport {
+  const findings: Finding[] = [];
+  let count = 0;
+  for (const stages of all) {
+    const order = new Order(stages);
+    for (let i = 0; i < stages.steps.length; i++) findings.push(...order.check(i));
+    count += stages.steps.length;
+  }
+  return report('order', `${count} steps${all.length > 1 ? `, ${all.length - 1} assemblies built on their own` : ''}`, findings);
+}
+
+/** How a piece or a sub-assembly goes on: for showing it. */
+export interface WayIn {
+  /** The sub-assembly whose steps these are; undefined for the build itself. */
+  readonly assembly?: string;
+  /** Index of the step in that list. */
+  readonly step: number;
+  readonly path: string;
+  /**
+   * The direction it moves in as it goes on, length 1, in the build's frame or the assembly's.
+   * Undefined when there is no way in.
+   */
+  readonly way?: Vec3;
+  /** How far it goes that way, LDU. Before that it is clear of everything it goes past. */
+  readonly distance: number;
+  /** Set when something bars the way further back: from there it has to come in along this direction. */
+  readonly before?: Vec3;
+}
+
+/** The way in of every item, in an order in which the items of a step can go on. */
+export function findWaysIn(all: readonly Stages[]): WayIn[] {
+  return all.flatMap((stages) => {
+    const order = new Order(stages);
+    return stages.steps.flatMap((_, step) =>
+      order.waysIn(step).map((w) => ({ ...(stages.assembly !== undefined && { assembly: stages.assembly }), step, ...w })),
+    );
+  });
+}
+
+interface WayOut {
+  readonly way: Vec3;
+  readonly distance: number;
+  /** The direction from there on. */
+  readonly then?: Vec3;
+}
+
+interface Blocked {
+  readonly item: Item;
+  /** Along the way that is the least blocked. */
+  readonly by: readonly Item[];
+  readonly way: Vec3;
+}
+
+class Order {
+  readonly #stages: Stages;
+  readonly #scene: Scene;
+  readonly #pairs = new Map<string, Pair>();
+  readonly #links = new Map<Pair, Link | undefined>();
+  readonly #near: Map<Piece, Piece[]>;
+  readonly #owner = new Map<Piece, Item>();
+  readonly #collisions = new Map<string, boolean>();
+
+  constructor(stages: Stages) {
+    this.#stages = stages;
+    this.#scene = stages.scene;
+    this.#near = new Map(this.#scene.pieces.map((p) => [p, []]));
+    for (const pair of this.#scene.pairs) {
+      this.#pairs.set(`${pair.a.index} ${pair.b.index}`, pair);
+      this.#near.get(pair.a)!.push(pair.b);
+      this.#near.get(pair.b)!.push(pair.a);
+    }
+    for (const item of stages.steps.flat()) for (const p of item.pieces) this.#owner.set(p, item);
+  }
+
+  check(i: number): Finding[] {
+    const { steps } = this.#stages;
+    const name = stepName(this.#stages, i);
+    const findings: Finding[] = [];
+    const loose = this.#loose(steps, i);
+    for (const { item, maybe } of loose) {
+      const pieces = item.pieces.map((p) => p.path);
+      if (maybe) {
+        findings.push({ verdict: 'unknown', pieces, message: `${name}: it cannot be told whether "${item.path}" joins anything that is there: ${maybe}.` });
+      } else {
+        const what = i === 0 ? 'the other pieces of this step' : 'anything that is there';
+        findings.push({ verdict: 'fail', pieces, message: `${name}: "${item.path}" does not join ${what}.${this.#whenJoined(item, i)}` });
+      }
+    }
+    for (const { item, by, way } of this.#blocked(steps, i)) {
+      findings.push({
+        verdict: 'fail',
+        pieces: item.pieces.map((p) => p.path),
+        message:
+          `${name}: "${item.path}" cannot be brought to its place, neither straight nor with one turn; ` +
+          `the least blocked way, moving along ${show(flip(way))}, is barred by ${list(by.map((b) => b.path))}.${this.#whenFree(item, by, i)}`,
+      });
+    }
+    return findings;
+  }
+
+  /** New items that nothing holds: neither what stands nor another item of the step. */
+  #loose(steps: Steps, i: number): { item: Item; maybe?: string }[] {
+    const present = new Set(steps.slice(0, i + 1).flat());
+    if (present.size === 1) return [];
+    return steps[i]!.flatMap((item) => {
+      const { joined, maybe } = this.#joins(item, present);
+      return joined ? [] : [{ item, ...(maybe !== undefined && { maybe }) }];
+    });
+  }
+
+  #joins(item: Item, present: ReadonlySet<Item>): { joined?: Item; maybe?: string } {
+    let maybe: string | undefined;
+    for (const own of item.pieces) {
+      for (const other of this.#near.get(own)!) {
+        const owner = this.#owner.get(other)!;
+        if (owner === item || !present.has(owner)) continue;
+        const link = this.#link(own, other);
+        if (link && link.basis !== 'possible') return { joined: owner };
+        maybe ??= link?.how;
+      }
+    }
+    return maybe === undefined ? {} : { maybe };
+  }
+
+  #pair(p: Piece, q: Piece): Pair | undefined {
+    return this.#pairs.get(p.index < q.index ? `${p.index} ${q.index}` : `${q.index} ${p.index}`);
+  }
+
+  #link(p: Piece, q: Piece): Link | undefined {
+    const pair = this.#pair(p, q);
+    if (!pair) return undefined;
+    if (!this.#links.has(pair)) this.#links.set(pair, linkOf(this.#scene, pair));
+    return this.#links.get(pair);
+  }
+
+  waysIn(i: number): Omit<WayIn, 'assembly' | 'step'>[] {
+    const { free, stuck } = this.#takeApart(this.#stages.steps, i);
+    return [
+      ...stuck.map((item) => ({ path: item.path, distance: 0 })),
+      // Taken off last, put on first.
+      ...free.toReversed().map(({ item, out }) => ({
+        path: item.path,
+        way: flip(out.way),
+        distance: out.distance,
+        ...(out.then && { before: flip(out.then) }),
+      })),
+    ];
+  }
+
+  /** Items of a step that cannot go in. */
+  #blocked(steps: Steps, i: number): Blocked[] {
+    const { stuck } = this.#takeApart(steps, i);
+    const standing = steps.slice(0, i).flat();
+    return stuck.map((item) => {
+      const others = [...standing, ...stuck.filter((x) => x !== item)];
+      const tries = this.#ways(item, new Set(others)).map((way) => ({ item, way, by: others.filter((o) => this.#stops(o, item, way)) }));
+      return tries.reduce((best, t) => (t.by.length < best.by.length ? t : best));
+    });
+  }
+
+  /**
+   * Finds the ways in by taking a step apart: whatever can leave goes, and since that only makes
+   * room for the others, the order in which they are tried does not matter.
+   */
+  #takeApart(steps: Steps, i: number): { free: { item: Item; out: WayOut }[]; stuck: Item[] } {
+    const standing = steps.slice(0, i).flat().reverse();
+    const free: { item: Item; out: WayOut }[] = [];
+    // What went on last is the likeliest to be free, and to be in the way of the rest.
+    let left = [...steps[i]!].reverse();
+    for (let before = Infinity; left.length > 0 && left.length < before; ) {
+      before = left.length;
+      for (const item of [...left]) {
+        const out = this.#wayOut(item, [...left.filter((x) => x !== item), ...standing]);
+        if (!out) continue;
+        free.push({ item, out });
+        left = left.filter((x) => x !== item);
+      }
+    }
+    return { free, stuck: left };
+  }
+
+  /** Straight out; or straight off what it is joined to, and from there straight out another way. */
+  #wayOut(item: Item, others: readonly Item[]): WayOut | undefined {
+    const ways = this.#ways(item, new Set(others));
+    const way = ways.find((w) => !others.some((o) => this.#stops(o, item, w)));
+    if (way) return { way, distance: Math.ceil(clearance(item, others, way)) };
+    const joined = others.filter((o) => this.#isJoined(item, o));
+    for (const first of this.#axes(item, new Set(others))) {
+      const distance = Math.ceil(clearance(item, joined, first)) + 1;
+      if (others.some((o) => this.#stops(o, item, first, distance))) continue;
+      const away: Item = { ...item, pieces: item.pieces.map((p) => moved(p, scale(first, distance))) };
+      const then = DIRECTIONS.find((w) => !others.some((o) => this.#stops(o, away, w)));
+      if (then) return { way: first, distance, then };
+    }
+    return undefined;
+  }
+
+  #isJoined(item: Item, other: Item): boolean {
+    return item.pieces.some((p) => other.pieces.some((q) => (this.#pair(p, q)?.mates.length ?? 0) > 0));
+  }
+
+  /** Whether one item is in the way when another leaves. */
+  #stops(other: Item, item: Item, way: Vec3, distance?: number): boolean {
+    // Two that run into each other where they stand are the collision rule's to tell.
+    return other.pieces.some((q) => item.pieces.some((p) => this.#bars(q, p, way, distance))) && !this.#collide(item, other);
+  }
+
+  /** Directions to try: along the item's own joints first, then the 26 of a cube. */
+  #ways(item: Item, others: ReadonlySet<Item>): Vec3[] {
+    return distinct([...this.#axes(item, others), ...DIRECTIONS]);
+  }
+
+  /** Along the item's joints, and up. */
+  #axes(item: Item, others: ReadonlySet<Item>): Vec3[] {
+    const mates = item.pieces.flatMap((p) =>
+      this.#near.get(p)!.filter((q) => others.has(this.#owner.get(q)!)).flatMap((q) => this.#pair(p, q)!.mates),
+    );
+    // Upwards first: most pieces are put on from above.
+    return distinct([...mates.flatMap(({ axis }) => (axis[1] <= 0 ? [axis, flip(axis)] : [flip(axis), axis])), [0, -1, 0]]);
+  }
+
+  #collide(item: Item, other: Item): boolean {
+    const key = `${item.path} ${other.path}`;
+    let found = this.#collisions.get(key);
+    if (found === undefined) {
+      const inside = new Set(other.pieces.map((q) => q.index));
+      found = item.pieces.some((p) =>
+        this.#near.get(this.#scene.pieces[p.index]!)!.some((q) => {
+          if (!inside.has(q.index)) return false;
+          const pair = this.#pair(p, q)!;
+          return this.#scene.overlap(pair.a, pair.b, pair.mates.length > 0 ? SQUEEZE : TOLERANCE) !== undefined;
+        }),
+      );
+      this.#collisions.set(key, found);
+    }
+    return found;
+  }
+
+  /** `piece` may have been moved away from its place; then it is joined to nothing any more. */
+  #bars(other: Piece, piece: Piece, way: Vec3, distance = Infinity): boolean {
+    const ahead = farthest(other, way) + farthest(piece, flip(way));
+    if (ahead <= TOLERANCE) return false;
+    const pair = piece === this.#scene.pieces[piece.index] ? this.#pair(piece, other) : undefined;
+    let tolerance = TOLERANCE;
+    if (pair && pair.mates.length > 0) {
+      if (pair.mates.some((m) => SNAPS.has(m.name))) return false;
+      // A peg leaves its hole along its axis and no other way.
+      if (pair.mates.some((m) => Math.abs(dot(m.axis, way)) < 0.999)) return true;
+      const studs = pair.mates.every((m) => m.name === 'stud in hole');
+      // Straight off studs that are all that sticks out: the everyday case, and it is free.
+      if (studs && ahead <= STUD) return false;
+      tolerance = studs ? JOINT_TOLERANCE : SQUEEZE;
+    }
+    if (!this.#scene.blocks(other, piece, way, tolerance, distance)) return false;
+    // Locked by shape alone, as a tire on its rim, or not described: it bends or snaps in a way nobody wrote down.
+    return pair === undefined || pair.mates.length > 0 || this.#link(piece, other) === undefined;
+  }
+
+  /** Advice for an item that joins nothing yet: the step in which it would. */
+  #whenJoined(item: Item, i: number): string {
+    const { steps } = this.#stages;
+    for (let k = i + 1; k < steps.length; k++) {
+      const { joined } = this.#joins(item, new Set(steps[k]!));
+      if (!joined) continue;
+      if (this.#works(item, i, k)) return ` Move it to step ${k + 1}, which adds "${joined.path}", which it joins.`;
+      if (this.#works(joined, k, i)) return ` Put "${joined.path}", which it joins, into this step too, instead of step ${k + 1}.`;
+      return ` The first piece it joins is "${joined.path}", in step ${k + 1}.`;
+    }
+    return ' Nothing in a later step joins it either.';
+  }
+
+  /** Advice for an item that cannot get in: the step in which it could, or which others should wait for it. */
+  #whenFree(item: Item, by: readonly Item[], i: number): string {
+    const first = Math.min(...by.map((b) => b.step));
+    for (let k = first; k >= 0 && k < i; k--) {
+      if (this.#works(item, i, k)) return ` Move it to step ${k + 1}${k === first ? `, before "${by.find((b) => b.step === first)!.path}" goes on` : ''}.`;
+    }
+    const [only] = by;
+    if (by.length === 1 && only!.step < i && this.#works(only!, only!.step, i)) {
+      return ` Move "${only!.path}" from step ${only!.step + 1} to this step, to go on after it.`;
+    }
+    return ' No other step for it was found: its place is closed in, so change the design there.';
+  }
+
+  /** Whether moving an item from one step to another gives it a way in and a joint, and spoils nothing in between. */
+  #works(item: Item, from: number, to: number): boolean {
+    const { steps } = this.#stages;
+    const moved = steps.map((s, k) => (k === from ? s.filter((x) => x !== item) : k === to ? [...s, item] : s));
+    for (let k = Math.min(from, to); k <= Math.max(from, to); k++) {
+      const wrong = (s: Steps): Set<Item> => new Set([...this.#loose(s, k), ...this.#blocked(s, k)].map((x) => x.item));
+      const before = wrong(steps);
+      if ([...wrong(moved)].some((x) => x === item || !before.has(x))) return false;
+    }
+    return true;
+  }
+}
+
+/** How far an item has to go until its box has passed those of the pieces it passes. */
+function clearance(item: Item, others: readonly Item[], way: Vec3): number {
+  const sides = across(way);
+  let most = 0;
+  for (const p of item.pieces) {
+    for (const q of others.flatMap((o) => o.pieces)) {
+      const passes = sides.every((s) => farthest(p, s) > -farthest(q, flip(s)) && farthest(q, s) > -farthest(p, flip(s)));
+      if (passes) most = Math.max(most, farthest(q, way) + farthest(p, flip(way)));
+    }
+  }
+  return most;
+}
+
+function distinct(ways: readonly Vec3[]): Vec3[] {
+  const out: Vec3[] = [];
+  for (const d of ways) if (!out.some((w) => dot(w, d) > 0.9999)) out.push(d);
+  return out;
+}
+
+function moved(piece: Piece, by: Vec3): Piece {
+  return { ...piece, position: add(piece.position, by), box: { min: add(piece.box.min, by), max: add(piece.box.max, by) } };
+}
+
+function flip([x, y, z]: Vec3): Vec3 {
+  return [0 - x, 0 - y, 0 - z];
+}
+
+/** The farthest a piece's box reaches in a direction. */
+function farthest({ box }: Piece, way: Vec3): number {
+  return [0, 1, 2].reduce((sum, k) => sum + Math.max(way[k]! * box.min[k]!, way[k]! * box.max[k]!), 0);
+}
