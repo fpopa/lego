@@ -18,7 +18,7 @@ This project does not contain the data below: `npm run data` and `npm run data:s
 - Creator: Roland Melkert and contributors, named in each file's `!HISTORY` lines.
 - Source: https://github.com/RolandMelkert/LDCadShadowLibrary
 - License: [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). Anything published that adapts it must carry the same license.
-- Changes: the files are used as they come; the program reads connection points from them when it runs.
+- Changes: the files are used as they come; the program reads connection points from them when it runs, then adds and removes some (`src/ldraw/own-connections.ts`). What it adds was worked out from LDraw's drawings, in this library's notation and with two of its group names, so that the points fit its own.
 
 ## Sets, their parts and colors: Rebrickable, through rb.db
 

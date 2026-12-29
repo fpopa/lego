@@ -29,7 +29,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | Path | What is in it |
 |---|---|
 | `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
-| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id) |
+| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, and opening the library from disk |
