@@ -1,0 +1,61 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Transparent parts",
+  "description": "A test scene for the renderer, not a build: clear, light blue, yellow, red and dark blue parts, alone, stacked, and in front of solid bricks.",
+  "steps": [
+    { "title": "Alone", "add": [
+        {"id": "clear-brick", "part": "3003", "color": 47, "position": [-20, -24, -100]},
+        {"id": "clear-round", "part": "3062b", "color": 47, "position": [30, -24, -110]},
+        {"id": "clear-disc", "part": "6141", "color": 47, "position": [30, -32, -110]},
+        {"id": "light-blue-brick", "part": "3003", "color": 43, "position": [80, -24, -100]},
+        {"id": "light-blue-round", "part": "3062b", "color": 43, "position": [130, -24, -110]},
+        {"id": "light-blue-disc", "part": "6141", "color": 43, "position": [130, -32, -110]},
+        {"id": "yellow-brick", "part": "3003", "color": 46, "position": [180, -24, -100]},
+        {"id": "yellow-round", "part": "3062b", "color": 46, "position": [230, -24, -110]},
+        {"id": "yellow-disc", "part": "6141", "color": 46, "position": [230, -32, -110]},
+        {"id": "red-brick", "part": "3003", "color": 36, "position": [280, -24, -100]},
+        {"id": "red-round", "part": "3062b", "color": 36, "position": [330, -24, -110]},
+        {"id": "red-disc", "part": "6141", "color": 36, "position": [330, -32, -110]},
+        {"id": "dark-blue-brick", "part": "3003", "color": 33, "position": [380, -24, -100]},
+        {"id": "dark-blue-round", "part": "3062b", "color": 33, "position": [430, -24, -110]},
+        {"id": "dark-blue-disc", "part": "6141", "color": 33, "position": [430, -32, -110]}
+      ] },
+    { "title": "Stacked", "add": [
+        {"id": "clear-lower", "part": "3001", "color": 47, "position": [0, -24, -10]},
+        {"id": "clear-upper", "part": "3003", "color": 43, "position": [-20, -48, -10]},
+        {"id": "light-blue-lower", "part": "3001", "color": 43, "position": [100, -24, -10]},
+        {"id": "light-blue-upper", "part": "3003", "color": 46, "position": [80, -48, -10]},
+        {"id": "yellow-lower", "part": "3001", "color": 46, "position": [200, -24, -10]},
+        {"id": "yellow-upper", "part": "3003", "color": 36, "position": [180, -48, -10]},
+        {"id": "red-lower", "part": "3001", "color": 36, "position": [300, -24, -10]},
+        {"id": "red-upper", "part": "3003", "color": 33, "position": [280, -48, -10]},
+        {"id": "dark-blue-lower", "part": "3001", "color": 33, "position": [400, -24, -10]},
+        {"id": "dark-blue-upper", "part": "3003", "color": 47, "position": [380, -48, -10]}
+      ] },
+    { "title": "Solid bricks", "add": [
+        {"id": "solid-0-lower", "part": "3010", "color": 4, "position": [0, -24, 110]},
+        {"id": "solid-0-upper", "part": "3010", "color": 1, "position": [0, -48, 110]},
+        {"id": "solid-1-lower", "part": "3010", "color": 14, "position": [100, -24, 110]},
+        {"id": "solid-1-upper", "part": "3010", "color": 15, "position": [100, -48, 110]},
+        {"id": "solid-2-lower", "part": "3010", "color": 1, "position": [200, -24, 110]},
+        {"id": "solid-2-upper", "part": "3010", "color": 2, "position": [200, -48, 110]},
+        {"id": "solid-3-lower", "part": "3010", "color": 15, "position": [300, -24, 110]},
+        {"id": "solid-3-upper", "part": "3010", "color": 4, "position": [300, -48, 110]},
+        {"id": "solid-4-lower", "part": "3010", "color": 2, "position": [400, -24, 110]},
+        {"id": "solid-4-upper", "part": "3010", "color": 14, "position": [400, -48, 110]}
+      ] },
+    { "title": "In front of the solid bricks", "add": [
+        {"id": "clear-panel", "part": "87552", "color": 47, "position": [-20, -48, 70]},
+        {"id": "clear-dome-base", "part": "3941", "color": 47, "position": [20, -24, 70]},
+        {"id": "light-blue-panel", "part": "87552", "color": 43, "position": [80, -48, 70]},
+        {"id": "light-blue-dome-base", "part": "3941", "color": 43, "position": [120, -24, 70]},
+        {"id": "yellow-panel", "part": "87552", "color": 46, "position": [180, -48, 70]},
+        {"id": "yellow-dome-base", "part": "3941", "color": 46, "position": [220, -24, 70]},
+        {"id": "red-panel", "part": "87552", "color": 36, "position": [280, -48, 70]},
+        {"id": "red-dome-base", "part": "3941", "color": 36, "position": [320, -24, 70]},
+        {"id": "dark-blue-panel", "part": "87552", "color": 33, "position": [380, -48, 70]},
+        {"id": "dark-blue-dome-base", "part": "3941", "color": 33, "position": [420, -24, 70]}
+      ] }
+  ]
+}

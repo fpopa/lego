@@ -14,7 +14,7 @@ const USAGE = `Usage: npm run render -- <build.json> [options]
   --angle=<a>,<e>   any side: degrees around from the front, and up; such as --angle=-30,15
   --sheet           one picture with ${SHEET_VIEWS.length} sides
   --size <w>x<h>    pixels (default: 1600x1200; per side 800x600 on a sheet)
-  --samples <n>     more is smoother and slower (default: 256)
+  --samples <n>     more is smoother and slower (default: 192)
   --out <file.png>  (default: out/<build>-<view>.png)`;
 
 function fail(message: string): never {
@@ -22,17 +22,30 @@ function fail(message: string): never {
   process.exit(2);
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    view: { type: 'string', default: 'hero' },
-    angle: { type: 'string' },
-    sheet: { type: 'boolean', default: false },
-    size: { type: 'string' },
-    samples: { type: 'string', default: '256' },
-    out: { type: 'string' },
-  },
-});
+function readArguments() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        view: { type: 'string', default: 'hero' },
+        angle: { type: 'string' },
+        sheet: { type: 'boolean', default: false },
+        size: { type: 'string' },
+        samples: { type: 'string', default: '192' },
+        out: { type: 'string' },
+        help: { type: 'boolean', short: 'h', default: false },
+      },
+    });
+  } catch (error) {
+    return fail(`${(error as Error).message}\n\n${USAGE}`);
+  }
+}
+
+const { values, positionals } = readArguments();
+if (values.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
 const file = positionals[0];
 if (file === undefined || positionals.length > 1) fail(USAGE);
 

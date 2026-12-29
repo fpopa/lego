@@ -14,6 +14,7 @@ export interface PictureRequest {
   readonly shots: readonly Shot[];
   readonly width: number;
   readonly height: number;
+  /** Quick pictures averaged into each one. */
   readonly samples: number;
   /** Pictures per row: all shots go on one sheet. Without it, each shot is a picture of its own. */
   readonly columns?: number;
@@ -30,7 +31,8 @@ globalThis.takePictures = (text, { shots, width, height, samples, columns }) => 
   studio.show(buildScene(decodeModel(text)));
   const take = ({ view }: Shot): HTMLCanvasElement => {
     studio.look(view);
-    for (let i = 0; i < samples; i++) studio.sample(samples);
+    const total = studio.samplesFor(samples);
+    for (let i = 0; i < total; i++) studio.sample(total);
     studio.present();
     return canvas;
   };

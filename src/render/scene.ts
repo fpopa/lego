@@ -3,12 +3,25 @@ import * as THREE from 'three';
 import type { Color } from '../ldraw/colors.ts';
 import { EDGE_OF, MAIN_COLOR, MAIN_EDGE } from '../ldraw/geometry.ts';
 import type { Vec3 } from '../transform.ts';
-import { edgeLines, plastic, tinted } from './materials.ts';
+import { depthOnly, edgeLines, letsThrough, plastic, shadowOnly, transparent } from './materials.ts';
 import { smoothMeshes, type ColorMesh } from './mesh.ts';
 import type { PartShape, RenderModel } from './model.ts';
 
 /** Real bricks are a hair smaller than their grid. The gap, on each side in LDU, shows where parts meet. */
 const GAP = 0.12;
+
+/**
+ * The studio draws a build in several passes. Each object is on the three.js layer of its pass:
+ * solid parts, backdrop and floor first (0), then what belongs to transparent parts.
+ */
+export const LAYERS = { solid: 0, optics: 1, gloss: 2, depth: 3, edges: 4 } as const;
+
+/** What casts the shadow of one kind of transparent part. */
+export interface TransparentShadow {
+  readonly mesh: THREE.Object3D;
+  /** Share of red, green and blue light that passes. */
+  readonly passes: readonly [number, number, number];
+}
 
 export interface BuildScene {
   /** In the scene's frame: y up, front toward +z, standing on y = 0. */
@@ -17,9 +30,10 @@ export interface BuildScene {
   readonly corners: readonly Vec3[];
   readonly radius: number;
   readonly center: THREE.Vector3;
-  /** They let part of the light through. */
-  readonly tintedMeshes: readonly THREE.Object3D[];
-  readonly lines: THREE.ShaderMaterial;
+  /** Empty when nothing is transparent. */
+  readonly transparentShadows: readonly TransparentShadow[];
+  /** Edge lines of the solid parts, and of the transparent ones. */
+  readonly lines: { readonly solid: THREE.ShaderMaterial; readonly transparent: THREE.ShaderMaterial };
   dispose(): void;
 }
 
@@ -37,10 +51,11 @@ export function buildScene(model: RenderModel): BuildScene {
   };
 
   const solid = new Map<number, THREE.Material>();
-  const clear = new Map<number, { tint: THREE.Material; gloss: THREE.Material }>();
-  const lines = edgeLines();
+  const clear = new Map<number, ReturnType<typeof transparent>>();
+  const lines = { solid: edgeLines(), transparent: edgeLines() };
+  const [caster, marker] = [shadowOnly(), depthOnly()];
   const object = new THREE.Group();
-  const tintedMeshes: THREE.Object3D[] = [];
+  const transparentShadows: TransparentShadow[] = [];
   const corners: Vec3[] = [];
 
   // LDraw has y down; half a turn around x puts it up and keeps left and right.
@@ -88,17 +103,19 @@ export function buildScene(model: RenderModel): BuildScene {
         object.add(m);
         return;
       }
-      if (!clear.has(own.code)) clear.set(own.code, tinted(own));
-      const { tint, gloss } = clear.get(own.code)!;
-      const [behind, front] = [instances(geometry, tint, matrices), instances(geometry, gloss, matrices)];
-      behind.renderOrder = 2;
-      front.renderOrder = 3;
+      if (!clear.has(own.code)) clear.set(own.code, transparent(own));
+      const { optics, gloss } = clear.get(own.code)!;
+      const front = instances(geometry, gloss, matrices, LAYERS.gloss);
       front.receiveShadow = true;
-      tintedMeshes.push(front);
-      object.add(behind, front);
+      const shadow = instances(geometry, caster, matrices);
+      transparentShadows.push({ mesh: shadow, passes: letsThrough(own) });
+      object.add(instances(geometry, optics, matrices, LAYERS.optics), front, instances(geometry, marker, matrices, LAYERS.depth), shadow);
     });
 
-    const edges = instances(edgeGeometry(shape, color, colorOf), lines, matrices);
+    const seeThrough = colorOf(color).opacity < 1;
+    const edges = seeThrough
+      ? instances(edgeGeometry(shape, color, colorOf), lines.transparent, matrices, LAYERS.edges)
+      : instances(edgeGeometry(shape, color, colorOf), lines.solid, matrices);
     edges.renderOrder = 4;
     object.add(edges);
   }
@@ -113,7 +130,7 @@ export function buildScene(model: RenderModel): BuildScene {
     corners: lifted,
     radius: sphere.radius,
     center: sphere.center,
-    tintedMeshes,
+    transparentShadows,
     lines,
     dispose() {
       object.traverse((o) => {
@@ -121,15 +138,18 @@ export function buildScene(model: RenderModel): BuildScene {
         o.geometry.dispose();
         o.dispose();
       });
-      for (const m of [...solid.values(), ...[...clear.values()].flatMap((c) => [c.tint, c.gloss]), lines]) m.dispose();
+      for (const m of [...solid.values(), ...[...clear.values()].flatMap((c) => [c.optics, c.gloss]), lines.solid, lines.transparent, caster, marker]) {
+        m.dispose();
+      }
     },
   };
 }
 
-function instances(geometry: THREE.BufferGeometry, material: THREE.Material, matrices: readonly THREE.Matrix4[]): THREE.InstancedMesh {
+function instances(geometry: THREE.BufferGeometry, material: THREE.Material, matrices: readonly THREE.Matrix4[], layer: number = LAYERS.solid): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
   matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
   mesh.frustumCulled = false;
+  mesh.layers.set(layer);
   return mesh;
 }
 
@@ -195,5 +215,7 @@ function edgeRgba(code: number, partColor: number, colorOf: (code: number) => Co
   const base = code === MAIN_EDGE ? partColor : code >= EDGE_OF ? code - EDGE_OF : undefined;
   if (base === undefined) return [...new THREE.Color(colorOf(code === MAIN_COLOR ? partColor : code).value).toArray(), 1];
   const color = colorOf(base);
-  return [...new THREE.Color(color.edge).toArray(), color.opacity < 1 ? 0.45 : 0.55];
+  // LDraw's edges for light transparent colors are brighter than the part and look drawn on it.
+  if (color.opacity < 1) return [...new THREE.Color(color.value).multiplyScalar(0.3).toArray(), 0.4];
+  return [...new THREE.Color(color.edge).toArray(), 0.55];
 }
