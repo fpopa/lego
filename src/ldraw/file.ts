@@ -21,6 +21,7 @@ export interface LDrawFile {
   readonly description: string;
   readonly category?: string;
   readonly license?: string;
+  readonly author?: string;
   /** Set when LDraw renamed the part: the file only points to the new id. */
   readonly movedTo?: string;
   /** Set when the file is another number for exactly the same shape: LDraw's 3556 is its 3001. */
@@ -46,6 +47,7 @@ export function parseLDrawFile(text: string): LDrawFile {
   let description: string | undefined;
   let category: string | undefined;
   let license: string | undefined;
+  let author: string | undefined;
   let certified = false;
   let clockwise = false;
   let invert = false;
@@ -67,6 +69,7 @@ export function parseLDrawFile(text: string): LDrawFile {
         if (flags.includes('CCW')) clockwise = false;
         if (flags.includes('INVERTNEXT')) invert = true;
       } else if (words[1] === '!CATEGORY') category = words.slice(2).join(' ');
+      else if (words[1] === 'Author:') author = words.slice(2).join(' ');
       else if (words[1] === '!LICENSE') license = words.slice(2).join(' ');
       // Other "0" lines are comments to us. That includes "0 !:" (textured faces): files that have
       // them also carry plain faces for programs without textures, and those are the ones we use.
@@ -109,6 +112,7 @@ export function parseLDrawFile(text: string): LDrawFile {
     lines,
     ...(category !== undefined && { category }),
     ...(license !== undefined && { license }),
+    ...(author !== undefined && { author }),
     ...(moved !== undefined && { movedTo: normalizeName(moved).replace(/\.dat$/, '') }),
     ...(alias !== undefined && { aliasOf: alias }),
   };

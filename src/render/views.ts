@@ -34,13 +34,19 @@ export interface CameraPose {
   readonly back: Vec3;
 }
 
+/** The camera's own axes when it looks from there. */
+export function axes(view: View): Omit<CameraPose, 'position'> {
+  const [az, el] = [(view.azimuth * Math.PI) / 180, (view.elevation * Math.PI) / 180];
+  return {
+    right: [Math.cos(az), 0, -Math.sin(az)],
+    up: [-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el)],
+    back: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)],
+  };
+}
+
 /** The closest camera that has all the points in the picture, with them centered. */
 export function frame(points: readonly Vec3[], view: View, fovDegrees: number, aspect: number, margin = 1.12): CameraPose {
-  const [az, el] = [(view.azimuth * Math.PI) / 180, (view.elevation * Math.PI) / 180];
-  const right: Vec3 = [Math.cos(az), 0, -Math.sin(az)];
-  const back: Vec3 = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
-  const up: Vec3 = [-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el)];
-
+  const { right, up, back } = axes(view);
   const tanY = Math.tan((fovDegrees * Math.PI) / 360) / margin;
   // Along each picture axis, the two outermost sight lines fix the middle and the distance.
   const fit = (axis: Vec3, tan: number): { middle: number; distance: number } => {
