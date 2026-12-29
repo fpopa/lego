@@ -51,6 +51,16 @@ export class Library implements PieceCatalog {
     return this.#find(`${id}.dat`)?.movedTo;
   }
 
+  /**
+   * The one id to compare parts by: renamed parts and second numbers for the same shape lead to it.
+   * Undefined when the library has no such part.
+   */
+  canonical(id: string): string | undefined {
+    const file = this.#find(`${id}.dat`);
+    const next = file?.movedTo ?? file?.aliasOf;
+    return next === undefined ? file && id : this.canonical(next);
+  }
+
   info(id: string): PartInfo {
     const { description, movedTo, license } = this.#load(`${id}.dat`);
     return {

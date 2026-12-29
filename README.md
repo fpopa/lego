@@ -2,17 +2,20 @@
 
 An app that takes the LEGO sets you own and proposes ambitious new builds from their pieces, with step-by-step instructions.
 
-So far: the part library, and the file format for builds.
+So far: the part library, the pieces of any set, and the file format for builds.
 
 ```sh
 npm install
 npm run data                              # downloads the part library, about 140 MB, 630 MB unpacked
+npm run data:sets                         # downloads the catalog of sets, 53 MB, 226 MB unpacked
+npm run inventory -- 60411:2 40904        # the pieces of two boxes of one set and one of another
 npm run part -- 3001                      # what the library knows about a part
 npm run validate -- examples/gate.json    # checks a build file
 ```
 
 Needs Node 24 or newer, `unzip` and `tar`.
 
+- [The inventory of your sets](docs/inventory.md)
 - [The build format](docs/build-format.md)
 - [Connection points](docs/connections.md)
 - [Working on this repo](AGENTS.md)
