@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Brick build</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-mode="loading">
+    <canvas id="view" tabindex="0" role="img" aria-label="The build"></canvas>
+
+    <header>
+      <h1 id="title"></h1>
+      <div class="modes" role="group" aria-label="View">
+        <button type="button" id="mode-steps">Instructions</button>
+        <button type="button" id="mode-3d">3D view</button>
+      </div>
+    </header>
+
+    <section id="page" aria-live="polite">
+      <div class="heading">
+        <span id="number"></span>
+        <div>
+          <p id="part-of"></p>
+          <h2 id="step-title"></h2>
+        </div>
+        <strong id="copies"></strong>
+      </div>
+      <p id="note"></p>
+      <div id="box">
+        <p id="box-label"></p>
+        <ul id="items"></ul>
+      </div>
+    </section>
+
+    <div class="tools" role="group" aria-label="Camera">
+      <button type="button" id="closer" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+      <button type="button" id="farther" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
+      <button type="button" id="reset" aria-label="Reset the view" title="Reset the view"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3M5 4v4.5h4.5" /></svg></button>
+    </div>
+
+    <nav aria-label="Steps">
+      <button type="button" id="back"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" /></svg><span>Back</span></button>
+      <div class="progress">
+        <input type="range" id="progress" min="1" step="1" aria-label="Step" />
+        <output id="progress-text" for="progress"></output>
+      </div>
+      <button type="button" id="next"><span id="next-label">Next</span><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" /></svg></button>
+    </nav>
+
+    <footer>
+      Part shapes: <a href="https://www.ldraw.org" target="_blank" rel="noreferrer">LDraw Parts Library</a>, converted,
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+      <button type="button" id="show-credits">Credits</button>
+    </footer>
+
+    <dialog id="credits" aria-labelledby="credits-title">
+      <h2 id="credits-title">Credits</h2>
+      <p>
+        The part shapes and colors come from the <a href="https://www.ldraw.org" target="_blank" rel="noreferrer">LDraw.org Parts Library</a>
+        (<a href="https://library.ldraw.org/library/updates/complete.zip" target="_blank" rel="noreferrer">download</a>), by the authors named below and those of the
+        files their parts are made of. They are licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, some of them also under
+        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>.
+        Changed here: converted to triangles and edge lines, with curves smoothed.
+      </p>
+      <p>Parts in this build: <span id="authors"></span></p>
+      <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project. "LDraw" is a trademark owned and licensed by the Estate of James Jessiman.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+
+    <p id="message" role="status">Getting the parts ready…</p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

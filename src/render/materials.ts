@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import type { Color } from '../ldraw/colors.ts';
 
 /**
+ * Light that reaches everything alike, also what lies in the shadow of all lamps. The studio uses it
+ * when it has time for only a few lamps; all materials share it.
+ */
+export const fillLight = { value: 0 };
+
+/**
  * The studio lights a build by many directional lights in turn and averages the pictures. That gives
  * real soft shadows for diffuse light, but a mirror image of a directional light is a dot. So gloss
  * comes only from the surroundings picture (the environment map), and diffuse light only from the
@@ -10,7 +16,9 @@ import type { Color } from '../ldraw/colors.ts';
  */
 function splitLighting(material: THREE.MeshPhysicalMaterial, { diffuse = 1, gloss = 1 } = {}): void {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms['fillLight'] = fillLight;
     shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float fillLight;\nvoid main() {')
       .replace(
         '#include <lights_physical_fragment>',
         /* glsl */ `
@@ -24,7 +32,7 @@ function splitLighting(material: THREE.MeshPhysicalMaterial, { diffuse = 1, glos
         '#include <lights_fragment_end>',
         /* glsl */ `
         #include <lights_fragment_end>
-        vec3 arriving = reflectedLight.directDiffuse / workColor;
+        vec3 arriving = reflectedLight.directDiffuse / workColor + fillLight;
         reflectedLight.directDiffuse = arriving * material.diffuseColor * ${diffuse.toFixed(3)};
         reflectedLight.indirectDiffuse *= 0.0;
         reflectedLight.directSpecular *= 0.0;
@@ -178,6 +186,16 @@ export function shadowOnly(): THREE.Material {
   return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 }
 
+/** One flat color. `through`: added to what is there, also where other things are in front. */
+export function flat(color: string, { through = false } = {}): THREE.Material {
+  return new THREE.MeshBasicMaterial({
+    color,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    ...(through && { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }),
+  });
+}
+
 /** Marks where the nearest transparent surface is, without drawing it. */
 export function depthOnly(): THREE.Material {
   return new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -247,23 +265,23 @@ export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLig
   const uniforms = { fullLight: { value: 1 }, strength: { value: 0.75 } };
   material.userData = uniforms;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { fillLight });
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nvoid main() {')
+      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nuniform float fillLight;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
-        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * reflectedLight.directDiffuse / fullLight ), 1.0 );',
+        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * ( reflectedLight.directDiffuse + fillLight ) / ( fullLight + fillLight ) ), 1.0 );',
       );
   };
   return material as ReturnType<typeof shadowFloor>;
 }
 
 /** A soft photo-studio backdrop, lighter in the middle. Colors are linear light. */
-export function backdrop(): THREE.ShaderMaterial {
+export function backdrop({ middle, rim }: { middle: string; rim: string }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      middle: { value: new THREE.Color('#f4f5f7') },
-      rim: { value: new THREE.Color('#d9dde3') },
+      middle: { value: new THREE.Color(middle) },
+      rim: { value: new THREE.Color(rim) },
       aspect: { value: 1 },
     },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4( position.xy, 1.0, 1.0 ); }',

@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import type { Color } from '../ldraw/colors.ts';
 import { EDGE_OF, MAIN_COLOR, MAIN_EDGE } from '../ldraw/geometry.ts';
+import type { PlacedPart } from '../format/build.ts';
 import type { Vec3 } from '../transform.ts';
 import { depthOnly, edgeLines, letsThrough, plastic, shadowOnly, transparent } from './materials.ts';
-import { smoothMeshes, type ColorMesh } from './mesh.ts';
-import type { PartShape, RenderModel } from './model.ts';
+import { pieceCorners, type PartShape, type PartShapes, type RenderModel } from './model.ts';
 
 /** Real bricks are a hair smaller than their grid. The gap, on each side in LDU, shows where parts meet. */
 const GAP = 0.12;
@@ -23,24 +23,29 @@ export interface TransparentShadow {
   readonly passes: readonly [number, number, number];
 }
 
-export interface BuildScene {
-  /** In the scene's frame: y up, front toward +z, standing on y = 0. */
-  readonly object: THREE.Group;
-  /** Corners of every piece's bounding box, for framing. */
-  readonly corners: readonly Vec3[];
-  readonly radius: number;
-  readonly center: THREE.Vector3;
-  /** Empty when nothing is transparent. */
-  readonly transparentShadows: readonly TransparentShadow[];
+/**
+ * The shapes and materials that scenes share. Preparing them takes time and making a scene from them
+ * does not, so an app keeps one store and makes a new scene for each step.
+ */
+export class PartStore {
+  readonly parts: PartShapes;
   /** Edge lines of the solid parts, and of the transparent ones. */
-  readonly lines: { readonly solid: THREE.ShaderMaterial; readonly transparent: THREE.ShaderMaterial };
-  dispose(): void;
-}
+  readonly lines = { solid: edgeLines(), transparent: edgeLines() };
+  readonly caster = shadowOnly();
+  readonly marker = depthOnly();
+  readonly #colors: ReadonlyMap<number, Color>;
+  readonly #solid = new Map<number, THREE.Material>();
+  readonly #transparent = new Map<number, ReturnType<typeof transparent>>();
+  readonly #faces = new Map<string, { color: number; geometry: THREE.BufferGeometry }[]>();
+  readonly #edges = new Map<string, THREE.BufferGeometry>();
 
-export function buildScene(model: RenderModel): BuildScene {
-  const colors = new Map(model.colors.map((c) => [c.code, c]));
-  const colorOf = (code: number): Color => {
-    const known = colors.get(code);
+  constructor({ parts, colors }: Pick<RenderModel, 'parts' | 'colors'>) {
+    this.parts = parts;
+    this.#colors = new Map(colors.map((c) => [c.code, c]));
+  }
+
+  color(code: number): Color {
+    const known = this.#colors.get(code);
     if (known) return known;
     // 0x2RRGGBB is a color written out in the part itself.
     if (code >= 0x2000000 && code < 0x3000000) {
@@ -48,99 +53,132 @@ export function buildScene(model: RenderModel): BuildScene {
       return { code, name: value, value, edge: '#333333', opacity: 1, luminance: 0, finish: 'solid' };
     }
     throw new Error(`No color ${code} in the LDraw color table`);
-  };
+  }
 
-  const solid = new Map<number, THREE.Material>();
-  const clear = new Map<number, ReturnType<typeof transparent>>();
-  const lines = { solid: edgeLines(), transparent: edgeLines() };
-  const [caster, marker] = [shadowOnly(), depthOnly()];
+  solid(color: Color): THREE.Material {
+    let m = this.#solid.get(color.code);
+    if (!m) this.#solid.set(color.code, (m = plastic(color)));
+    return m;
+  }
+
+  transparent(color: Color): ReturnType<typeof transparent> {
+    let m = this.#transparent.get(color.code);
+    if (!m) this.#transparent.set(color.code, (m = transparent(color)));
+    return m;
+  }
+
+  faces(part: string): readonly { color: number; geometry: THREE.BufferGeometry }[] {
+    let faces = this.#faces.get(part);
+    if (!faces) {
+      faces = this.parts[part]!.meshes.map(({ color, positions, normals, index }) => ({
+        color,
+        geometry: new THREE.BufferGeometry()
+          .setAttribute('position', new THREE.BufferAttribute(positions, 3))
+          .setAttribute('normal', new THREE.BufferAttribute(normals, 3))
+          .setIndex(new THREE.BufferAttribute(index, 1)),
+      }));
+      this.#faces.set(part, faces);
+    }
+    return faces;
+  }
+
+  edges(part: string, color: number): THREE.BufferGeometry {
+    const key = `${part} ${color}`;
+    let g = this.#edges.get(key);
+    if (!g) this.#edges.set(key, (g = edgeGeometry(this.parts[part]!, color, (c) => this.color(c))));
+    return g;
+  }
+}
+
+export interface BuildScene {
+  /** In the scene's frame: y up, front toward +z. */
+  readonly object: THREE.Group;
+  /** The part of `object` with the pieces that were asked to be marked. */
+  readonly marked: THREE.Group;
+  readonly markedPieces: number;
+  readonly markedCorners: readonly Vec3[];
+  /** Corners of every piece's bounding box, for framing. */
+  readonly corners: readonly Vec3[];
+  /** Height of the lowest point: where the floor is. */
+  readonly floor: number;
+  readonly radius: number;
+  readonly center: THREE.Vector3;
+  /** Empty when nothing is transparent. */
+  readonly transparentShadows: readonly TransparentShadow[];
+  readonly lines: PartStore['lines'];
+  /** Frees what belongs to this scene. The store stays usable. */
+  dispose(): void;
+}
+
+export function buildScene(pieces: readonly PlacedPart[], store: PartStore, isMarked: (piece: PlacedPart) => boolean = () => false): BuildScene {
   const object = new THREE.Group();
+  const marked = new THREE.Group();
+  object.add(marked);
   const transparentShadows: TransparentShadow[] = [];
-  const corners: Vec3[] = [];
+  const corners = pieces.flatMap((p) => pieceCorners(p, store.parts));
 
   // LDraw has y down; half a turn around x puts it up and keeps left and right.
   const flip = new THREE.Matrix4().makeRotationX(Math.PI);
-  const groups = new Map<string, { part: string; color: number; matrices: THREE.Matrix4[] }>();
-  for (const { part, color, position: p, rotation: r } of model.pieces) {
-    const { min, max } = model.parts[part]!.bounds;
+  const groups = new Map<string, { part: string; color: number; to: THREE.Group; matrices: THREE.Matrix4[] }>();
+  for (const piece of pieces) {
+    const { part, color, position: p, rotation: r } = piece;
+    const { min, max } = store.parts[part]!.bounds;
     const matrix = new THREE.Matrix4()
       .set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1)
-      .premultiply(flip);
-    for (const x of [min[0], max[0]]) {
-      for (const y of [min[1], max[1]]) {
-        for (const z of [min[2], max[2]]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(matrix).toArray());
-      }
-    }
-    const key = `${part} ${color}`;
-    if (!groups.has(key)) groups.set(key, { part, color, matrices: [] });
-    groups.get(key)!.matrices.push(matrix.multiply(shrink(min, max)));
+      .premultiply(flip)
+      .multiply(shrink(min, max));
+    const to = isMarked(piece) ? marked : object;
+    const key = `${part} ${color} ${to === marked}`;
+    if (!groups.has(key)) groups.set(key, { part, color, to, matrices: [] });
+    groups.get(key)!.matrices.push(matrix);
   }
 
-  const shapes = new Map<string, { meshes: ColorMesh[]; geometries: THREE.BufferGeometry[] }>();
-  for (const { part, color, matrices } of groups.values()) {
-    const shape = model.parts[part]!;
-    let prepared = shapes.get(part);
-    if (!prepared) {
-      const meshes = smoothMeshes(shape as Parameters<typeof smoothMeshes>[0]);
-      prepared = {
-        meshes,
-        geometries: meshes.map((m) =>
-          new THREE.BufferGeometry()
-            .setAttribute('position', new THREE.BufferAttribute(m.positions, 3))
-            .setAttribute('normal', new THREE.BufferAttribute(m.normals, 3)),
-        ),
-      };
-      shapes.set(part, prepared);
-    }
-
-    prepared.meshes.forEach((mesh, i) => {
-      const own = colorOf(mesh.color === MAIN_COLOR ? color : mesh.color);
-      const geometry = prepared.geometries[i]!;
+  let markedPieces = 0;
+  for (const { part, color, to, matrices } of groups.values()) {
+    const before = to.children.length;
+    for (const face of store.faces(part)) {
+      const own = store.color(face.color === MAIN_COLOR ? color : face.color);
+      const { geometry } = face;
       if (own.opacity >= 1) {
-        if (!solid.has(own.code)) solid.set(own.code, plastic(own));
-        const m = instances(geometry, solid.get(own.code)!, matrices);
+        const m = instances(geometry, store.solid(own), matrices);
         m.castShadow = m.receiveShadow = true;
-        object.add(m);
-        return;
+        to.add(m);
+        continue;
       }
-      if (!clear.has(own.code)) clear.set(own.code, transparent(own));
-      const { optics, gloss } = clear.get(own.code)!;
+      const { optics, gloss } = store.transparent(own);
       const front = instances(geometry, gloss, matrices, LAYERS.gloss);
       front.receiveShadow = true;
-      const shadow = instances(geometry, caster, matrices);
+      const shadow = instances(geometry, store.caster, matrices);
       transparentShadows.push({ mesh: shadow, passes: letsThrough(own) });
-      object.add(instances(geometry, optics, matrices, LAYERS.optics), front, instances(geometry, marker, matrices, LAYERS.depth), shadow);
-    });
-
-    const seeThrough = colorOf(color).opacity < 1;
-    const edges = seeThrough
-      ? instances(edgeGeometry(shape, color, colorOf), lines.transparent, matrices, LAYERS.edges)
-      : instances(edgeGeometry(shape, color, colorOf), lines.solid, matrices);
+      to.add(instances(geometry, optics, matrices, LAYERS.optics), front, instances(geometry, store.marker, matrices, LAYERS.depth), shadow);
+    }
+    const seeThrough = store.color(color).opacity < 1;
+    const edges = instances(store.edges(part, color), seeThrough ? store.lines.transparent : store.lines.solid, matrices, seeThrough ? LAYERS.edges : LAYERS.solid);
     edges.renderOrder = 4;
-    object.add(edges);
+    to.add(edges);
+    if (to !== marked) continue;
+    // Which marked piece each instance is, for `visibleShares`.
+    for (const mesh of marked.children.slice(before)) mesh.userData['firstPiece'] = markedPieces;
+    markedPieces += matrices.length;
   }
 
   const box = new THREE.Box3().setFromPoints(corners.map((c) => new THREE.Vector3(...c)));
-  object.position.y = -box.min.y;
-  const lifted = corners.map((c): Vec3 => [c[0], c[1] - box.min.y, c[2]]);
-  const sphere = box.translate(object.position).getBoundingSphere(new THREE.Sphere());
-
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
   return {
     object,
-    corners: lifted,
+    marked,
+    markedCorners: pieces.filter(isMarked).flatMap((p) => pieceCorners(p, store.parts)),
+    markedPieces,
+    corners,
+    floor: box.min.y,
     radius: sphere.radius,
     center: sphere.center,
     transparentShadows,
-    lines,
+    lines: store.lines,
     dispose() {
       object.traverse((o) => {
-        if (!(o instanceof THREE.InstancedMesh)) return;
-        o.geometry.dispose();
-        o.dispose();
+        if (o instanceof THREE.InstancedMesh) o.dispose();
       });
-      for (const m of [...solid.values(), ...[...clear.values()].flatMap((c) => [c.optics, c.gloss]), lines.solid, lines.transparent, caster, marker]) {
-        m.dispose();
-      }
     },
   };
 }

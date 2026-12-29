@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { takePictures } from '../../src/headless/chrome.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { flattenBuild, parseBuild } from '../../src/format/build.ts';
-import { decodeModel, encodeModel, renderModel } from '../../src/render/model.ts';
+import { pack, renderModel, unpack, type RenderModel } from '../../src/render/model.ts';
 import { VIEWS } from '../../src/render/views.ts';
 
 const library = openLibrary();
@@ -16,10 +16,8 @@ function example(name: string) {
 const model = example('cottage.json');
 
 it('sends a model to the browser unchanged', () => {
-  const back = decodeModel(encodeModel(model));
-  expect(back.pieces).toEqual(model.pieces);
-  expect(back.parts['3937']!.triangles).toEqual(Float32Array.from(model.parts['3937']!.triangles));
-  expect(back.parts['3937']!.edgeColors).toEqual(model.parts['3937']!.edgeColors);
+  const back = unpack(pack(model).buffer as ArrayBuffer) as RenderModel;
+  expect(back).toEqual(model);
 });
 
 // Solid parts alone take another way through the studio than with transparent ones among them.

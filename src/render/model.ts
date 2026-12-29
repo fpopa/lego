@@ -1,44 +1,100 @@
-/** Everything a picture of a build needs, in a form that can be sent to a browser as JSON. */
+/** Everything a picture of a build needs, in a form that can be sent to a browser. */
 import type { PlacedPart } from '../format/build.ts';
 import type { Color } from '../ldraw/colors.ts';
-import type { PartGeometry } from '../ldraw/geometry.ts';
 import type { Library } from '../ldraw/library.ts';
-import type { Vec3 } from '../transform.ts';
+import { applyTransform, type Vec3 } from '../transform.ts';
+import { smoothMeshes, type ColorMesh } from './mesh.ts';
 
-export interface PartShape extends Pick<PartGeometry, 'edges' | 'edgeColors' | 'conditionalEdges' | 'conditionalEdgeColors' | 'triangles' | 'triangleColors'> {
+export interface PartShape {
+  /** In the part's own frame, LDU. */
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 };
+  readonly meshes: readonly ColorMesh[];
+  /** These four are as in PartGeometry. */
+  readonly edges: Float32Array;
+  readonly edgeColors: Int32Array;
+  readonly conditionalEdges: Float32Array;
+  readonly conditionalEdgeColors: Int32Array;
 }
+
+export type PartShapes = Readonly<Record<string, PartShape>>;
 
 export interface RenderModel {
   readonly pieces: readonly PlacedPart[];
   /** By LDraw id. */
-  readonly parts: Readonly<Record<string, PartShape>>;
+  readonly parts: PartShapes;
   readonly colors: readonly Color[];
 }
 
 export function renderModel(pieces: readonly PlacedPart[], library: Library): RenderModel {
   const parts: Record<string, PartShape> = {};
-  for (const { part } of pieces) {
-    if (part in parts) continue;
-    const { windingKnown: _, ...shape } = library.geometry(part, 'fine');
-    parts[part] = shape;
-  }
+  for (const { part } of pieces) parts[part] ??= partShape(part, library);
   return { pieces, parts, colors: [...library.colors.values()] };
 }
 
-const ARRAYS = { triangles: Float32Array, edges: Float32Array, conditionalEdges: Float32Array, triangleColors: Int32Array, edgeColors: Int32Array, conditionalEdgeColors: Int32Array } as const;
-
-/** Arrays of numbers become base64, which is far smaller and faster than JSON lists. Node only. */
-export function encodeModel(model: RenderModel): string {
-  return JSON.stringify(model, (key, value: unknown) => {
-    if (!(key in ARRAYS)) return value;
-    const array = ARRAYS[key as keyof typeof ARRAYS].from(value as ArrayLike<number>);
-    return Buffer.from(array.buffer, array.byteOffset, array.byteLength).toString('base64');
-  });
+function partShape(part: string, library: Library): PartShape {
+  const g = library.geometry(part, 'fine');
+  return {
+    bounds: g.bounds,
+    meshes: smoothMeshes(g),
+    edges: Float32Array.from(g.edges),
+    edgeColors: g.edgeColors,
+    conditionalEdges: Float32Array.from(g.conditionalEdges),
+    conditionalEdgeColors: g.conditionalEdgeColors,
+  };
 }
 
-export function decodeModel(text: string): RenderModel {
-  return JSON.parse(text, (key, value: unknown) =>
-    key in ARRAYS ? new ARRAYS[key as keyof typeof ARRAYS](Uint8Array.fromBase64(value as string).buffer) : value,
-  ) as RenderModel;
+/** The corners of a piece's bounding box in the scene's frame: y up, and the build's front toward +z. */
+export function pieceCorners(piece: PlacedPart, parts: PartShapes): Vec3[] {
+  const { min, max } = parts[piece.part]!.bounds;
+  const out: Vec3[] = [];
+  for (const x of [min[0], max[0]]) {
+    for (const y of [min[1], max[1]]) {
+      for (const z of [min[2], max[2]]) {
+        const p = applyTransform(piece, [x, y, z]);
+        out.push([p[0], -p[1], -p[2]]);
+      }
+    }
+  }
+  return out;
+}
+
+const ARRAYS = { Float32Array, Int32Array, Uint32Array };
+type ArrayName = keyof typeof ARRAYS;
+
+/**
+ * Packs any data with number arrays in it: the length of a JSON text, the text with each array
+ * replaced by where it is, then the arrays. JSON alone would be several times larger and slower.
+ */
+export function pack(data: unknown): Uint8Array {
+  const arrays: ArrayBufferView[] = [];
+  let at = 0;
+  const text = JSON.stringify(data, (_, value: unknown) => {
+    if (!ArrayBuffer.isView(value)) return value;
+    const place = { array: value.constructor.name, at, length: value.byteLength / 4 };
+    if (!(place.array in ARRAYS)) throw new Error(`Cannot pack a ${place.array}`);
+    arrays.push(value);
+    at += value.byteLength;
+    return place;
+  });
+  const header = new TextEncoder().encode(text);
+  const start = 4 + Math.ceil(header.length / 4) * 4;
+  const out = new Uint8Array(start + at);
+  new DataView(out.buffer).setUint32(0, header.length, true);
+  out.set(header, 4);
+  let offset = start;
+  for (const a of arrays) {
+    out.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), offset);
+    offset += a.byteLength;
+  }
+  return out;
+}
+
+export function unpack(bytes: ArrayBuffer): unknown {
+  const length = new DataView(bytes).getUint32(0, true);
+  const start = 4 + Math.ceil(length / 4) * 4;
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)), (_, value: unknown) => {
+    if (typeof value !== 'object' || value === null || !('array' in value)) return value;
+    const place = value as { array: ArrayName; at: number; length: number };
+    return new ARRAYS[place.array](bytes, start + place.at, place.length);
+  });
 }

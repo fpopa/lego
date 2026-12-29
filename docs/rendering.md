@@ -17,7 +17,7 @@ Pictures go to `out/`. One takes about two seconds on a Mac, a sheet about five;
 
 - `renderModel` collects the pieces, their shapes and the colors. It is plain data and can be sent to a browser (`encodeModel`, `decodeModel`).
 - `buildScene` turns that into three.js objects.
-- `Studio` photographs them. **One picture is the average of many quick ones** (192 by default), each with the lights and the pixel grid moved a little. That gives soft shadows, darker corners and smooth lines without tricks. An app can call `sample` once per frame and `present` what there is: rough at once, fine within seconds of holding still.
+- `Studio` photographs them. **One picture is the average of many quick ones** (192 by default), each with the lights and the pixel grid moved a little. That gives soft shadows, darker corners and smooth lines without tricks. The app calls `sample` a few times per frame and `present`s what there is. While the view moves it takes `plain` samples, which are cheaper: fewer shadows, and the rest of the light even.
 
 ## Choices
 
