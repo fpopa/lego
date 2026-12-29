@@ -2,7 +2,7 @@
 
 An app that takes the LEGO sets you own and proposes ambitious new builds from their pieces, with step-by-step instructions.
 
-So far: the part library, the pieces of any set, the file format for builds, a checker, and pictures of builds.
+So far: the part library, the pieces of any set, the file format for builds, and pictures of them.
 
 ![A small brick cottage with a deck chair and a flag](docs/images/cottage.jpg)
 
