@@ -200,7 +200,8 @@ function declare(meta: string, props: Props, source: string): Omit<Declared, 'po
     ...(id !== undefined && { id }),
     ...(group !== undefined && { group }),
     source,
-    centered: props.get('center') === 'true',
+    // Fingers are centered unless told not to: only then do they lie within their parts.
+    centered: meta === 'SNAP_FGR' ? props.get('center') !== 'false' : props.get('center') === 'true',
     scaling: (props.get('scale')?.toLowerCase() ?? 'none') as Declared['scaling'],
     // Round shapes, clips and fingers look the same in a mirror held along their axis, so they
     // survive mirroring unless told not to. Generic shapes only when round or told so.

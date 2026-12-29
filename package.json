@@ -11,6 +11,7 @@
     "data": "node src/data/fetch.ts",
     "part": "node src/cli/part.ts",
     "validate": "node src/cli/validate.ts",
+    "check-build": "node src/cli/check.ts",
     "survey": "node src/cli/survey.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
