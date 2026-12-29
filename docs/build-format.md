@@ -1,6 +1,6 @@
 # The build format
 
-One JSON file describes one build: which pieces, in which color, where, and in which order they go on. The checker, the renderer and the app all read it. The types and the validator are in [`src/format/build.ts`](../src/format/build.ts); a small example is [`examples/gate.json`](../examples/gate.json).
+One JSON file describes one build: which pieces, in which color, where, and in which order they go on. The checker, the renderer and the app all read it. The types and the validator are in [`src/format/build.ts`](../src/format/build.ts); small examples are in [`examples/`](../examples).
 
 ```sh
 npm run validate -- examples/gate.json
@@ -13,6 +13,7 @@ The same as LDraw's, so a part's position here is its position there, with no co
 - **Unit: LDU.** 1 LDU is 0.4 mm. A 1 x 1 brick is 20 wide, 20 deep and 24 tall; a plate is 8 tall; a stud is 4 tall and 12 across.
 - **Axes: right-handed, and `-y` is up.** With `x` to the right and `y` down, `z` points away from the viewer. A brick on top of another has a `y` that is smaller by 24.
 - **Origin of a part:** where LDraw put it. For most bricks and plates that is the middle of the top face, without the studs. So a plate at `y: 0` fills 0 to 8, and a brick standing on it is at `y: -24`. `npm run part -- 3001` prints any part's extent and connection points.
+- **Front: the side facing `-z`.** That is what the renderer calls the front, with `+x` on the right.
 - The build may sit anywhere; nothing has to be at 0.
 
 ## The file
