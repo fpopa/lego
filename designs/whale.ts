@@ -97,7 +97,9 @@ export default {
     bricks(19, [['WFF.', 4, 5, 14], ['WFF', 4, 15, 25], ['..W', 4, 26, 27]]);
 
     b.step('Brow');
-    plates(22, [['WH', 4, 16, 26], ['.WH', 4, 27, 27]]);
+    b.put('3795', WHITE, 26, 1, { level: 22, turn: 1 });
+    for (const x of [15, 19, 23]) for (const z of [0, 7]) b.put('3710', WHITE, x, z, { level: 22 });
+    plates(22, [['H', 3, 15, 25]]);
     for (const [z, turn] of [[0, 0], [4, 1]] as const) b.put('5651', WHITE, 24, z, { level: 23, turn });
     for (const x of [16, 18, 20, 22]) for (const [z, turn] of [[0, 0], [7, 2]] as const) b.put('37352', WHITE, x, z, { level: 23, turn });
     bricks(23, [['.WF', 4, 16, 23], ['..W', 4, 24, 25]]);

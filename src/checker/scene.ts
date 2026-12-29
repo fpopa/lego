@@ -2,9 +2,11 @@
 import type { PlacedPart } from '../format/build.ts';
 import { connectionLength, type Connection } from '../ldraw/connections.ts';
 import type { Library } from '../ldraw/library.ts';
-import { add, scale, type Transform, type Vec3 } from '../transform.ts';
+import { add, applyTransform, scale, turn, type Transform, type Vec3 } from '../transform.ts';
+import { findContacts, footprint, weigh, type Contact, type Footprint, type Mass } from './contact.ts';
 import { join, placeConnection, type Mate } from './mate.ts';
-import { findOverlap, placedBounds, relative, Shape, type Overlap } from './overlap.ts';
+import { findOverlap, inverse, placedBounds, relative, Shape, type Overlap } from './overlap.ts';
+import { isInTheWay } from './path.ts';
 import { Solid } from './solid.ts';
 
 export interface Box {
@@ -23,6 +25,8 @@ export interface Piece extends PlacedPart {
   readonly box: Box;
   /** In the build's frame. Empty: nobody has described this part. */
   readonly connections: readonly PlacedConnection[];
+  /** Known to take nothing from below, such as a baseplate. */
+  readonly topOnly: boolean;
 }
 
 /** Two pieces that are near each other, `a` before `b` in building order. */
@@ -38,10 +42,13 @@ const NEAR = 1.5;
 export class Scene {
   readonly pieces: readonly Piece[];
   readonly pairs: readonly Pair[];
-  readonly #overlaps = new Map<string, Overlap | undefined>();
+  readonly #known: Known;
+  readonly #footprints = new Map<number, Footprint>();
 
-  constructor(parts: readonly PlacedPart[], library: Library) {
-    const shapes = new Map<string, Shape>();
+  /** `sharing`: another scene of the same library, whose answers about parts are used again. */
+  constructor(parts: readonly PlacedPart[], library: Library, sharing?: Scene) {
+    this.#known = sharing ? sharing.#known : { shapes: new Map(), overlaps: new Map(), contacts: new Map(), masses: new Map(), blocks: new Map() };
+    const { shapes } = this.#known;
     this.pieces = parts.map((part, index) => {
       let shape = shapes.get(part.part);
       if (!shape) shapes.set(part.part, (shape = new Shape(new Solid(library.geometry(part.part)))));
@@ -49,7 +56,8 @@ export class Scene {
         const connection = placeConnection(c, part);
         return { connection, box: connectionBox(connection) };
       });
-      return { ...part, index, shape, connections, box: placedBounds(shape.solid.min, shape.solid.max, part) };
+      const topOnly = library.note(part.part)?.is === 'top only';
+      return { ...part, index, shape, connections, topOnly, box: placedBounds(shape.solid.min, shape.solid.max, part) };
     });
     this.pairs = nearPairs(this.pieces, NEAR).map(([a, b]) => ({ a, b, mates: findMates(a, b) }));
   }
@@ -86,16 +94,71 @@ export class Scene {
     return { free: true, ...(joins && { joins }) };
   }
 
+  /** Where `a` can push `b`, in the build's frame. */
+  contacts(a: Piece, b: Piece): Contact[] {
+    const placed = relative(a, b);
+    const key = `${a.part} ${b.part} ${placeKey(placed)}`;
+    let found = this.#known.contacts.get(key);
+    if (!found) this.#known.contacts.set(key, (found = findContacts(a.shape, b.shape, placed)));
+    return found.map((c) => ({ ...c, at: applyTransform(a, c.at), way: turn(a.rotation, c.way) }));
+  }
+
+  /** What a piece weighs, with its center of gravity in the build's frame. */
+  mass(piece: Piece): Mass {
+    let found = this.#known.masses.get(piece.part);
+    if (!found) this.#known.masses.set(piece.part, (found = weigh(piece.shape)));
+    return { grams: found.grams, center: applyTransform(piece, found.center) };
+  }
+
+  footprint(piece: Piece): Footprint {
+    let found = this.#footprints.get(piece.index);
+    if (!found) this.#footprints.set(piece.index, (found = footprint(piece.shape, piece, piece.box)));
+    return found;
+  }
+
+  /** The y of the table under these pieces: where the lowest of them ends. */
+  table(pieces: readonly Piece[]): number {
+    let y = -Infinity;
+    for (const p of [...pieces].sort((p, q) => q.box.max[1] - p.box.max[1])) {
+      if (p.box.max[1] <= y) break;
+      y = Math.max(y, this.footprint(p).level);
+    }
+    return y;
+  }
+
+  /** Whether `other` is in the way when `piece` leaves along `way`, a direction in the build's frame of length 1, for so far. */
+  blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number, distance = Infinity): boolean {
+    const placed = relative(piece, other);
+    const own = turn(inverse(piece).rotation, way);
+    const key = `${piece.part} ${other.part} ${tolerance} ${distance} ${placeKey({ position: own, rotation: placed.rotation })} ${placeKey(placed)}`;
+    let found = this.#known.blocks.get(key);
+    if (found === undefined) this.#known.blocks.set(key, (found = isInTheWay(piece.shape, other.shape, placed, own, tolerance, distance)));
+    return found;
+  }
+
   /** Builds repeat themselves, so an answer is kept by the parts and how they lie to each other. */
   #remember(search: 'whole' | 'first', a: Piece, b: Piece, at: Transform, tolerance: number): Overlap | undefined {
     const placed = relative(a, at);
-    const where = [...placed.position, ...placed.rotation].map((v) => Math.round(v * 1e4)).join();
-    const key = `${search} ${a.part} ${b.part} ${tolerance} ${where}`;
-    if (this.#overlaps.has(key)) return this.#overlaps.get(key);
+    const key = `${search} ${a.part} ${b.part} ${tolerance} ${placeKey(placed)}`;
+    const { overlaps } = this.#known;
+    if (overlaps.has(key)) return overlaps.get(key);
     const found = findOverlap(a.shape, b.shape, placed, tolerance, search === 'first');
-    this.#overlaps.set(key, found);
+    overlaps.set(key, found);
     return found;
   }
+}
+
+/** Answers about parts, whatever build they are in. */
+interface Known {
+  readonly shapes: Map<string, Shape>;
+  readonly overlaps: Map<string, Overlap | undefined>;
+  readonly contacts: Map<string, readonly Contact[]>;
+  readonly masses: Map<string, Mass>;
+  readonly blocks: Map<string, boolean>;
+}
+
+function placeKey(t: Transform): string {
+  return [...t.position, ...t.rotation].map((v) => Math.round(v * 1e4)).join();
 }
 
 export function boxesMeet(a: Box, b: Box, margin: number): boolean {

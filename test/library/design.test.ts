@@ -15,16 +15,17 @@ import { Stock } from '../../src/design/stock.ts';
 const library = openLibrary();
 const plenty = (...parts: string[]): Stock => new Stock(parts.map((part) => ({ part, color: 4, count: 99 })));
 const builder = (...parts: string[]): Builder => new Builder(library, plenty(...parts));
-const verdicts = (b: Builder): string[] =>
-  checkBuild(b.build('Test', 'Test'), library).rules.map((r) => `${r.rule}: ${r.verdict}`);
+const rules = ['collision', 'connection'] as const;
+const verdicts = async (b: Builder): Promise<string[]> =>
+  (await checkBuild(b.build('Test', 'Test'), library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const SOUND = ['collision: pass', 'connection: pass'];
 
-test('a part comes down on the highest studs under it', () => {
+test('a part comes down on the highest studs under it', async () => {
   const b = builder('3001', '3020', '3004');
   b.put('3001', 4, 0, 0, { level: 0 });
   expect(b.put('3020', 4, 2, 0).position).toEqual([80, -32, 20]);
   expect(b.put('3004', 4, 0, 1).position).toEqual([20, -48, 30]);
-  expect(verdicts(b)).toEqual(SOUND);
+  expect(await verdicts(b)).toEqual(SOUND);
   expect(() => b.put('3001', 4, 20, 20)).toThrow('no stud below it');
 });
 
@@ -34,16 +35,16 @@ test('a quarter turn keeps the corner where it is', () => {
   expect(b.pieces[0]!.position).toEqual([80, -24, 140]);
 });
 
-test('parts stand on the studs of a side', () => {
+test('parts stand on the studs of a side', async () => {
   const b = builder('30414', '3020', '98138');
   const wall = b.put('30414', 4, 0, 0, { level: 0 });
   const side = b.surface(wall, facing(isStud, [0, 0, -1]));
   b.put('3020', 4, 0, 0, { on: side });
   b.put('98138', 4, 3, 1, { on: side });
-  expect(verdicts(b)).toEqual(SOUND);
+  expect(await verdicts(b)).toEqual(SOUND);
 });
 
-test('joins a bar to a clip, a stud to a hole, and a plume to a hollow stud', () => {
+test('joins a bar to a clip, a stud to a hole, and a plume to a hollow stud', async () => {
   const b = builder('3004', '11476', '3957b', '85861', '64647');
   const base = b.put('3004', 4, 0, 0, { level: 0 });
   b.join('3004', 4, isStudHole, base, nth(isStud, 1));
@@ -51,14 +52,14 @@ test('joins a bar to a clip, a stud to a hole, and a plume to a hollow stud', ()
   b.join('3957b', 4, isBar, clip, isClip, { slide: 20 });
   const ring = b.put('85861', 4, 0, 0);
   b.join('64647', 4, isBar, ring, isBarHole, { flip: true, slide: 4 });
-  expect(verdicts(b)).toEqual(SOUND);
+  expect(await verdicts(b)).toEqual(SOUND);
 });
 
-test('a course fills its drawing, and joints do not lie above each other', () => {
+test('a course fills its drawing, and joints do not lie above each other', async () => {
   const b = builder('3001', '3003', '3004', '3010');
   const wall = Array.from({ length: 2 }, () => 'RRRRRRRRRRRR');
   for (const level of [0, 3, 6]) course(b, level, wall, { R: 4 });
-  expect(verdicts(b)).toEqual(SOUND);
+  expect(await verdicts(b)).toEqual(SOUND);
 });
 
 test('a course names the cell it cannot fill', () => {
@@ -84,10 +85,10 @@ test('the stock tells what is missing, and gives held pieces back', () => {
 
 const catalog = openCatalog();
 test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal]] as const)(
-  'the %s can be built from the boxes, and its file is what the code makes', (name, design) => {
+  'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
     expect(stock.missing()).toEqual([]);
-    expect(checkBuild(build, library).rules.map((r) => `${r.rule}: ${r.verdict}`)).toEqual(SOUND);
+    expect((await checkBuild(build, library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`)).toEqual(SOUND);
     expect(JSON.parse(readFileSync(new URL(`../../designs/${name}.json`, import.meta.url), 'utf8'))).toEqual(build);
   });

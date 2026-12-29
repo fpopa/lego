@@ -1,9 +1,10 @@
 /** Rule 1: no two pieces take up the same space. Tolerances and their reasons: docs/checker.md. */
 import { applyTransform, length, type Vec3 } from '../transform.ts';
 import type { Link } from './connection.ts';
+import { knownOverlap } from './known.ts';
 import { moveToJoin, NEAR_MISS } from './mate.ts';
 import { placedBounds, type Overlap } from './overlap.ts';
-import { report, show, type Finding, type RuleReport } from './report.ts';
+import { report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
 import { boxesMeet, type Pair, type Piece, type Scene } from './scene.ts';
 
 /** The thickest overlap, LDU, that passes as rounding: curves in LDraw are drawn with flat faces. */
@@ -20,11 +21,17 @@ export function checkCollision(scene: Scene, links: readonly Link[]): RuleReport
     if (basis !== 'possible') allowed.set(`${a.index} ${b.index}`, LOOSE_TOLERANCE[how] ?? JOINT_TOLERANCE);
   }
   const findings: Finding[] = [];
+  const accepted: Accepted[] = [];
   for (const pair of scene.pairs) {
     const found = scene.overlap(pair.a, pair.b, allowed.get(`${pair.a.index} ${pair.b.index}`) ?? TOLERANCE);
-    if (found) findings.push(describe(scene, pair, found));
+    if (!found) continue;
+    const known = knownOverlap(pair.a.part, pair.b.part);
+    if (known && !found.doubtful && found.thickness <= known.upTo && !samePlace(pair.a, pair.b)) {
+      const names = `"${pair.b.path}" (${pair.b.part}) and "${pair.a.path}" (${pair.a.part})`;
+      accepted.push({ pieces: [pair.a.path, pair.b.path], message: `${names} overlap by ${show(found.thickness)} LDU, as expected: ${known.why}.` });
+    } else findings.push(describe(scene, pair, found));
   }
-  return report('collision', `${scene.pieces.length} pieces, ${scene.pairs.length} pairs close enough to touch`, findings);
+  return report('collision', `${scene.pieces.length} pieces, ${scene.pairs.length} pairs close enough to touch`, findings, accepted);
 }
 
 function describe(scene: Scene, pair: Pair, found: Overlap): Finding {

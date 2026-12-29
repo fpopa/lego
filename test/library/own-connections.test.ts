@@ -113,13 +113,13 @@ describe('the parts we own', () => {
 type Piece = readonly [part: string, position: Vec3, rotation?: readonly number[]];
 
 /** The checker's word on pieces placed together. */
-function check(...pieces: Piece[]): { collision: string; connection: string } {
+async function check(...pieces: Piece[]): Promise<{ collision: string; connection: string }> {
   const add = pieces.map(([part, position, rotation], i) => ({
     id: `p${i}`, part, color: 4, position, ...(rotation && { rotation }),
   }));
   const parsed = parseBuild({ format: 'brick-build', version: 1, title: 'Test', description: '', steps: [{ add }] });
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems));
-  const { rules } = checkBuild(parsed.build, library);
+  const { rules } = await checkBuild(parsed.build, library, { rules: ['collision', 'connection'] });
   const verdict = (name: string): string => rules.find((r) => r.rule === name)!.verdict;
   return { collision: verdict('collision'), connection: verdict('connection') };
 }
@@ -145,17 +145,17 @@ const PLATES: Record<string, { bottom: number; below: [number, number][]; above:
 };
 
 describe('a 2 x 4 brick', () => {
-  it.each(Object.entries(PLATES))('joins %s below and above, stud on stud', (id, { bottom, below, above }) => {
-    for (const [x, z] of below) expect({ x, z, ...check([id, [0, 0, 0]], ['3001', [x, bottom, z]]) }).toEqual({ x, z, ...GOOD });
+  it.each(Object.entries(PLATES))('joins %s below and above, stud on stud', async (id, { bottom, below, above }) => {
+    for (const [x, z] of below) expect({ x, z, ...(await check([id, [0, 0, 0]], ['3001', [x, bottom, z]])) }).toEqual({ x, z, ...GOOD });
     for (const [x, y, z] of above) {
-      expect({ x, y, z, ...check([id, [0, 0, 0]], ['3001', [x, y - 24, z]]) }).toEqual({ x, y, z, ...GOOD });
+      expect({ x, y, z, ...(await check([id, [0, 0, 0]], ['3001', [x, y - 24, z]])) }).toEqual({ x, y, z, ...GOOD });
     }
   });
 
-  it.each(Object.entries(PLATES))('does not join %s beside a hole, too low or too high', (id, { bottom, below }) => {
+  it.each(Object.entries(PLATES))('does not join %s beside a hole, too low or too high', async (id, { bottom, below }) => {
     const [x, z] = below[0]!;
     for (const [dx, dy, dz] of [[5, 0, 0], [0, 0, 5], [0, 5, 0], [0, -3, 0]] as const) {
-      const { collision, connection } = check([id, [0, 0, 0]], ['3001', [x + dx, bottom + dy, z + dz]]);
+      const { collision, connection } = await check([id, [0, 0, 0]], ['3001', [x + dx, bottom + dy, z + dz]]);
       expect([dx, dy, dz, collision === 'pass' && connection === 'pass']).toEqual([dx, dy, dz, false]);
     }
   });
@@ -164,8 +164,8 @@ describe('a 2 x 4 brick', () => {
     ['69958', [-70, 16, -70]],
     ['69958', [70, 16, 70]],
     ['71772p01', [70, 16, 0]],
-  ])('does not join %s in its opening', (id, at) => {
-    expect(check([id, [0, 0, 0]], ['3001', at]).connection).not.toBe('pass');
+  ])('does not join %s in its opening', async (id, at) => {
+    expect((await check([id, [0, 0, 0]], ['3001', at])).connection).not.toBe('pass');
   });
 });
 
@@ -188,18 +188,18 @@ describe('other parts', () => {
       ['69754', [0, 0, 0]], ['69755', [0, -16.5, -25.3], [1, 0, 0, 0, 0.70711, -0.70711, 0, 0.70711, 0.70711]],
     ]],
     ['a landing skid on a brick', [['30248', [0, 0, 0]], ['3001', [40, 32, 10]]]],
-  ])('%s: all joined', (_, pieces) => {
-    expect(check(...pieces).connection).toBe('pass');
+  ])('%s: all joined', async (_, pieces) => {
+    expect((await check(...pieces)).connection).toBe('pass');
   });
 
   // Anything larger would hit the pins beside the holes, or the drops that hang down around them.
-  it.each([['40687', '3003'], ['65700', '3941']])('%s joins %s below and above', (id, brick) => {
-    expect(check([id, [0, 0, 0]], [brick, [0, 8, 0]])).toEqual(GOOD);
-    expect(check([id, [0, 0, 0]], [brick, [0, -24, 0]])).toEqual(GOOD);
-    expect(check([id, [0, 0, 0]], [brick, [5, 8, 0]])).not.toEqual(GOOD);
+  it.each([['40687', '3003'], ['65700', '3941']])('%s joins %s below and above', async (id, brick) => {
+    expect(await check([id, [0, 0, 0]], [brick, [0, 8, 0]])).toEqual(GOOD);
+    expect(await check([id, [0, 0, 0]], [brick, [0, -24, 0]])).toEqual(GOOD);
+    expect(await check([id, [0, 0, 0]], [brick, [5, 8, 0]])).not.toEqual(GOOD);
   });
 
-  it('does not put a tyre on a rim it is not made for', () => {
-    expect(check(['34337', [0, 0, 0]], ['58090', [0, 0, 0]]).connection).not.toBe('pass');
+  it('does not put a tyre on a rim it is not made for', async () => {
+    expect((await check(['34337', [0, 0, 0]], ['58090', [0, 0, 0]])).connection).not.toBe('pass');
   });
 });

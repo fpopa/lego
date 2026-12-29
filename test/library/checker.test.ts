@@ -10,12 +10,12 @@ const library = openLibrary();
 
 type Row = readonly [id: string, part: string, position: number[], rotation?: number[]];
 
-function check(rows: readonly Row[]): CheckReport {
+function check(rows: readonly Row[], rules: readonly RuleName[] = ['collision', 'connection']): Promise<CheckReport> {
   const add = rows.map(([id, part, position, rotation]) => ({ id, part, color: 4, position, ...(rotation && { rotation }) }));
   const parsed = parseBuild({ format: 'brick-build', version: 1, title: 'Test', description: '', steps: [{ add }] });
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems));
   expect(checkPieces(parsed.build, library)).toEqual([]);
-  return checkBuild(parsed.build, library);
+  return checkBuild(parsed.build, library, { rules });
 }
 
 const rule = (r: CheckReport, name: RuleName) => r.rules.find((x) => x.rule === name)!;
@@ -97,26 +97,21 @@ describe('models known to be good', () => {
     ],
   };
 
-  it.each(Object.entries(good))('%s', (_, rows) => {
-    const result = check(rows);
+  it.each(Object.entries(good))('%s', async (_, rows) => {
+    const result = await check(rows);
     expect(problems(result)).toEqual([]);
     expect(result.verdict).toBe('pass');
   });
 
   const folder = join(import.meta.dirname, '../../examples');
-  /** Faults that are known and really there. Anything else that turns up in an example is a mistake, here or in it. */
-  const known: Record<string, readonly string[]> = {
-    // The petals are wider than one stud.
-    'cottage.json': ['collision fail flower-1/petals flower-2/petals', 'collision fail flower-2/petals chair/hinge'],
-  };
   /** Not builds: parts laid out side by side for the renderer. */
   const samples = ['transparent.json'];
-  it.each(readdirSync(folder).filter((f) => f.endsWith('.json') && !samples.includes(f)))('examples/%s', (file) => {
+  it.each(readdirSync(folder).filter((f) => f.endsWith('.json') && !samples.includes(f)))('examples/%s', async (file) => {
     const parsed = parseBuild(JSON.parse(readFileSync(join(folder, file), 'utf8')));
     if (!parsed.ok) throw new Error('not valid');
-    const { rules } = checkBuild(parsed.build, library);
-    const found = rules.flatMap((r) => r.findings.map((f) => [r.rule, f.verdict, ...f.pieces].join(' ')));
-    expect(found.filter((f) => !known[file]?.includes(f))).toEqual([]);
+    const report = await checkBuild(parsed.build, library);
+    expect(problems(report)).toEqual([]);
+    expect(report.rules.map((r) => r.rule)).toEqual(['collision', 'connection', 'stability', 'order']);
   });
 });
 
@@ -202,8 +197,8 @@ describe('models broken on purpose', () => {
     },
   };
 
-  it.each(Object.entries(broken))('%s', (_, { rows, rule: name, pieces, says, alone }) => {
-    const result = check(rows);
+  it.each(Object.entries(broken))('%s', async (_, { rows, rule: name, pieces, says, alone }) => {
+    const result = await check(rows);
     expect(result.verdict).toBe('fail');
     const found = rule(result, name).findings.find((f) => [...f.pieces].sort().join() === [...pieces].sort().join());
     expect(found, problems(result).join('\n')).toMatchObject({ verdict: 'fail' });
@@ -213,32 +208,37 @@ describe('models broken on purpose', () => {
 });
 
 describe('parts whose connections nobody described', () => {
-  it('gives unknown, naming the part, for one that rests on another', () => {
+  it('gives unknown, naming the part, for one that rests on another', async () => {
     // 2346 is a tire without any description.
     expect(library.connections('2346')).toEqual([]);
-    const result = check([['floor', '87079', [0, 0, 0]], ['tire', '2346', [0, -10, 0], aroundX(90)]]);
+    const result = await check([['floor', '87079', [0, 0, 0]], ['tire', '2346', [0, -10, 0], aroundX(90)]]);
     expect(rule(result, 'connection')).toMatchObject({ verdict: 'unknown' });
     expect(rule(result, 'connection').findings[0]!.message).toMatch(/nobody has described how "tire" \(2346\) connects/);
   });
 
-  it('gives fail when it touches nothing at all', () => {
-    const result = check([['floor', '87079', [0, 0, 0]], ['tire', '2346', [0, -80, 0], aroundX(90)]]);
+  it('gives fail when it touches nothing at all', async () => {
+    const result = await check([['floor', '87079', [0, 0, 0]], ['tire', '2346', [0, -80, 0], aroundX(90)]]);
     expect(rule(result, 'connection').findings).toMatchObject([{ verdict: 'fail', pieces: ['tire'] }]);
   });
 
-  it('does not call a wing loose when only its studs are described', () => {
+  it('does not call a wing loose when only its studs are described', async () => {
     const low: Row = ['low', '3004', [10, 8, 10], aroundY(90)];
-    const result = check([low, ['wing', '43722a', [0, 0, 0]]]);
+    const result = await check([low, ['wing', '43722a', [0, 0, 0]]]);
     expect(rule(result, 'collision').verdict).toBe('pass');
     expect(rule(result, 'connection').verdict).not.toBe('fail');
   });
 });
 
-it('checks 500 pieces in seconds', () => {
+it('knows that a baseplate holds on to nothing below it', async () => {
+  const result = await check([['low', '3001', [0, 0, 0]], ['base', '3811', [0, -4, 0]]]);
+  expect(rule(result, 'connection').verdict).toBe('fail');
+});
+
+it('checks 500 pieces in seconds', async () => {
   const rows = wall(7, 6, 12);
   expect(rows.length).toBeGreaterThan(500);
   const started = performance.now();
-  const result = check(rows);
+  const result = await check(rows);
   const seconds = (performance.now() - started) / 1000;
   expect(problems(result)).toEqual([]);
   expect(seconds).toBeLessThan(20);
