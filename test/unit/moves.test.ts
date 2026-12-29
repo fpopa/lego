@@ -44,6 +44,18 @@ describe('movesOn', () => {
     expect(tip).toEqual([4, 85, 4]);
   });
 
+  it('takes along what only the moving piece holds, and leaves what also stands elsewhere', () => {
+    const pole = item('pole', box(0, 0, 0, [8, 80, 8]));
+    const flag = item('flag', box(-4, 60, -4, [16, 20, 16]));
+    const top = item('top', box(-4, 80, -4));
+    const brick = item('brick', box(8, 0, 0));
+    const ways = [way('pole', { way: FROM_FRONT }), way('flag', { way: DOWN }), way('top', { way: DOWN }), way('brick', { way: DOWN })];
+    const found = movesOn([pole, flag, top, brick], new Map(ways), () => false, 30, [box(8, -20, 0)]);
+    expect(found.map((m) => m.items)).toEqual([['pole', 'flag', 'top']]);
+    // The arrow is still the pole's.
+    expect(found[0]!.arrow.tip).toEqual([4, 40, 13]);
+  });
+
   it('comes in from the side first where the way back is barred', () => {
     const [move] = moves([item('a', box(0, 0, 0))], [way('a', { way: FROM_FRONT, distance: 5, before: DOWN })]);
     expect(move!.from.map((v) => v.map((n) => Math.round(n) + 0))).toEqual([[0, 24, 5], [0, 0, 5]]);

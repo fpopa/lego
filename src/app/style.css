@@ -52,7 +52,6 @@ h1 { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; t
 #items img { display: block; width: var(--width, 60px); height: var(--height, 50px); object-fit: contain; object-position: left bottom; }
 #items.dense { gap: 10px 14px; }
 #items.dense img { width: calc(0.8 * var(--width, 60px)); height: calc(0.8 * var(--height, 50px)); }
-#items img:not([src]) { visibility: hidden; }
 .count { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .count strong { font-size: 16px; font-weight: 600; }
 .size { font-size: 13px; }

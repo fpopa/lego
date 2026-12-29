@@ -12,9 +12,15 @@ const STAND_OFF = 0.8;
  * The moves of a page. Most pieces are pressed down onto studs, which needs no showing; sub-assemblies
  * are always shown. The arrow is for that last stretch, also when a piece first has to come in from
  * another side. `ways` are those of the page's step, by the name of the item. An item without a way,
- * or for which none was found, is left out rather than guessed at.
+ * or for which none was found, is left out rather than guessed at. `standing` is what was there before.
  */
-export function movesOn(items: readonly NewItem[], ways: ReadonlyMap<string, WayIn>, isAssembly: (name: string) => boolean, arrowLength: number): Move[] {
+export function movesOn(
+  items: readonly NewItem[],
+  ways: ReadonlyMap<string, WayIn>,
+  isAssembly: (name: string) => boolean,
+  arrowLength: number,
+  standing: readonly Box[] = [],
+): Move[] {
   const groups: { items: NewItem[]; way: Vec3; before?: Vec3; distance: number }[] = [];
   for (const item of items) {
     const found = ways.get(item.name);
@@ -31,17 +37,47 @@ export function movesOn(items: readonly NewItem[], ways: ReadonlyMap<string, Way
     }
     groups.push(own);
   }
-  return groups.map((g) => {
+  const carried = carriedBy(groups, items, standing);
+  return groups.map((g, i) => {
     const way = toScene(g.way);
     const standOff = STAND_OFF * arrowLength;
     const turn = scale(way, -g.distance);
     const tip = add(startOf(g.items.flatMap((item) => item.boxes), way), scale(way, -SPACE));
     return {
-      items: g.items.map((item) => item.name),
+      items: [...g.items, ...carried[i]!].map((item) => item.name),
       from: g.before ? [add(turn, scale(toScene(g.before), -standOff)), turn] : [scale(way, -standOff)],
       arrow: { tip, way, length: arrowLength },
     };
   });
+}
+
+/**
+ * What goes along with each group: new items that only it holds. A flag would otherwise hang in the
+ * air while its pole moves in.
+ */
+function carriedBy(groups: readonly { items: readonly NewItem[] }[], items: readonly NewItem[], standing: readonly Box[]): NewItem[][] {
+  const carried: NewItem[][] = groups.map(() => []);
+  if (groups.length === 0) return carried;
+  const touch = (a: readonly Box[], b: readonly Box[]): boolean => a.some((x) => b.some((y) => gap(x, y) <= 1));
+  const moving = new Set(groups.flatMap((g) => g.items));
+  // What stands, or is held by something that stands, stays; the rest goes with the group that holds it.
+  let left = items.filter((item) => !moving.has(item));
+  const spread = (from: (item: NewItem) => boolean, take: (item: NewItem) => void): void => {
+    for (let found = left.filter(from); found.length > 0; found = left.filter(from)) {
+      left = left.filter((item) => !found.includes(item));
+      found.forEach(take);
+    }
+  };
+  const still: Box[] = [...standing];
+  spread((item) => touch(item.boxes, still), (item) => still.push(...item.boxes));
+  groups.forEach((g, i) => {
+    const held = g.items.flatMap((item) => item.boxes);
+    spread((item) => touch(item.boxes, held), (item) => {
+      held.push(...item.boxes);
+      carried[i]!.push(item);
+    });
+  });
+  return carried;
 }
 
 /**

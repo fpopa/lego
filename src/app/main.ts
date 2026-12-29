@@ -22,6 +22,8 @@ const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+/** Until the real picture is there: a missing one would be laid out as text, and move the rest when it comes. */
+const EMPTY = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
 /** Of the width of the window. */
 const WIDEST_BOX = 0.5;
 /** An item is drawn through what hides it when less than this share of it can be seen. */
@@ -72,16 +74,17 @@ function start(data: AppData): Stage {
       const { pieces, isNew } = piecesOn(build, p);
       const itemOf = (piece: PlacedPart): string | undefined => (isNew(piece) ? piece.path.split('/', 1)[0]! : undefined);
       const boxes = new Map<string, Box[]>();
+      const standing: Box[] = [];
       for (const piece of pieces) {
         const name = itemOf(piece);
-        if (name === undefined) continue;
-        if (!boxes.has(name)) boxes.set(name, []);
-        boxes.get(name)!.push(boxOf(pieceCorners(piece, data.parts)));
+        const box = boxOf(pieceCorners(piece, data.parts));
+        if (name === undefined) standing.push(box);
+        else boxes.set(name, [...(boxes.get(name) ?? []), box]);
       }
       const items = [...boxes].map(([name, own]) => ({ name, boxes: own }));
       const placedWhole = new Set(pieces.filter((piece) => isNew(piece) && piece.path.includes('/')).map((piece) => itemOf(piece)!));
       const length = arrowLengthFor(pieces.flatMap((piece) => pieceCorners(piece, data.parts)));
-      const moves = movesOn(items, ways.get(`${p.assembly?.id ?? ''} ${p.step}`) ?? new Map(), (name) => placedWhole.has(name), length);
+      const moves = movesOn(items, ways.get(`${p.assembly?.id ?? ''} ${p.step}`) ?? new Map(), (name) => placedWhole.has(name), length, standing);
       news.set(index, (found = { pieces, items, itemOf, moves }));
     }
     return found;
@@ -184,6 +187,7 @@ function start(data: AppData): Stage {
     const li = document.createElement('li');
     li.title = color === undefined ? kind : `${kind}, ${color}`;
     const image = document.createElement('img');
+    image.src = EMPTY;
     image.alt = li.title;
     const add = (to: HTMLElement, tag: string, className: string, text: string): HTMLElement => {
       const e = document.createElement(tag);

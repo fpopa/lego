@@ -144,12 +144,15 @@ it('makes the parts box wider rather than let many kinds of part scroll', async 
   const steps = [{ add: add.slice(0, 1) }, { add: add.slice(1) }];
   const { page } = await open(await serve(write('many.json', { ...LAMP, title: 'Many', steps })));
   await page.setViewport({ width: 1440, height: 900 });
-  const box = () => page.$eval('#items', (e) => ({ width: e.clientWidth, scrolls: e.scrollHeight > e.clientHeight + 1 }));
+  const box = () => page.$eval('#items', (e) => ({ width: e.clientWidth, height: e.scrollHeight, scrolls: e.scrollHeight > e.clientHeight + 1 }));
   const few = await box();
   await page.keyboard.press('ArrowRight');
   const many = await box();
   expect([few.scrolls, many.scrolls]).toEqual([false, false]);
   expect(many.width).toBeGreaterThan(few.width);
+  // Nothing moves when the pictures arrive.
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('#items img')].every((i) => i.src.startsWith('blob:') && i.complete));
+  expect(await box()).toEqual(many);
   await page.keyboard.press('ArrowLeft');
   expect((await box()).width).toBe(few.width);
 });
