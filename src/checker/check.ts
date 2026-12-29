@@ -4,7 +4,7 @@ import type { Library } from '../ldraw/library.ts';
 import { checkCollision } from './collision.ts';
 import { checkConnection, findLinks } from './connection.ts';
 import { checkInventory, type Stock } from './inventory.ts';
-import { checkOrder } from './order.ts';
+import { checkOrder, findWaysIn, type WayIn } from './order.ts';
 import { RULES, worst, type RuleName, type RuleReport, type Verdict } from './report.ts';
 import { Scene } from './scene.ts';
 import { loadSolver } from './solver.ts';
@@ -48,4 +48,10 @@ export async function checkBuild(build: Build, library: Library, options: CheckO
     reports.push(checkInventory(parts, inventory, names));
   }
   return { verdict: worst(reports.map((r) => r.verdict)), rules: reports };
+}
+
+/** How each piece and sub-assembly of a valid build goes on, for showing it. Plain data. */
+export function waysIn(build: Build, library: Library): WayIn[] {
+  const scene = new Scene(flattenBuild(build), library);
+  return findWaysIn(findStages(build, scene, findLinks(scene), library));
 }

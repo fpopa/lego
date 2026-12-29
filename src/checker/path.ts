@@ -10,9 +10,9 @@ const SPACING = 2;
 /**
  * Whether `b`, at `placed` in the frame of `a`, is in the way when `a` leaves along `way`. Lines
  * run along the way: `a` sweeps over everything beyond it on its lines, so there is no need to try
- * places on the path. Brushing past by up to `tolerance` is allowed.
+ * places on the path. Brushing past by up to `tolerance` is allowed. `distance`: how far it goes.
  */
-export function isInTheWay(a: Shape, b: Shape, placed: Transform, way: Vec3, tolerance: number): boolean {
+export function isInTheWay(a: Shape, b: Shape, placed: Transform, way: Vec3, tolerance: number, distance = Infinity): boolean {
   const toB = inverse(placed);
   const [solidA, solidB] = [a.solid, b.solid];
   const reach = (direction: Vec3): { a: [number, number]; b: [number, number] } => ({
@@ -20,7 +20,7 @@ export function isInTheWay(a: Shape, b: Shape, placed: Transform, way: Vec3, tol
     b: extent(solidB, turn(toB.rotation, direction), dot(placed.position, direction)),
   });
   const ahead = reach(way);
-  if (ahead.b[1] <= ahead.a[0] + tolerance) return false;
+  if (ahead.b[1] <= ahead.a[0] + tolerance || ahead.b[0] - ahead.a[1] >= distance) return false;
   const [u, v] = across(way);
   const [ru, rv] = [reach(u), reach(v)];
   const [u0, u1] = [Math.max(ru.a[0], ru.b[0]), Math.min(ru.a[1], ru.b[1])];
@@ -44,7 +44,7 @@ export function isInTheWay(a: Shape, b: Shape, placed: Transform, way: Vec3, tol
       for (let j = 0; j < inB.length; j += 2) {
         const middleB = (inB[j]! + inB[j + 1]!) / 2;
         for (let i = 0; i < inA.length; i += 2) {
-          if (middleB <= (inA[i]! + inA[i + 1]!) / 2) continue;
+          if (middleB <= (inA[i]! + inA[i + 1]!) / 2 || inB[j]! - inA[i + 1]! >= distance) continue;
           if (isThick(solidA, o, way, inA, i, tolerance) && isThick(solidB, q, wayInB, inB, j, tolerance)) return true;
         }
       }

@@ -97,7 +97,7 @@ export class Scene {
     const key = `${a.part} ${b.part} ${placeKey(placed)}`;
     let found = this.#known.contacts.get(key);
     if (!found) this.#known.contacts.set(key, (found = findContacts(a.shape, b.shape, placed)));
-    return found.map(({ at, way }) => ({ at: applyTransform(a, at), way: turn(a.rotation, way) }));
+    return found.map((c) => ({ ...c, at: applyTransform(a, c.at), way: turn(a.rotation, c.way) }));
   }
 
   /** What a piece weighs, with its center of gravity in the build's frame. */
@@ -113,13 +113,13 @@ export class Scene {
     return found;
   }
 
-  /** Whether `other` is in the way when `piece` leaves along `way`, a direction in the build's frame of length 1. */
-  blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number): boolean {
+  /** Whether `other` is in the way when `piece` leaves along `way`, a direction in the build's frame of length 1, for so far. */
+  blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number, distance = Infinity): boolean {
     const placed = relative(piece, other);
     const own = turn(inverse(piece).rotation, way);
-    const key = `${piece.part} ${other.part} ${tolerance} ${placeKey({ position: own, rotation: placed.rotation })} ${placeKey(placed)}`;
+    const key = `${piece.part} ${other.part} ${tolerance} ${distance} ${placeKey({ position: own, rotation: placed.rotation })} ${placeKey(placed)}`;
     let found = this.#known.blocks.get(key);
-    if (found === undefined) this.#known.blocks.set(key, (found = isInTheWay(piece.shape, other.shape, placed, own, tolerance)));
+    if (found === undefined) this.#known.blocks.set(key, (found = isInTheWay(piece.shape, other.shape, placed, own, tolerance, distance)));
     return found;
   }
 

@@ -3,7 +3,7 @@
  * what presses where, and how hard it may, comes from stability.ts. The method: docs/checker.md.
  */
 import { add, dot, length, scale, type Vec3 } from '../transform.ts';
-import type { Solver } from './solver.ts';
+import type { OpenProgram, Solver } from './solver.ts';
 
 export interface Body {
   /** Millinewton, pulling along +y. */
@@ -22,10 +22,10 @@ export interface Force {
   readonly at: Vec3;
   /** Length 1. */
   readonly way: Vec3;
-  /** Millinewton. */
-  readonly min: number;
-  readonly max: number;
 }
+
+/** The least and the most a force may be, in millinewton. */
+export type Range = readonly [min: number, max: number];
 
 /** How a body starts to move when it is let go. No unit: only the directions and which ones are 0 mean something. */
 export interface Motion {
@@ -33,7 +33,7 @@ export interface Motion {
   readonly spin: Vec3;
 }
 
-export interface Statics {
+export interface Balance {
   readonly holds: boolean;
   /** Of every body; all zero when it holds. */
   readonly motions: readonly Motion[];
@@ -46,56 +46,79 @@ const NOTHING = 1e-3;
 const STILL: Motion = { move: [0, 0, 0], spin: [0, 0, 0] };
 
 /**
- * Looks for forces within their limits that balance every body, in force and in torque. Extra
- * forces from nowhere are allowed at a cost, and the cheapest set is found: when it is empty the
- * bodies hold. When not, the prices of the balance equations are the motion of the collapse (the
- * dual of the static problem is the kinematic one).
+ * Bodies with the forces that may act between them. `balance` can be asked again and again, with
+ * other limits and with some of the bodies away; `close` frees it.
  */
-export function balance(bodies: readonly Body[], forces: readonly Force[], solve: Solver): Statics {
-  const rows = bodies.length * 6;
-  const columns = forces.length + 2 * rows;
-  const cost = new Float64Array(columns).fill(1, forces.length);
-  const lower = new Float64Array(columns);
-  const upper = new Float64Array(columns).fill(Infinity);
-  const target = new Float64Array(rows);
-  const starts = new Int32Array(columns + 1);
-  const at: number[] = [];
-  const values: number[] = [];
-  const put = (row: number, value: number): void => {
-    if (Math.abs(value) < 1e-9) return;
-    at.push(row);
-    values.push(value);
-  };
+export class Statics {
+  readonly #bodies: readonly Body[];
+  readonly #forces: readonly Force[];
+  readonly #program: OpenProgram;
 
-  bodies.forEach((body, i) => (target[i * 6 + 1] = -body.weight));
-  forces.forEach((f, j) => {
-    lower[j] = f.min;
-    upper[j] = f.max;
-    for (const [body, sign] of [[f.a, -1], [f.b, 1]] as const) {
-      if (body === GROUND) continue;
-      const torque = cross(add(f.at, scale(bodies[body]!.center, -1)), f.way);
-      for (const k of [0, 1, 2] as const) put(body * 6 + k, sign * f.way[k]);
-      for (const k of [0, 1, 2] as const) put(body * 6 + 3 + k, (sign * torque[k]) / LEVER);
+  constructor(bodies: readonly Body[], forces: readonly Force[], open: Solver) {
+    this.#bodies = bodies;
+    this.#forces = forces;
+    const rows = bodies.length * 6;
+    const columns = forces.length + 2 * rows;
+    const starts = new Int32Array(columns + 1);
+    const at: number[] = [];
+    const values: number[] = [];
+    const put = (row: number, value: number): void => {
+      if (Math.abs(value) < 1e-9) return;
+      at.push(row);
+      values.push(value);
+    };
+    forces.forEach((f, j) => {
+      for (const [body, sign] of [[f.a, -1], [f.b, 1]] as const) {
+        if (body === GROUND) continue;
+        const torque = cross(add(f.at, scale(bodies[body]!.center, -1)), f.way);
+        for (const k of [0, 1, 2] as const) put(body * 6 + k, sign * f.way[k]);
+        for (const k of [0, 1, 2] as const) put(body * 6 + 3 + k, (sign * torque[k]) / LEVER);
+      }
+      starts[j + 1] = at.length;
+    });
+    // Forces from nowhere, up and down each row.
+    for (let r = 0; r < rows; r++) {
+      for (const [n, sign] of [[0, 1], [1, -1]] as const) {
+        put(r, sign);
+        starts[forces.length + 2 * r + n + 1] = at.length;
+      }
     }
-    starts[j + 1] = at.length;
-  });
-  for (let r = 0; r < rows; r++) {
-    for (const [n, sign] of [[0, 1], [1, -1]] as const) {
-      put(r, sign);
-      starts[forces.length + 2 * r + n + 1] = at.length;
-    }
+    const cost = new Float64Array(columns).fill(1, forces.length);
+    this.#program = open({ cost, height: rows, starts, rows: Int32Array.from(at), values: Float64Array.from(values) });
   }
 
-  const found = solve({ cost, lower, upper, target, starts, rows: Int32Array.from(at), values: Float64Array.from(values) });
-  if (found.cost <= NOTHING) return { holds: true, motions: bodies.map(() => STILL) };
-  const price = (r: number): number => -found.prices[r]!;
-  return {
-    holds: false,
-    motions: bodies.map((_, i) => ({
-      move: [price(i * 6), price(i * 6 + 1), price(i * 6 + 2)],
-      spin: [price(i * 6 + 3) / LEVER, price(i * 6 + 4) / LEVER, price(i * 6 + 5) / LEVER],
-    })),
-  };
+  /**
+   * Looks for forces within their limits that balance every body, in force and in torque. Extra
+   * forces from nowhere are allowed at a cost, and the cheapest set is found: when it is empty the
+   * bodies hold. When not, the prices of the balance equations are the motion of the collapse (the
+   * dual of the static problem is the kinematic one). A body that is away has no weight, and
+   * `limits` has to keep its forces at 0. Undefined when the solver has no answer.
+   */
+  balance(isHere: (body: number) => boolean, limits: (force: number) => Range): Balance | undefined {
+    const rows = this.#bodies.length * 6;
+    const columns = this.#forces.length + 2 * rows;
+    const lower = new Float64Array(columns);
+    const upper = new Float64Array(columns).fill(Infinity);
+    const target = new Float64Array(rows);
+    this.#forces.forEach((_, j) => ([lower[j], upper[j]] = limits(j)));
+    this.#bodies.forEach((body, i) => (target[i * 6 + 1] = isHere(i) ? -body.weight : 0));
+    const found = this.#program.solve({ lower, upper, target });
+    if (!found) return undefined;
+    if (found.cost <= NOTHING) return { holds: true, motions: this.#bodies.map(() => STILL) };
+    const price = (r: number): number => -found.prices[r]!;
+    const motions = this.#bodies.map((_, i): Motion => {
+      if (!isHere(i)) return STILL;
+      return {
+        move: [price(i * 6), price(i * 6 + 1), price(i * 6 + 2)],
+        spin: [price(i * 6 + 3) / LEVER, price(i * 6 + 4) / LEVER, price(i * 6 + 5) / LEVER],
+      };
+    });
+    return { holds: false, motions };
+  }
+
+  close(): void {
+    this.#program.close();
+  }
 }
 
 /** Which way a point of a moving body goes. */

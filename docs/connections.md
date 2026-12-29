@@ -1,21 +1,21 @@
 # Connection points
 
-LDraw files only draw a part. How it connects comes from the [LDCad shadow library](https://github.com/RolandMelkert/LDCadShadowLibrary): for many LDraw files it has a file of the same name with lines like `0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]`, "a round peg of radius 6, length 4", which is a stud. [LDCad's page](https://www.melkert.net/LDCad/tech/meta) describes the lines. `library.connections(id)` reads them ([`src/ldraw/connections.ts`](../src/ldraw/connections.ts)).
+LDraw files only draw a part. How it connects comes from the [LDCad shadow library](https://github.com/RolandMelkert/LDCadShadowLibrary): for many LDraw files it has a file of the same name with lines like `0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]`, "a round peg of radius 6, length 4", which is a stud. [LDCad's page](https://www.melkert.net/LDCad/tech/meta) describes the lines. `library.connections(id)` reads them ([`src/ldraw/connections.ts`](../src/ldraw/connections.ts)), then [our own data](#our-own-data) for the parts we own.
 
 ## The four kinds
 
-Counted over all 20,549 real parts of LDraw's 2026-11 release with `npm run survey`. **15,807 of them (77%) have at least one connection described.**
+Counted over all 20,549 real parts of LDraw's 2026-11 release with `npm run survey`. **15,832 of them (77%) have at least one connection described.**
 
 | Kind | Found | What it is |
 |---|---:|---|
-| `cylinder` | 287,078 | A peg (`male`) or hole (`female`): studs, tubes, pins, axles, bars. A row of sections, each round, axle-shaped or square, with radius and length |
-| `clip` | 2,612 | Grips a round peg of its radius from the side |
-| `generic` | 1,514 | Anything else with a counterpart: ball joints, window glass, train couplings |
-| `fingers` | 1,013 | Interlocking hinge fingers, turning around their axis |
+| `cylinder` | 287,706 | A peg (`male`) or hole (`female`): studs, tubes, pins, axles, bars. A row of sections, each round, axle-shaped or square, with radius and length |
+| `clip` | 2,613 | Grips a round peg of its radius from the side |
+| `generic` | 1,619 | Anything else with a counterpart: ball joints, window glass, train couplings |
+| `fingers` | 1,014 | Interlocking hinge fingers, turning around their axis |
 
-By cross-section there are 598 distinct shapes, but few matter: studs (male round r6), the holes that take them (female r6, round or square), bars and hollow studs (r4), clips (r4), pin holes (r8 + r6 + r8), axles and axle holes.
+By cross-section there are 625 distinct shapes, but few matter: studs (male round r6), the holes that take them (female r6, round or square), bars and hollow studs (r4), clips (r4), pin holes (r8 + r6 + r8), axles and axle holes.
 
-113 `group` names mark shapes that fit only their own counterpart, such as `hgBrC` for the two halves of the classic brick hinge.
+126 `group` names mark shapes that fit only their own counterpart, such as `hgBrC` for the two halves of the classic brick hinge.
 
 ## How to use them
 
@@ -39,4 +39,22 @@ A part inherits the connections of every file it is drawn from, placed as it pla
 - **Repairs:** 7 files have a mirrored or inexact `ori`; the axis is kept and the rest made a true rotation. A shape described twice at one place is listed once.
 - `MIRROR_INFO` and `HINTS` are for LDCad's editor and are skipped. An unknown `SNAP_` line is an error, so an update of the library cannot lose shapes silently.
 
-The data is CC BY-SA 4.0 (see [ATTRIBUTION.md](../ATTRIBUTION.md)): anything we would publish that is derived from it, such as a table of connections, falls under the same license.
+## Our own data
+
+The shadow library left out 23 parts of our sets, described others by their studs only, and has a few holes that grip nothing. [`src/ldraw/own-connections.ts`](../src/ldraw/own-connections.ts) mends that, by LDraw file name: `add` holds lines in the shadow library's notation, `drop` the positions of shapes to remove. It is applied after the shadow file of the same name, and parts that use the file inherit it. When a `drop` finds nothing, reading the part fails: the shadow library has changed there, and the entry should be looked at again.
+
+**Every part of our sets is described.** `library.note(id)` marks those that are described but do not hold a build together:
+
+- `accessory`: a tyre, a pane of glass, a visor, a train wheel. `with` lists the parts it goes with.
+- `top only`: has studs above and nothing that grips below, such as a baseplate.
+
+How the points were found:
+
+- **Holes for studs** come from the part's surface: a place where a stud of radius 6 and length 4 is free to enter and is touched on opposite sides. [`test/library/stud-fit.ts`](../test/library/stud-fit.ts) computes that, and a test compares it with the described holes of every owned part.
+- **Not counted as holes**: places half a stud off, between the tubes and walls; notches that let the stud of a neighbour pass; curves of arches that happen to be as wide as a stud. The test lists the parts where that was decided by eye.
+- **A hole that touches a stud on no side is dropped**, as in the open middle of 45677. One that touches it on one or two sides stays: other studs of the same brick hold it there.
+- **Pairs** (tyre and rim, glass and frame, visor and helmet, trigger and blaster) have a `group` of their own. Their places are those of LDraw's own assemblies, such as `42610c02.dat`, or the pivots drawn on both parts.
+
+Only holes for studs are checked against the shape. Clips, pins, bars and pairs were found by going through the owned parts' drawings, and tests join one of each kind. **A part from a set that we do not own yet may still be missing points**: add the set to `test/library/owned.ts` and the tests name the parts to look at.
+
+The shadow library's data is CC BY-SA 4.0 (see [ATTRIBUTION.md](../ATTRIBUTION.md)): anything we would publish that is derived from it, such as a table of connections, falls under the same license.

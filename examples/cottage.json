@@ -1,0 +1,111 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Seaside cottage",
+  "description": "A small house with a deck chair on a hinge and a flag held by a clip. Written by hand to try the renderer: it is not a designed build.",
+  "steps": [
+    { "title": "Ground", "add": [
+        {"id": "ground", "part": "41539", "color": 2, "position": [0, 0, 0]}
+      ] },
+    { "title": "Foundation", "add": [
+        {"id": "front-1", "part": "3622", "color": 72, "position": [-30, -24, 10]},
+        {"id": "door-1", "part": "30136", "color": 70, "position": [20, -24, 10]},
+        {"id": "corner-1", "part": "3005", "color": 72, "position": [50, -24, 10]},
+        {"id": "left-1", "part": "3004", "color": 72, "position": [-50, -24, 40], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "right-1", "part": "3004", "color": 72, "position": [50, -24, 40], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "back-1", "part": "3009", "color": 72, "position": [0, -24, 70]}
+      ] },
+    { "title": "Window and walls", "add": [
+        {"id": "window", "part": "60592", "color": 15, "position": [-20, -72, 10]},
+        {"id": "window-glass", "part": "60601", "color": 43, "position": [-20, -72, 10]},
+        {"id": "door-2", "part": "30136", "color": 70, "position": [20, -48, 10]},
+        {"id": "left-2", "part": "3622", "color": 19, "position": [-50, -48, 30], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "right-2", "part": "3005", "color": 19, "position": [50, -48, 10]},
+        {"id": "right-glass", "part": "3065", "color": 43, "position": [50, -48, 40], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "back-2", "part": "3009", "color": 19, "position": [0, -48, 70]}
+      ] },
+    { "title": "Top of the walls", "add": [
+        {"id": "corner-3", "part": "3005", "color": 19, "position": [-50, -72, 10]},
+        {"id": "door-3", "part": "30136", "color": 70, "position": [20, -72, 10]},
+        {"id": "lamp-holder", "part": "87087", "color": 19, "position": [50, -72, 10]},
+        {"id": "lamp", "part": "6141", "color": 46, "position": [50, -62, -8], "rotation": [1, 0, 0, 0, 0, -1, 0, 1, 0]},
+        {"id": "left-3", "part": "3622", "color": 19, "position": [-50, -72, 50], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "right-3", "part": "3622", "color": 19, "position": [50, -72, 50], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]},
+        {"id": "back-3", "part": "3010", "color": 19, "position": [0, -72, 70]}
+      ] },
+    { "title": "Roof", "add": [
+        {"id": "roof-front-1", "part": "3037", "color": 320, "position": [-20, -96, 30]},
+        {"id": "roof-front-2", "part": "3039", "color": 320, "position": [40, -96, 30]},
+        {"id": "roof-back-1", "part": "3037", "color": 320, "position": [20, -96, 50], "rotation": [-1, 0, 0, 0, 1, 0, 0, 0, -1]},
+        {"id": "roof-back-2", "part": "3039", "color": 320, "position": [-40, -96, 50], "rotation": [-1, 0, 0, 0, 1, 0, 0, 0, -1]}
+      ] },
+    { "title": "Ridge and chimney", "add": [
+        {"id": "ridge-1", "part": "3043", "color": 320, "position": [-40, -120, 40]},
+        {"id": "ridge-2", "part": "3043", "color": 320, "position": [0, -120, 40]},
+        {"id": "chimney", "part": "3003", "color": 72, "position": [40, -120, 40]},
+        {"id": "chimney-top", "part": "3022", "color": 71, "position": [40, -128, 40]},
+        {"id": "pot-1", "part": "3062b", "color": 70, "position": [30, -152, 30]},
+        {"id": "pot-2", "part": "3062b", "color": 70, "position": [50, -152, 50]}
+      ] },
+    { "title": "Path and flowers", "add": [
+        {"id": "path-1", "part": "3068b", "color": 71, "position": [20, -8, -20]},
+        {"id": "path-2", "part": "3068b", "color": 71, "position": [20, -8, -60]},
+        {"id": "flower-1", "assembly": "flower", "position": [-70, 0, -10]},
+        {"id": "flower-2", "assembly": "flower", "position": [-70, 0, -30]},
+        {"id": "flower-3", "assembly": "flower", "position": [70, 0, -10]}
+      ] },
+    { "title": "Deck chair", "add": [
+        {"id": "chair", "assembly": "deck-chair", "position": [-40, 0, -20]}
+      ] },
+    { "title": "Flag", "add": [
+        {"id": "flag", "assembly": "flagpole", "position": [70, 0, -50]}
+      ] }
+  ],
+  "assemblies": {
+    "flower": {
+      "title": "Flower",
+      "steps": [
+        { "add": [
+            {"id": "leaves", "part": "6141", "color": 10, "position": [0, -8, 0]},
+            {"id": "petals", "part": "33291", "color": 4, "position": [0, -16, 0]}
+          ] }
+      ]
+    },
+    "deck-chair": {
+      "title": "Deck chair",
+      "steps": [
+        { "add": [
+            {"id": "riser", "part": "3023b", "color": 15, "position": [0, -8, -10]},
+            {"id": "hinge", "part": "3937", "color": 15, "position": [0, -32, -10]},
+            {"id": "frame", "part": "3022", "color": 15, "position": [0, -8, -40]},
+            {"id": "seat", "part": "3068b", "color": 1, "position": [0, -16, -40]}
+          ] },
+        { "add": [
+            {"id": "back", "assembly": "chair-back", "position": [0, -22, -10], "rotation": [1, 0, 0, 0, 0.5, -0.8660254, 0, 0.8660254, 0.5]}
+          ] }
+      ]
+    },
+    "chair-back": {
+      "title": "Back of the deck chair, turned around its hinge",
+      "steps": [
+        { "add": [
+            {"id": "hinge", "part": "3938", "color": 15, "position": [0, -10, 0]},
+            {"id": "rest", "part": "3021", "color": 1, "position": [0, -18, 20], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]}
+          ] }
+      ]
+    },
+    "flagpole": {
+      "title": "Flagpole",
+      "steps": [
+        { "add": [
+            {"id": "post", "part": "3005", "color": 15, "position": [0, -24, 0]},
+            {"id": "clip", "part": "4085c", "color": 15, "position": [0, -32, 0]}
+          ] },
+        { "add": [
+            {"id": "pole", "part": "30374", "color": 71, "position": [0, -88, -20]},
+            {"id": "flag", "part": "4495b", "color": 4, "position": [0, -84, -20], "rotation": [0, 0, 1, 0, 1, 0, -1, 0, 0]}
+          ] }
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Connection } from '../../src/ldraw/connections.ts';
+import { ConnectionReader, type Connection } from '../../src/ldraw/connections.ts';
+import { parseLDrawFile } from '../../src/ldraw/file.ts';
+import type { OwnConnections } from '../../src/ldraw/own-connections.ts';
 import { fakeLibrary } from './fake-library.ts';
 
 const STUD = '0 !LDCAD SNAP_CYL [ID=studC] [gender=M] [caps=one] [secs=R 6 4]';
@@ -144,5 +146,32 @@ describe('connections', () => {
 
   it('refuses a meta it does not know instead of skipping it', () => {
     expect(() => read([], ['0 !LDCAD SNAP_NEW [a=1]'])).toThrow('Unknown shadow meta');
+  });
+});
+
+describe('our own data', () => {
+  const at = (x: number) => `0 !LDCAD SNAP_CYL [gender=F] [secs=R 6 4] [pos=${x} 8 0]`;
+  const readWith = (own: Record<string, OwnConnections>, shadow: Record<string, string> = {}): Connection[] => {
+    const files: Record<string, string> = { 'x.dat': `0 X\n${use('half.dat', undefined, '100 0 0')}`, 'half.dat': '0 Half' };
+    return new ConnectionReader({
+      load: (name) => parseLDrawFile(files[name]!),
+      shadow: (name) => shadow[name],
+      own: (name) => own[name],
+    }).read('x.dat');
+  };
+
+  it('is added after the shadow file, which cannot clear it', () => {
+    const shadow = { 'x.dat': `0 !LDCAD SNAP_CLEAR\n${at(1)}` };
+    expect(positions(readWith({ 'x.dat': { add: at(2) } }, shadow))).toEqual([[1, 8, 0], [2, 8, 0]]);
+  });
+
+  it('is inherited by the parts that use the file', () => {
+    expect(positions(readWith({ 'half.dat': { add: at(2) } }))).toEqual([[102, 8, 0]]);
+  });
+
+  it('takes a wrong shape away, and complains when there is none', () => {
+    const shadow = { 'x.dat': `${at(1)}\n${at(2)}` };
+    expect(positions(readWith({ 'x.dat': { drop: [[1, 8, 0]] } }, shadow))).toEqual([[2, 8, 0]]);
+    expect(() => readWith({ 'x.dat': { drop: [[3, 8, 0]] } }, shadow)).toThrow('Nothing to drop at 3 8 0 in x.dat');
   });
 });

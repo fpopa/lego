@@ -5,7 +5,7 @@ import type { Intervals } from './solid.ts';
 import { across } from './statics.ts';
 
 /** Faces this close, LDU, press on each other. */
-const GAP = 0.5;
+export const GAP = 0.5;
 /** Lines across the longer side of a contact, at most; more would not change its outline much. */
 const LINES = 80;
 
@@ -13,6 +13,8 @@ const LINES = 80;
 export interface Contact {
   readonly at: Vec3;
   readonly way: Vec3;
+  /** One of the four corners; the others matter only for contacts that are not square. */
+  readonly corner: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export function findContacts(a: Shape, b: Shape, placed: Transform): Contact[] {
   if (placed.rotation.every((e) => Math.abs(e) < 1e-3 || Math.abs(e) > 1 - 1e-3)) return out;
   // The faces of `b` lie at an angle to a's axes, so look again from its side.
   const back = contactsAlongAxes(b, a, inverse(placed), -1);
-  return [...out, ...back.map(({ at, way }) => ({ at: applyTransform(placed, at), way: turn(placed.rotation, way) }))];
+  return [...out, ...back.map((c) => ({ ...c, at: applyTransform(placed, c.at), way: turn(placed.rotation, c.way) }))];
 }
 
 function contactsAlongAxes(a: Shape, b: Shape, placed: Transform, sign: 1 | -1): Contact[] {
@@ -100,13 +102,14 @@ class Outline {
   }
 
   add(at: Vec3, u: number, v: number): void {
-    [u, -u, v, -v, u + v, u - v, v - u, -u - v].forEach((far, k) => {
+    [u + v, u - v, v - u, -u - v, u, -u, v, -v].forEach((far, k) => {
       if (!this.#best[k] || far > this.#best[k].far) this.#best[k] = { far, at };
     });
   }
 
   contacts(): Contact[] {
-    return [...new Set(this.#best.map((b) => b.at))].map((at) => ({ at, way: this.#way }));
+    const corners = new Set(this.#best.slice(0, 4).map((b) => b.at));
+    return [...new Set(this.#best.map((b) => b.at))].map((at) => ({ at, way: this.#way, corner: corners.has(at) }));
   }
 }
 

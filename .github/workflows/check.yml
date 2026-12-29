@@ -24,10 +24,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # Kept until the fetch script changes, so that LDraw is not asked for 137 MB on every push.
+      # Kept until a fetch script changes, so that LDraw is not asked for 137 MB on every push.
       - uses: actions/cache@v6
         with:
           path: data
-          key: part-data-${{ hashFiles('src/data/fetch.ts') }}
+          key: part-data-${{ hashFiles('src/data/fetch.ts', 'src/catalog/fetch.ts') }}
       - run: npm run data
+      - run: npm run data:sets
       - run: npm test
