@@ -89,7 +89,10 @@ function findJoints(scene: Scene, links: readonly Link[]): Joint[] {
   const byPair = new Map(links.map((l) => [`${l.a.index} ${l.b.index}`, l]));
   return scene.pairs.flatMap((pair): Joint[] => {
     const link = byPair.get(`${pair.a.index} ${pair.b.index}`);
-    const holds: Hold[] = scene.contacts(pair.a, pair.b).filter((c) => !isBesideStud(c, pair)).map(({ at, way, corner }) => ({ at, way, kind: 'push', share: 1, extra: !corner || Math.abs(way[1]) < 0.7 }));
+    const holds: Hold[] = scene
+      .contacts(pair.a, pair.b)
+      .filter((c) => !isBesideStud(c, pair))
+      .map(({ at, way, corner }) => ({ at, way, kind: 'push', share: 1, extra: !corner || Math.abs(way[1]) < 0.7 }));
     const others: string[] = [];
     const studs = holdStuds(pair, link, holds);
     for (const mate of pair.mates) {
@@ -101,9 +104,11 @@ function findJoints(scene: Scene, links: readonly Link[]): Joint[] {
       if (link.peg && !link.peg.isStud) {
         others.push(link.how);
         holdOther(link.peg, false, holds);
-      } else if (!link.peg) weld(add(scale(add(pair.a.box.min, pair.a.box.max), 0.25), scale(add(pair.b.box.min, pair.b.box.max), 0.25)), holds);
+      } else if (!link.peg) {
+        weld(middle(pair.b), holds);
+      }
     }
-    if (link?.basis === 'possible') weld(scale(add(pair.b.box.min, pair.b.box.max), 0.5), holds);
+    if (link?.basis === 'possible') weld(middle(pair.b), holds);
     if (holds.length === 0) return [];
     return [{ a: pair.a, b: pair.b, holds, studs, others, ...(link?.basis === 'possible' && { doubt: link.how }) }];
   });
@@ -160,6 +165,10 @@ function holdOther(joint: { at: Vec3; axis: Vec3; radius: number; length: number
     }
   }
   if (ball) holds.push({ at, way: axis, kind: 'fixed', share: 1 });
+}
+
+function middle({ box }: Piece): Vec3 {
+  return scale(add(box.min, box.max), 0.5);
 }
 
 /** Makes one body of two pieces. */
@@ -366,11 +375,7 @@ function why(joints: readonly Joint[]): string {
 
 /** What stands on the table when only these pieces are there: the points of the lowest ones. */
 function feet(scene: Scene, pieces: readonly Piece[]): { body: number; at: Vec3 }[] {
-  let table = -Infinity;
-  for (const p of [...pieces].sort((p, q) => q.box.max[1] - p.box.max[1])) {
-    if (p.box.max[1] <= table) break;
-    table = Math.max(table, scene.footprint(p).level);
-  }
+  const table = scene.table(pieces);
   const low = pieces.filter((p) => p.box.max[1] >= table - GAP);
   return low.flatMap((p) => scene.footprint(p).points.filter((at) => at[1] >= table - GAP).map((at) => ({ body: p.index, at })));
 }

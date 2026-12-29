@@ -1,8 +1,9 @@
 /** Rule 4: every piece can be brought to its place when its step comes, and joins something there. */
 import { add, dot, scale, type Vec3 } from '../transform.ts';
 import { TOLERANCE, JOINT_TOLERANCE } from './collision.ts';
+import { GAP } from './contact.ts';
 import { DIRECTIONS, linkOf, type Link } from './connection.ts';
-import { list, report, show, type Finding, type RuleReport } from './report.ts';
+import { list, report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
 import type { Pair, Piece, Scene } from './scene.ts';
 import { across } from './statics.ts';
 import { stepName, type Item, type Stages } from './stages.ts';
@@ -18,13 +19,14 @@ type Steps = readonly (readonly Item[])[];
 
 export function checkOrder(all: readonly Stages[]): RuleReport {
   const findings: Finding[] = [];
+  const accepted: Accepted[] = [];
   let count = 0;
   for (const stages of all) {
     const order = new Order(stages);
-    for (let i = 0; i < stages.steps.length; i++) findings.push(...order.check(i));
+    for (let i = 0; i < stages.steps.length; i++) findings.push(...order.check(i, accepted));
     count += stages.steps.length;
   }
-  return report('order', `${count} steps${all.length > 1 ? `, ${all.length - 1} assemblies built on their own` : ''}`, findings);
+  return report('order', `${count} steps${all.length > 1 ? `, ${all.length - 1} assemblies built on their own` : ''}`, findings, accepted);
 }
 
 /** How a piece or a sub-assembly goes on: for showing it. */
@@ -90,7 +92,7 @@ class Order {
     for (const item of stages.steps.flat()) for (const p of item.pieces) this.#owner.set(p, item);
   }
 
-  check(i: number): Finding[] {
+  check(i: number, accepted: Accepted[]): Finding[] {
     const { steps } = this.#stages;
     const name = stepName(this.#stages, i);
     const findings: Finding[] = [];
@@ -99,6 +101,12 @@ class Order {
       const pieces = item.pieces.map((p) => p.path);
       if (maybe) {
         findings.push({ verdict: 'unknown', pieces, message: `${name}: it cannot be told whether "${item.path}" joins anything that is there: ${maybe}.` });
+        continue;
+      }
+      const later = this.#liesOnTable(item, i) ? this.#joinedLater(item, i) : undefined;
+      if (later !== undefined) {
+        const hint = later === i + 1 ? '' : ` Joining it sooner would keep it from sliding away: until then it lies loose for ${later - i} steps.`;
+        accepted.push({ pieces, message: `${name}: "${item.path}" lies on the table until step ${later + 1} joins it to the rest.${hint}` });
       } else {
         const what = i === 0 ? 'the other pieces of this step' : 'anything that is there';
         findings.push({ verdict: 'fail', pieces, message: `${name}: "${item.path}" does not join ${what}.${this.#whenJoined(item, i)}` });
@@ -114,6 +122,36 @@ class Order {
       });
     }
     return findings;
+  }
+
+  #liesOnTable(item: Item, i: number): boolean {
+    const standing = this.#stages.steps.slice(0, i + 1).flatMap((s) => s.flatMap((x) => x.pieces));
+    const table = this.#scene.table(standing);
+    return item.pieces.some((p) => p.box.max[1] >= table - GAP && this.#scene.footprint(p).level >= table - GAP);
+  }
+
+  /** The first later step after which an item hangs together with something that was there before it, or came with it. */
+  #joinedLater(item: Item, i: number): number | undefined {
+    const { steps } = this.#stages;
+    const rest = new Set(steps.slice(0, i + 1).flat().filter((x) => x !== item));
+    for (let k = i + 1; k < steps.length; k++) {
+      const present = new Set(steps.slice(0, k + 1).flat());
+      const reached = new Set([item]);
+      // A set is walked in the order things are added, also while it grows.
+      for (const x of reached) {
+        for (const own of x.pieces) {
+          for (const other of this.#near.get(own)!) {
+            const owner = this.#owner.get(other)!;
+            if (!present.has(owner) || reached.has(owner)) continue;
+            const link = this.#link(own, other);
+            if (!link || link.basis === 'possible') continue;
+            if (rest.has(owner)) return k;
+            reached.add(owner);
+          }
+        }
+      }
+    }
+    return undefined;
   }
 
   /** New items that nothing holds: neither what stands nor another item of the step. */

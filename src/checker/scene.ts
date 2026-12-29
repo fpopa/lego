@@ -116,6 +116,16 @@ export class Scene {
     return found;
   }
 
+  /** The y of the table under these pieces: where the lowest of them ends. */
+  table(pieces: readonly Piece[]): number {
+    let y = -Infinity;
+    for (const p of [...pieces].sort((p, q) => q.box.max[1] - p.box.max[1])) {
+      if (p.box.max[1] <= y) break;
+      y = Math.max(y, this.footprint(p).level);
+    }
+    return y;
+  }
+
   /** Whether `other` is in the way when `piece` leaves along `way`, a direction in the build's frame of length 1, for so far. */
   blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number, distance = Infinity): boolean {
     const placed = relative(piece, other);

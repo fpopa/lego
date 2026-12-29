@@ -116,6 +116,35 @@ describe('order', () => {
     expect(says[0]).toMatch(/^fail: Step 2: "high" does not join anything that is there\. Move it to step 3, which adds "low", which it joins\.$/);
   });
 
+  describe('pieces laid on the table for a later step', () => {
+    const plates: Row[] = [['left', '3020', [0, 0, 0]], ['right', '3020', [80, 0, 0]]];
+    const across: Row[] = [['across', '3020', [40, -8, 0]]];
+    const other: Row[] = [['on-left', '3003', [-20, -24, 0]]];
+
+    it('accepts them when the next step joins them', async () => {
+      const { says, rules } = await check(build([plates, across]), 'order');
+      expect(says).toEqual([]);
+      expect(rules[0]!.accepted.map((a) => a.message)).toEqual([
+        'Step 1: "left" lies on the table until step 2 joins it to the rest.',
+        'Step 1: "right" lies on the table until step 2 joins it to the rest.',
+      ]);
+    });
+
+    it('hints to join them sooner when it takes longer', async () => {
+      const { says, rules } = await check(build([plates, other, across]), 'order');
+      expect(says).toEqual([]);
+      expect(rules[0]!.accepted).toHaveLength(2);
+      expect(rules[0]!.accepted[0]!.message).toMatch(/until step 3 joins it to the rest\. Joining it sooner/);
+    });
+
+    it('refuses them when nothing ever joins them, or when they do not lie on the table', async () => {
+      expect((await check(build([plates, other]), 'order')).says).toHaveLength(2);
+      const high: Row[] = [['base', '3020', [0, 0, 0]], ['high', '3020', [0, -16, 0]]];
+      const { says } = await check(build([high, [['between', '3020', [0, -8, 0]]]]), 'order');
+      expect(says[0]).toMatch(/^fail: Step 1: "high" does not join/);
+    });
+  });
+
   it('puts the pieces of one step on in whatever order works', async () => {
     const { says } = await check(build([[BASE], [['high', '3003', [0, -48, 0]], ['low', '3003', [0, -24, 0]]]]), 'order');
     expect(says).toEqual([]);

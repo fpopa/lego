@@ -21,7 +21,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run app -- <build.json>` | Opens the build in the browser, in 3D and step by step. Described in `docs/app.md` |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
-| `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
+| `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
