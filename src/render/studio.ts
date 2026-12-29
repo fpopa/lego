@@ -5,8 +5,8 @@
  */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { backdrop, shadowFloor } from './materials.ts';
-import type { BuildScene } from './scene.ts';
+import { backdrop, shadowFloor, throughPlastic } from './materials.ts';
+import { LAYERS, type BuildScene } from './scene.ts';
 import { frame, type View } from './views.ts';
 
 const FOV = 26;
@@ -19,7 +19,12 @@ const KEY_SIZE = 0.16;
 const KEY_AZIMUTH = -42;
 const KEY_ELEVATION = 52;
 /** Lights of the surroundings in each sample. */
-const DOME_LIGHTS = 2;
+const DOME_LIGHTS = 4;
+/** How far transparent plastic shifts what is behind it, in LDU. */
+const BEND = 5;
+/** Edges of transparent parts that lie behind another transparent surface are this faint. */
+const INNER_EDGES = 0.3;
+const RED_GREEN_BLUE = ['#ff0000', '#00ff00', '#0000ff'] as const;
 
 export class Studio {
   readonly #renderer: THREE.WebGLRenderer;
@@ -29,10 +34,15 @@ export class Studio {
   readonly #dome = Array.from({ length: DOME_LIGHTS }, () => lamp(1024));
   readonly #floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowFloor());
   readonly #backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdrop());
-  readonly #one = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  readonly #depth = new THREE.DepthTexture(1, 1);
+  /** The solid parts of one quick picture. All its passes share one depth buffer. */
+  readonly #solid = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: this.#depth });
+  readonly #optics = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: this.#depth, count: 2 });
+  readonly #whole = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: this.#depth });
+  readonly #through = new FullScreenQuad(throughPlastic(this.#solid.texture, this.#optics.textures[0]!, this.#optics.textures[1]!));
   readonly #sum = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType, depthBuffer: false });
   readonly #add = new FullScreenQuad(
-    new THREE.MeshBasicMaterial({ map: this.#one.texture, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, transparent: true, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: this.#solid.texture, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, transparent: true, toneMapped: false }),
   );
   readonly #develop = new FullScreenQuad(developMaterial(this.#sum.texture));
   #build: BuildScene | undefined;
@@ -44,13 +54,18 @@ export class Studio {
     this.#renderer.shadowMap.enabled = true;
     this.#renderer.shadowMap.type = THREE.BasicShadowMap;
     this.#renderer.autoClear = false;
+    // Once for each quick picture, not for each of its passes.
+    this.#renderer.shadowMap.autoUpdate = false;
     this.#scene.environment = surroundings(this.#renderer);
     this.#floor.receiveShadow = true;
     this.#floor.renderOrder = 1;
     this.#backdrop.renderOrder = -1;
     this.#backdrop.frustumCulled = false;
     this.#scene.add(this.#backdrop, this.#floor);
-    for (const light of [this.#key, ...this.#dome]) this.#scene.add(light, light.target);
+    for (const light of [this.#key, ...this.#dome]) {
+      light.layers.enableAll();
+      this.#scene.add(light, light.target);
+    }
   }
 
   show(build: BuildScene): void {
@@ -68,8 +83,7 @@ export class Studio {
 
   resize(width: number, height: number): void {
     this.#renderer.setSize(width, height, false);
-    this.#one.setSize(width, height);
-    this.#sum.setSize(width, height);
+    for (const target of [this.#solid, this.#optics, this.#whole, this.#sum]) target.setSize(width, height);
     this.restart();
   }
 
@@ -77,30 +91,84 @@ export class Studio {
     this.#count = 0;
   }
 
-  /** Adds one more quick picture to the average, of the `total` that are planned. */
+  /**
+   * How many samples make a picture as good as `quickPictures` averaged. Transparent parts cast
+   * colored shadows, and a shadow is all or nothing. So with such parts one sample is three quick
+   * pictures, the same but for red, green and blue light: a red brick blocks its share of the green.
+   */
+  samplesFor(quickPictures: number): number {
+    return this.#build && this.#build.transparentShadows.length > 0 ? Math.ceil(quickPictures / 3) : quickPictures;
+  }
+
+  /** Adds one more sample to the average, of the `total` that are planned. */
   sample(total: number): void {
     const build = this.#build;
     if (!build) throw new Error('Nothing to photograph: call show first');
     if (this.#count === 0) this.#start(build, total);
     const i = this.#count++;
-    const { width, height } = this.#one;
-
+    const { width, height } = this.#solid;
     this.#camera.setViewOffset(width, height, halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5, width, height);
     this.#aim(this.#key, keyDirection(this.#view, i), KEY * Math.PI, build);
     this.#dome.forEach((light, k) => {
       const { direction, light: strength } = domeSample(i * DOME_LIGHTS + k);
       this.#aim(light, direction, strength, build);
     });
-    // Tinted plastic lets most light through: it casts a shadow in one sample of three.
-    for (const m of build.tintedMeshes) m.castShadow = i % 3 === 0;
 
-    this.#renderer.setRenderTarget(this.#one);
-    this.#renderer.clear();
-    this.#renderer.render(this.#scene, this.#camera);
     this.#renderer.setRenderTarget(this.#sum);
     if (i === 0) this.#renderer.clear();
+    if (build.transparentShadows.length === 0) {
+      this.#quickPicture(build, '#ffffff');
+      return;
+    }
+    RED_GREEN_BLUE.forEach((color, channel) => {
+      build.transparentShadows.forEach(({ mesh, passes }, k) => {
+        mesh.castShadow = (halton(i + 1, 11) + k * 0.6180339887498949) % 1 > passes[channel]!;
+      });
+      this.#quickPicture(build, color);
+    });
+  }
+
+  #quickPicture(build: BuildScene, light: THREE.ColorRepresentation): void {
+    const lamps = [this.#key, ...this.#dome];
+    for (const lamp of lamps) lamp.color.set(light);
+    this.#renderer.shadowMap.needsUpdate = true;
+    this.#pass(this.#solid, LAYERS.solid, 'all');
+    const seeThrough = build.transparentShadows.length > 0;
+    if (seeThrough) this.#drawTransparent(build);
+
+    const add = this.#add.material as THREE.MeshBasicMaterial;
+    add.map = (seeThrough ? this.#whole : this.#solid).texture;
+    // Keeps only this light's part of what is not lit, such as the backdrop.
+    add.color.set(light);
+    this.#renderer.setRenderTarget(this.#sum);
     this.#add.render(this.#renderer);
     this.#renderer.setRenderTarget(null);
+  }
+
+  /** Puts the transparent parts over the picture of the solid ones, as the rest of the quick picture. */
+  #drawTransparent(build: BuildScene): void {
+    this.#pass(this.#optics, LAYERS.optics, 'color');
+    this.#renderer.setRenderTarget(this.#whole);
+    this.#through.render(this.#renderer);
+    const strength = build.lines.transparent.uniforms['strength']!;
+    strength.value = INNER_EDGES;
+    this.#pass(this.#whole, LAYERS.edges);
+    // From here on only the nearest transparent surfaces are drawn on. What lies deeper is seen
+    // through them, and full reflections from there would add up to a haze.
+    this.#pass(this.#whole, LAYERS.depth);
+    this.#pass(this.#whole, LAYERS.gloss);
+    strength.value = 1 - INNER_EDGES;
+    this.#pass(this.#whole, LAYERS.edges);
+  }
+
+  #pass(target: THREE.WebGLRenderTarget, layer: number, clear?: 'all' | 'color'): void {
+    this.#renderer.setRenderTarget(target);
+    if (clear) {
+      this.#renderer.setClearColor(0, 0);
+      this.#renderer.clear(true, clear === 'all', false);
+    }
+    this.#camera.layers.set(layer);
+    this.#renderer.render(this.#scene, this.#camera);
   }
 
   /** Puts the average so far on the canvas. */
@@ -111,7 +179,7 @@ export class Studio {
   }
 
   #start(build: BuildScene, total: number): void {
-    const { width, height } = this.#one;
+    const { width, height } = this.#solid;
     const aspect = width / height;
     const pose = frame(build.corners, this.#view, FOV, aspect);
     const distance = new THREE.Vector3(...pose.position).distanceTo(build.center);
@@ -124,8 +192,13 @@ export class Studio {
     );
     this.#camera.updateProjectionMatrix();
 
-    build.lines.uniforms['size']!.value.set(width, height);
-    build.lines.uniforms['width']!.value = Math.max(0.8, Math.min(width, height) / 900);
+    for (const lines of [build.lines.solid, build.lines.transparent]) {
+      lines.uniforms['size']!.value.set(width, height);
+      lines.uniforms['width']!.value = Math.max(0.8, Math.min(width, height) / 900);
+    }
+    // Half the picture's height is 1 in the picture's own measure, and this many LDU at the build.
+    const reach = BEND / (2 * distance * Math.tan((FOV * Math.PI) / 360));
+    (this.#through.material as THREE.ShaderMaterial).uniforms['reach']!.value.set(reach / aspect, reach);
     (this.#backdrop.material as THREE.ShaderMaterial).uniforms['aspect']!.value = aspect;
 
     // What the floor receives where nothing is in the way, so that it is invisible there.

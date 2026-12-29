@@ -10,18 +10,30 @@ import type { Color } from '../ldraw/colors.ts';
  */
 function splitLighting(material: THREE.MeshPhysicalMaterial, { diffuse = 1, gloss = 1 } = {}): void {
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <lights_fragment_end>',
-      /* glsl */ `
-      #include <lights_fragment_end>
-      reflectedLight.indirectDiffuse *= 0.0;
-      reflectedLight.directSpecular *= 0.0;
-      vec3 perColor = reflectedLight.directDiffuse / max( material.diffuseColor, vec3( 0.004 ) );
-      float arriving = metalness > 0.5 ? 1.0 : ( perColor.r + perColor.g + perColor.b ) / 3.0;
-      reflectedLight.indirectSpecular *= arriving * ${gloss.toFixed(3)};
-      reflectedLight.directDiffuse *= ${diffuse.toFixed(3)};
-      `,
-    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <lights_physical_fragment>',
+        /* glsl */ `
+        #include <lights_physical_fragment>
+        // Never quite black, so that the arriving light can be worked out from the reflected light.
+        vec3 workColor = max( material.diffuseColor, vec3( 0.004 ) );
+        material.diffuseContribution = workColor * ( 1.0 - metalness );
+        `,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        /* glsl */ `
+        #include <lights_fragment_end>
+        vec3 arriving = reflectedLight.directDiffuse / workColor;
+        reflectedLight.directDiffuse = arriving * material.diffuseColor * ${diffuse.toFixed(3)};
+        reflectedLight.indirectDiffuse *= 0.0;
+        reflectedLight.directSpecular *= 0.0;
+        // Pure colors get less gloss, which would wash them out.
+        vec3 share = min( material.diffuseColor / 0.004, 1.0 );
+        vec3 dimming = metalness > 0.5 ? vec3( 1.0 ) : arriving * ( share.r + share.g + share.b ) / 3.0;
+        reflectedLight.indirectSpecular *= dimming * ${gloss.toFixed(3)};
+        `,
+      );
   };
   material.customProgramCacheKey = () => `split-${diffuse}-${gloss}`;
 }
@@ -58,15 +70,18 @@ export function plastic(color: Color): THREE.Material {
 }
 
 /**
- * Tinted plastic in two layers that need no sorting: every surface multiplies what is behind it by
- * its tint, then adds its own gloss and a little scattered light.
+ * Transparent plastic. The studio draws it over a finished picture of the solid parts, in two steps:
+ * - `optics` writes what each surface does to light passing through, as plain sums, so that the order
+ *   of the surfaces does not matter: how much it absorbs, and which way it bends the light.
+ * - `gloss` adds what the surface reflects.
  */
-export function tinted(color: Color): { tint: THREE.Material; gloss: THREE.Material } {
-  const tint = new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color(color.value) } },
+export function transparent(color: Color): { optics: THREE.Material; gloss: THREE.Material } {
+  const optics = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms: { absorbed: { value: absorption(color) } },
     vertexShader: /* glsl */ `
-      varying vec3 vNormal;
-      varying vec3 vView;
+      out vec3 vNormal;
+      out vec3 vView;
       void main() {
         vec4 at = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         vNormal = normalMatrix * mat3( instanceMatrix ) * normal;
@@ -74,26 +89,33 @@ export function tinted(color: Color): { tint: THREE.Material; gloss: THREE.Mater
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 color;
-      varying vec3 vNormal;
-      varying vec3 vView;
+      layout( location = 0 ) out vec4 absorbedLight;
+      layout( location = 1 ) out vec4 bend;
+      uniform vec3 absorbed;
+      in vec3 vNormal;
+      in vec3 vView;
       void main() {
-        float facing = abs( dot( normalize( vNormal ), normalize( vView ) ) );
-        // A wall seen at a slant is thicker, and reflects more of what comes from behind.
-        float thickness = 0.36 / max( facing, 0.35 );
-        float lost = 0.07 + 0.5 * pow( 1.0 - facing, 5.0 );
-        gl_FragColor = vec4( pow( max( color, vec3( 0.02 ) ), vec3( thickness ) ) * ( 1.0 - lost ), 1.0 );
+        vec3 n = normalize( vNormal );
+        float facing = abs( dot( n, normalize( vView ) ) );
+        // LDraw parts are not closed solids, so the way through the plastic cannot be measured. Each
+        // surface stands for half a wall, which is thicker when seen at a slant.
+        float thickness = 1.0 / max( facing, 0.3 );
+        float reflected = 0.04 + 0.96 * pow( 1.0 - facing, 5.0 );
+        absorbedLight = vec4( absorbed * thickness - log( 1.0 - min( reflected, 0.75 ) ), 1.0 );
+        // A thin prism turns light toward its thick side. The two faces of a flat wall cancel out, and
+        // rims, corners and round walls do not: that is what makes them visible.
+        bend = vec4( n.xy / max( facing, 0.5 ), 0.0, 1.0 );
       }`,
     side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
-    blendSrc: THREE.ZeroFactor,
-    blendDst: THREE.SrcColorFactor,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
   });
   const gloss = new THREE.MeshPhysicalMaterial({
     color: color.value,
-    roughness: 0.12,
+    roughness: 0.1,
     metalness: 0,
     transparent: true,
     depthWrite: false,
@@ -101,8 +123,64 @@ export function tinted(color: Color): { tint: THREE.Material; gloss: THREE.Mater
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneFactor,
   });
-  splitLighting(gloss, { diffuse: 0.16 });
-  return { tint, gloss };
+  splitLighting(gloss, { diffuse: 0.03, gloss: 0.7 });
+  return { optics, gloss };
+}
+
+/**
+ * What one surface takes out of the light, as an exponent for each of red, green and blue. LDraw's
+ * value is how the part looks, dark because light passes several walls. Taken as the color of one
+ * wall it would turn dark parts black, so most of the darkness is divided out and the hue kept.
+ */
+function absorption(color: Color): THREE.Vector3 {
+  const c = new THREE.Color(color.value).toArray();
+  const brightest = Math.max(...c, 0.02);
+  return new THREE.Vector3(...c.map((v) => 0.015 - 0.24 * Math.log(Math.max(0.03, v / brightest ** 0.8))));
+}
+
+/** The share of light that gets through a whole part, for its shadow. */
+export function letsThrough(color: Color): THREE.Vector3Tuple {
+  return absorption(color).multiplyScalar(-3).toArray().map((v) => 0.92 * Math.exp(v)) as THREE.Vector3Tuple;
+}
+
+/** Puts the transparent parts over the picture of the solid ones. */
+export function throughPlastic(solid: THREE.Texture, absorbed: THREE.Texture, bend: THREE.Texture): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { solid: { value: solid }, absorbed: { value: absorbed }, bend: { value: bend }, reach: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+    fragmentShader: /* glsl */ `
+      uniform sampler2D solid;
+      uniform sampler2D absorbed;
+      uniform sampler2D bend;
+      uniform vec2 reach;
+      varying vec2 vUv;
+      void main() {
+        vec2 turned = texture2D( bend, vUv ).xy;
+        float amount = length( turned );
+        turned /= max( 1.0, amount );
+        vec3 behind = texture2D( solid, vUv - turned * reach ).rgb;
+        // Strongly bent light comes from beside the backdrop, where a studio is dark.
+        float dark = 0.4 * smoothstep( 0.25, 1.6, amount );
+        // Deep inside a stack, light also arrives from the sides. So what all three colors lose alike
+        // has a limit, and the difference between them, the hue, has none.
+        vec3 lost = texture2D( absorbed, vUv ).rgb;
+        float alike = min( lost.r, min( lost.g, lost.b ) );
+        lost += 0.9 * ( 1.0 - exp( -alike / 0.9 ) ) - alike;
+        gl_FragColor = vec4( behind * exp( -lost ) * ( 1.0 - dark ), 1.0 );
+      }`,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+/** Draws nothing, but can cast a shadow. */
+export function shadowOnly(): THREE.Material {
+  return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+}
+
+/** Marks where the nearest transparent surface is, without drawing it. */
+export function depthOnly(): THREE.Material {
+  return new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 }
 
 /**
@@ -111,7 +189,7 @@ export function tinted(color: Color): { tint: THREE.Material; gloss: THREE.Mater
  */
 export function edgeLines(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { size: { value: new THREE.Vector2(1, 1) }, width: { value: 1 } },
+    uniforms: { size: { value: new THREE.Vector2(1, 1) }, width: { value: 1 }, strength: { value: 1 } },
     vertexShader: /* glsl */ `
       uniform vec2 size;
       uniform float width;
@@ -142,11 +220,14 @@ export function edgeLines(): THREE.ShaderMaterial {
         vec4 at = corner.x < 0.5 ? a : b;
         vec2 shift = vec2( -along.y, along.x ) * corner.y + along * ( corner.x - 0.5 );
         at.xy += shift * width / size * at.w;
+        // A touch nearer than the faces it lies between, or it comes out dotted.
+        at.z -= 0.0003 * at.w;
         gl_Position = at;
       }`,
     fragmentShader: /* glsl */ `
       varying vec4 vColor;
-      void main() { gl_FragColor = vColor; }`,
+      uniform float strength;
+      void main() { gl_FragColor = vec4( vColor.rgb, vColor.a * strength ); }`,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -171,7 +252,7 @@ export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLig
       .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
-        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * reflectedLight.directDiffuse.r / fullLight ), 1.0 );',
+        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * reflectedLight.directDiffuse / fullLight ), 1.0 );',
       );
   };
   return material as ReturnType<typeof shadowFloor>;
