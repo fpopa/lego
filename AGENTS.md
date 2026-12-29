@@ -21,6 +21,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built. Described in `docs/checker.md` |
+| `npm run design -- designs/<name>.ts` | Runs a design, writes its build file and reports on stock and rules. Described in `docs/designing.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
@@ -33,6 +34,8 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
+| `src/design/` | Placing parts by joining them: `builder.ts`, and whole layers of bricks in `courses.ts` |
+| `designs/` | Designs in code, each with the build file it makes |
 | `src/data/` | The download, and opening the library from disk |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/headless/` | Running `src/render` in the installed Chrome |
@@ -42,7 +45,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `test/library/` | The same code on the real part library |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/checker`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/headless` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/design`, `src/render` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/headless` and `src/cli`.
 
 ## Rules
 

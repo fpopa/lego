@@ -21,6 +21,7 @@ Needs Node 24 or newer, `unzip` and `tar`, and Google Chrome for the pictures.
 - [The inventory of your sets](docs/inventory.md)
 - [The build format](docs/build-format.md)
 - [Rendering](docs/rendering.md)
+- [Writing a design](docs/designing.md), and [three concepts](docs/concepts.md)
 - [Connection points](docs/connections.md)
 - [Working on this repo](AGENTS.md)
 - [Whose data this uses](ATTRIBUTION.md)
