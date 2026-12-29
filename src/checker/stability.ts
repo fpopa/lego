@@ -203,7 +203,6 @@ interface Acting extends Force {
 
 /** One list of steps: all its pieces, with every force that may act at some stage. */
 class Model {
-  readonly #scene: Scene;
   readonly #pieces: readonly Piece[];
   readonly #joints: readonly Joint[];
   readonly #bodies: readonly Body[];
@@ -216,7 +215,6 @@ class Model {
   #full: Statics | undefined;
 
   constructor({ scene, links, steps }: Stages, open: Solver) {
-    this.#scene = scene;
     this.#open = open;
     this.#pieces = scene.pieces;
     this.#joints = findJoints(scene, links);
@@ -266,8 +264,9 @@ class Model {
     if (inHand) careful = ask('little', 'hand');
     if (careful?.holds) return [];
     const hopeful = ask('much', inHand ? 'hand' : 'table');
-    if (!careful || !hopeful) return [this.#noAnswer(step, when)];
-    return this.#explain(step, when, hopeful.holds ? 'unknown' : 'fail', (hopeful.holds ? careful : hopeful).motions);
+    if (hopeful && !hopeful.holds) return this.#explain(step, when, 'fail', hopeful.motions);
+    // It holds with much grip, or the solver could not say: either way it is only sure that little is not enough.
+    return careful ? this.#explain(step, when, 'unknown', careful.motions) : [this.#noAnswer(step, when)];
   }
 
   #noAnswer(step: number, when: string): Finding {

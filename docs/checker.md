@@ -132,4 +132,14 @@ Takes a list of `{ part, color, count }`, or the file of `npm run inventory`, of
 
 ## Speed
 
-@SPEED@
+On this project's Mac (8 cores, one used), in seconds:
+
+| Build | Collision and connection | Stability | Order |
+|---|---:|---:|---:|
+| `examples/cottage.json`, 49 pieces in 15 steps | 0.3 | 0.7 | 0.1 |
+| A wall of 505 bricks in 51 steps | 1.3 | 2.7 | 0.4 |
+| The same with one brick in the air | | 5 | 0.5 |
+| Set 7140, 291 pieces of many kinds in one step | 3 | 6 | 4 |
+| Set 10174, 1,214 pieces in 34 steps | 13 | 71, without an answer | 73 |
+
+Builds with mistakes are the slow ones, since every finding looks for a way out. Beyond about 500 pieces the solver may give up; stability is then `unknown` and says so.

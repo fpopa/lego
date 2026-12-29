@@ -35,7 +35,7 @@ export interface OpenProgram {
 
 export type Solver = (program: LinearProgram) => OpenProgram;
 
-/** Of simplex, before it is given up. */
+/** Of simplex, before it is given up. A limit in seconds would make the answer depend on the machine. */
 const STEPS = 1000;
 
 let loading: Promise<Highs> | undefined;
@@ -78,7 +78,7 @@ export async function loadSolver(): Promise<Solver> {
         // stuck, afresh by the other method.
         const found =
           attempt({ solver: 'simplex', presolve: 'off', simplex_iteration_limit: STEPS }) ||
-          (model.clearSolver(), attempt({ solver: 'ipm', presolve: 'on', simplex_iteration_limit: 100 * STEPS }));
+          (model.clearSolver(), attempt({ solver: 'ipm', presolve: 'on', simplex_iteration_limit: 20 * STEPS }));
         return found ? { cost: model.getObjectiveValue(), prices: model.getSolution().rowDual } : undefined;
       },
       close: () => model.dispose(),
