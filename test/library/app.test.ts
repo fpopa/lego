@@ -53,7 +53,10 @@ it('pages through the cottage, with its sub-assemblies, to the 3D view', async (
   expect(await text(page, 'progress-text')).toBe('1 of 15');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
   expect([await text(page, 'number'), await text(page, 'step-title'), await text(page, 'copies')]).toEqual(['7', 'Flower', 'Make 3']);
-  expect(await page.$$eval('#items span', (all) => all.map((e) => e.textContent))).toEqual(['3×', '3×']);
+  expect(await page.$$eval('#items li', (all) => all.map((e) => [...e.querySelectorAll('strong, span, .color')].map((x) => x.textContent)))).toEqual([
+    ['3×', '1 × 1', 'Bright Green'],
+    ['3×', '1 × 1', 'Red'],
+  ]);
   await page.waitForFunction(() => [...document.querySelectorAll('#items img')].every((i) => (i as HTMLImageElement).naturalWidth > 0));
   await page.click('#back');
   expect(await text(page, 'step-title')).toBe('Ridge and chimney');

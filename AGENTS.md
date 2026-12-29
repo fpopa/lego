@@ -37,7 +37,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/design/` | Placing parts by joining them: `builder.ts`, and whole layers of bricks in `courses.ts` |
 | `designs/` | Designs in code, each with the build file it makes |
-| `src/data/` | The download, and opening the library from disk |
+| `src/data/` | The download, opening the library from disk, and part shapes kept ready for the app |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/app/` | The page: steps, camera, parts box. Runs in the browser |
 | `src/server/` | Serves the page and one build with Vite |
