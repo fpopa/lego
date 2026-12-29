@@ -34,7 +34,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
-| `src/data/` | The download, and opening the library from disk |
+| `src/data/` | The download, opening the library from disk, and part shapes kept ready for the app |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/app/` | The page: steps, camera, parts box. Runs in the browser |
 | `src/server/` | Serves the page and one build with Vite |
