@@ -37,6 +37,7 @@ export class PartStore {
   readonly #solid = new Map<number, THREE.Material>();
   readonly #transparent = new Map<number, ReturnType<typeof transparent>>();
   readonly #faces = new Map<string, { color: number; geometry: THREE.BufferGeometry }[]>();
+  readonly #edgeShapes = new Map<string, THREE.BufferGeometry>();
   readonly #edges = new Map<string, THREE.BufferGeometry>();
 
   constructor({ parts, colors }: Pick<RenderModel, 'parts' | 'colors'>) {
@@ -85,7 +86,15 @@ export class PartStore {
   edges(part: string, color: number): THREE.BufferGeometry {
     const key = `${part} ${color}`;
     let g = this.#edges.get(key);
-    if (!g) this.#edges.set(key, (g = edgeGeometry(this.parts[part]!, color, (c) => this.color(c))));
+    if (!g) {
+      let shape = this.#edgeShapes.get(part);
+      if (!shape) this.#edgeShapes.set(part, (shape = edgeShape(this.parts[part]!)));
+      // Another geometry with the same buffers, but for the colors.
+      g = new THREE.BufferGeometry().setIndex(shape.index);
+      for (const [name, attribute] of Object.entries(shape.attributes)) g.setAttribute(name, attribute);
+      g.setAttribute('lineColor', edgeColors(this.parts[part]!, color, (c) => this.color(c)));
+      this.#edges.set(key, g);
+    }
     return g;
   }
 }
@@ -203,40 +212,31 @@ function shrink(min: Vec3, max: Vec3): THREE.Matrix4 {
     .setPosition(...(middle.map((m, i) => m * (1 - factor[i]!)) as [number, number, number]));
 }
 
-function edgeGeometry(shape: PartShape, partColor: number, colorOf: (code: number) => Color): THREE.BufferGeometry {
+/** A quad for each edge, which the line material turns to the camera. The same in every color. */
+function edgeShape(shape: PartShape): THREE.BufferGeometry {
   const always = shape.edgeColors.length;
   const total = always + shape.conditionalEdgeColors.length;
-  const start = new Float32Array(total * 12);
-  const end = new Float32Array(total * 12);
-  const controlA = new Float32Array(total * 12);
-  const controlB = new Float32Array(total * 12);
+  const [start, end, controlA, controlB] = [0, 1, 2, 3].map(() => new Float32Array(total * 12)) as [Float32Array, Float32Array, Float32Array, Float32Array];
   const corner = new Float32Array(total * 8);
-  const lineColor = new Float32Array(total * 16);
   const index = new Uint32Array(total * 6);
-  const rgba = new Map<number, number[]>();
-  const colorFor = (code: number): number[] => {
-    let c = rgba.get(code);
-    if (!c) rgba.set(code, (c = edgeRgba(code, partColor, colorOf)));
-    return c;
-  };
-
+  // Plain loops: there are many edges, and this is most of the work of opening a build.
   for (let e = 0; e < total; e++) {
     const conditional = e >= always;
     const from = conditional ? shape.conditionalEdges : shape.edges;
     const o = conditional ? (e - always) * 12 : e * 6;
-    const color = colorFor(conditional ? shape.conditionalEdgeColors[e - always]! : shape.edgeColors[e]!);
     for (let k = 0; k < 4; k++) {
       const v = e * 4 + k;
-      start.set(from.subarray(o, o + 3), v * 3);
-      end.set(from.subarray(o + 3, o + 6), v * 3);
-      if (conditional) {
-        controlA.set(from.subarray(o + 6, o + 9), v * 3);
-        controlB.set(from.subarray(o + 9, o + 12), v * 3);
+      for (let i = 0; i < 3; i++) {
+        start[v * 3 + i] = from[o + i]!;
+        end[v * 3 + i] = from[o + 3 + i]!;
+        if (!conditional) continue;
+        controlA[v * 3 + i] = from[o + 6 + i]!;
+        controlB[v * 3 + i] = from[o + 9 + i]!;
       }
-      corner.set([k >> 1, k & 1 ? 1 : -1], v * 2);
-      lineColor.set(color, v * 4);
+      corner[v * 2] = k >> 1;
+      corner[v * 2 + 1] = k & 1 ? 1 : -1;
     }
-    index.set([0, 1, 2, 2, 1, 3].map((k) => e * 4 + k), e * 6);
+    for (let i = 0; i < 6; i++) index[e * 6 + i] = e * 4 + QUAD[i]!;
   }
   return new THREE.BufferGeometry()
     .setAttribute('position', new THREE.BufferAttribute(start, 3))
@@ -244,8 +244,24 @@ function edgeGeometry(shape: PartShape, partColor: number, colorOf: (code: numbe
     .setAttribute('controlA', new THREE.BufferAttribute(controlA, 3))
     .setAttribute('controlB', new THREE.BufferAttribute(controlB, 3))
     .setAttribute('corner', new THREE.BufferAttribute(corner, 2))
-    .setAttribute('lineColor', new THREE.BufferAttribute(lineColor, 4))
     .setIndex(new THREE.BufferAttribute(index, 1));
+}
+
+const QUAD = [0, 1, 2, 2, 1, 3] as const;
+
+function edgeColors(shape: PartShape, partColor: number, colorOf: (code: number) => Color): THREE.BufferAttribute {
+  const codes = [shape.edgeColors, shape.conditionalEdgeColors];
+  const out = new Float32Array((codes[0]!.length + codes[1]!.length) * 16);
+  const rgba = new Map<number, number[]>();
+  let at = 0;
+  for (const list of codes) {
+    for (const code of list) {
+      let c = rgba.get(code);
+      if (!c) rgba.set(code, (c = edgeRgba(code, partColor, colorOf)));
+      for (let i = 0; i < 16; i++) out[at++] = c[i % 4]!;
+    }
+  }
+  return new THREE.BufferAttribute(out, 4);
 }
 
 /** LDraw's edge colors, but see-through: at full strength the picture looks like a drawing. */

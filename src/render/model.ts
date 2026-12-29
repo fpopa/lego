@@ -25,13 +25,14 @@ export interface RenderModel {
   readonly colors: readonly Color[];
 }
 
-export function renderModel(pieces: readonly PlacedPart[], library: Library): RenderModel {
+/** `shapeOf` gives the shapes when they have been worked out before. */
+export function renderModel(pieces: readonly PlacedPart[], library: Library, shapeOf = (part: string): PartShape => partShape(part, library)): RenderModel {
   const parts: Record<string, PartShape> = {};
-  for (const { part } of pieces) parts[part] ??= partShape(part, library);
+  for (const { part } of pieces) parts[part] ??= shapeOf(part);
   return { pieces, parts, colors: [...library.colors.values()] };
 }
 
-function partShape(part: string, library: Library): PartShape {
+export function partShape(part: string, library: Library): PartShape {
   const g = library.geometry(part, 'fine');
   return {
     bounds: g.bounds,

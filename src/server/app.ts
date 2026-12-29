@@ -3,9 +3,10 @@ import { basename, join, resolve } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { DATA_PATH, type AppData } from '../app/data.ts';
 import { describeProblems, readBuild } from '../data/build-file.ts';
+import { openShapes } from '../data/shapes.ts';
 import { flattenBuild } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
-import { pack, renderModel } from '../render/model.ts';
+import { pack, renderModel, type PartShape } from '../render/model.ts';
 
 const SOURCE = resolve(import.meta.dirname, '..');
 const PACKAGES = resolve(SOURCE, '../node_modules');
@@ -34,6 +35,7 @@ export async function startApp({ file, library, port = 5173, open = false }: App
 
 /** The build as `AppData`, read again on every request. The page reloads when the file changes. */
 function buildData(file: string, library: Library): Plugin {
+  const shapeOf = openShapes(library);
   return {
     name: 'build-data',
     configureServer(server) {
@@ -51,14 +53,14 @@ function buildData(file: string, library: Library): Plugin {
           return;
         }
         response.setHeader('Content-Type', 'application/octet-stream');
-        response.end(pack(appData(result.build, library)));
+        response.end(pack(appData(result.build, library, shapeOf)));
       });
     },
   };
 }
 
-export function appData(build: AppData['build'], library: Library): AppData {
-  const { parts, colors } = renderModel(flattenBuild(build), library);
+export function appData(build: AppData['build'], library: Library, shapeOf: (part: string) => PartShape): AppData {
+  const { parts, colors } = renderModel(flattenBuild(build), library, shapeOf);
   const infos = Object.keys(parts).map((id) => library.info(id));
   return {
     build,
