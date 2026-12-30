@@ -7,7 +7,7 @@ import type { PlacedPart } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
 import type { MySet } from './my-sets.ts';
 
-type Needed = Pick<PlacedPart, 'path' | 'part' | 'color'>;
+type Needed = Pick<PlacedPart, 'path' | 'part' | 'color' | 'yours'>;
 
 export class Stock {
   readonly #library: Library;
@@ -39,8 +39,8 @@ export class Stock {
     return this.#all.inventory;
   }
 
-  /** What the sets lack for a build. Only pieces that are exactly right count, as in the checker's inventory rule. */
-  shortages(pieces: readonly Needed[], sets: readonly MySet[]): Shortage[] {
+  /** What the sets lack for a build, as in the checker's inventory rule: exact pieces, and those that the build names. */
+  shortages(pieces: readonly Needed[], sets: readonly MySet[]): readonly Shortage[] {
     return findShortages(pieces, this.all(sets).lines, this.#library).shortages;
   }
 
@@ -49,11 +49,14 @@ export class Stock {
     if (this.shortages(pieces, sets).length > 0) return [];
     const need = new Map<string, number>();
     const key = (part: string, color: number): string => `${this.#library.canonical(part) ?? part} ${color}`;
-    for (const { part, color } of pieces) need.set(key(part, color), (need.get(key(part, color)) ?? 0) + 1);
+    for (const { part, color, yours } of pieces) {
+      const k = yours?.part ?? key(part, color);
+      need.set(k, (need.get(k) ?? 0) + 1);
+    }
     const known = sets.filter(({ set }) => this.contents.find(set)?.set === set);
-    const use = ({ set }: MySet): number => this.box(set).lines.reduce((sum, l) => sum + Math.min(l.count, need.get(key(l.part, l.color)) ?? 0), 0);
+    const use = ({ set }: MySet): number => this.box(set).lines.reduce((sum, l) => l.from.reduce((n, f) => n + (f.match === 'exact' ? 0 : Math.min(f.count, need.get(f.part) ?? 0)), sum + Math.min(l.count, need.get(key(l.part, l.color)) ?? 0)), 0);
     const suffice = (boxes: ReadonlyMap<string, number>): boolean => {
-      const lines = [...boxes].flatMap(([set, n]) => this.box(set).lines.map((l) => ({ ...l, count: l.count * n })));
+      const lines = [...boxes].flatMap(([set, n]) => this.box(set).lines.map((l) => ({ ...l, count: l.count * n, from: l.from.map((f) => ({ ...f, count: f.count * n })) })));
       return findShortages(pieces, lines, this.#library).shortages.length === 0;
     };
     const byUse = known.map((mine) => ({ ...mine, use: use(mine) })).sort((a, b) => b.use - a.use);

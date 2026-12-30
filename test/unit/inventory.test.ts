@@ -143,6 +143,19 @@ describe('from catalog part to LDraw part', () => {
     expect(match('alone', { relations: ['M alone other', 'M other alone', 'A alone 3001'] })).toBe('no-shape undefined');
   });
 
+  it('reads the colors of arms and hands from the name of a torso', () => {
+    const limbs = (name: string) => {
+      const db = fakeCatalog({ parts: { '973c01h01pr1': TORSOS }, inventories: { '1-1': { 1: ['973c01h01pr1 4 1'] } } });
+      db.prepare('UPDATE parts SET name = ?').run(name);
+      const { arms, hands } = countPieces([{ set: '1' }], db, library).lines[0]!.from[0]!;
+      return [arms, hands];
+    };
+    // What is as the torso is left out, and so is what nobody can tell.
+    expect(limbs('Torso, Coat Print, Red Arms, Trans-Red Hands')).toEqual([undefined, 36]);
+    expect(limbs('Torso, Coat Print, Trans-Red Arms and Hands')).toEqual([36, 36]);
+    expect(limbs('Torso with Red Hands Print, Odd Arms, Odd Hands')).toEqual([undefined, undefined]);
+  });
+
   it('draws the legs and torsos it knows the numbers of, and not the odd ones', () => {
     expect(match('970c12pr0001', {}, TORSOS)).toBe('73200b assembly');
     expect(match('973c27h01pr0068', {}, TORSOS)).toBe('76382 assembly');

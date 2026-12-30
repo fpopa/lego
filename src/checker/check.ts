@@ -44,7 +44,7 @@ export async function checkBuild(build: Build, library: Library, options: CheckO
   }
   if (wanted.has('inventory')) {
     if (!inventory) throw new Error('The inventory rule needs a list of the pieces there are');
-    const names = { canonical: (id: string) => library.canonical(id), colorName: (code: number) => library.colors.get(code)?.name ?? 'unknown color' };
+    const names = { canonical: (id: string) => library.canonical(id), colorName: (code: number) => library.colors.get(code)?.name ?? 'unknown color', partName: (id: string) => library.info(id).name };
     reports.push(checkInventory(parts, inventory, names));
   }
   return { verdict: worst(reports.map((r) => r.verdict)), rules: reports };

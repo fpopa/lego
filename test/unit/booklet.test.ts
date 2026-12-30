@@ -42,6 +42,12 @@ describe('bookletPages', () => {
     expect(page!.items).toEqual([{ part: '3001', color: 4, count: 2 }, { part: '3001', color: 1, count: 1 }]);
   });
 
+  it('keeps a piece apart that looks different from its picture', () => {
+    const yours = { part: 'torso-pr1', look: 'a rain coat' };
+    const [page] = bookletPages(build([{ add: [brick('a'), { ...brick('b'), yours }] }]));
+    expect(page!.items).toEqual([{ part: '3001', color: 4, count: 1 }, { part: '3001', color: 4, yours, count: 1 }]);
+  });
+
   it('lists, over all pages, exactly the pieces of the build', () => {
     const counts = new Map<string, number>();
     for (const item of bookletPages(cart).flatMap((p) => p.items)) {
