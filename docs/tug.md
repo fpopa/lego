@@ -4,7 +4,7 @@
 
 An island broke loose in the night. A tug is bringing it home, and the person who lives on it is out picking flowers and has not noticed.
 
-553 pieces of 94 kinds, 107 steps, three sub-assemblies. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/tug.ts`; `npm run app -- designs/tug.json --open` shows the steps.
+553 pieces of 94 kinds, 107 steps, three sub-assemblies. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/tug.ts`; in the home it is `builds/island-tug`, and `npm run app -- --open` shows it with its steps.
 
 ## What is on it
 
