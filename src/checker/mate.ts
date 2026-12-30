@@ -9,7 +9,7 @@ import {
   type GenericConnection,
   type Section,
 } from '../ldraw/connections.ts';
-import { add, applyTransform, dot, length, multiply, scale, turn, type Transform, type Vec3 } from '../transform.ts';
+import { add, applyTransform, column, dot, length, multiply, scale, turn, type Transform, type Vec3 } from '../transform.ts';
 
 /** How far apart two axes, or two seats, may be and still count as together, LDU. */
 export const SEAT = 0.5;
@@ -35,6 +35,11 @@ export interface Mate {
   /** Of the joined stretch, LDU. */
   readonly length: number;
   readonly radius: number;
+}
+
+/** The direction in which a clip is open, where the bar goes in: in the data, against its own z. */
+export function clipMouth({ rotation }: ClipConnection): Vec3 {
+  return scale(column(rotation, 2), -1);
 }
 
 /** Carries a connection from the part's frame to the build's. */

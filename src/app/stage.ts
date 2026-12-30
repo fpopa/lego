@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { PlacedPart } from '../format/build.ts';
-import { buildScene, type BuildScene, type PartStore } from '../render/scene.ts';
+import { buildScene, type BuildScene, type Marking, type PartStore } from '../render/scene.ts';
 import { FOV, Studio, type Area, type Backdrop } from '../render/studio.ts';
 import type { View } from '../render/views.ts';
 import { between, isSame, poseOf, type Orbit } from './camera.ts';
+import { shiftAt } from './moves.ts';
 
 /** Quick pictures averaged into a finished one, as `npm run render` does. */
 const FINISHED = 192;
@@ -20,6 +21,19 @@ const MOVING_SAMPLES = 6;
 /** Until this long after the last movement, more is expected. */
 const SETTLE = 140;
 const TRAVEL_TIME = 550;
+/** How long new pieces stand off before they go in, and how long that takes. */
+const STAND_TIME = 700;
+const MOVE_TIME = 900;
+
+export interface Showing extends Marking {
+  /** Names of new items to draw through what hides them. */
+  readonly through: ReadonlySet<string>;
+  /** Whether new pieces get a line around them. */
+  readonly outlines: boolean;
+}
+
+const NOTHING_NEW: Showing = { itemOf: () => undefined, through: new Set(), outlines: false };
+const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Stage {
   readonly #canvas: HTMLCanvasElement;
@@ -30,6 +44,8 @@ export class Stage {
   #scene: BuildScene | undefined;
   #home: Orbit | undefined;
   #travel: { from: Orbit; to: Orbit; start: number } | undefined;
+  /** When the new pieces start to go in. */
+  #going: number | undefined;
   /** In CSS pixels. */
   #size = { width: 1, height: 1 };
   #area: Area = { x: 0, y: 0, width: 1, height: 1 };
@@ -78,10 +94,16 @@ export class Stage {
     this.#studio.backdrop = backdrop;
   }
 
-  /** `home` is where the camera goes, and where `reset` brings it back to. */
-  show(pieces: readonly PlacedPart[], isNew: ((piece: PlacedPart) => boolean) | undefined, home: Orbit, travel: boolean): void {
+  /**
+   * `home` is where the camera goes, and where `reset` brings it back to. `travel`: it moves there.
+   * `play`: new pieces that have a move are seen going in. Without it they are in place.
+   */
+  show(pieces: readonly PlacedPart[], showing: Showing | undefined, home: Orbit, { travel, play }: { travel: boolean; play: boolean }): void {
     const old = this.#scene;
-    this.#scene = buildScene(pieces, this.#store, isNew);
+    const { through, outlines, ...marking } = showing ?? NOTHING_NEW;
+    this.#scene = buildScene(pieces, this.#store, marking);
+    this.#scene.showThrough(through);
+    this.#studio.outlines = outlines;
     this.#studio.show(this.#scene);
     old?.dispose();
     this.#timed = false;
@@ -90,12 +112,28 @@ export class Stage {
     this.#home = home;
     if (travel && !isSame(this.orbit, home)) this.reset();
     else this.#place(home);
+    this.#going = undefined;
+    if (play) this.playMoves();
     this.#refine();
   }
 
-  /** The share of each new piece that can be seen from a side. */
-  visibleShares(pieces: readonly PlacedPart[], isNew: (piece: PlacedPart) => boolean, view: View): number[] {
-    const scene = buildScene(pieces, this.#store, isNew);
+  /** Shows once more how the new pieces go in. Nothing moves for those who asked their system for less motion. */
+  playMoves(): void {
+    if (!this.#scene || this.#scene.movers.length === 0 || calm()) return;
+    this.#going = performance.now() + STAND_TIME + (this.#travel ? TRAVEL_TIME : 0);
+    this.#shift(0);
+    this.#wake();
+  }
+
+  /** Puts the new pieces somewhere on their way in, from 0, standing off, to 1, in place. */
+  #shift(share: number): void {
+    for (const { group, move } of this.#scene!.movers) group.position.set(...shiftAt(move.from, share));
+    this.#touch();
+  }
+
+  /** The share of each new item that can be seen from a side. */
+  visibleShares(pieces: readonly PlacedPart[], marking: Marking, view: View): number[] {
+    const scene = buildScene(pieces, this.#store, marking);
     const shares = this.#studio.visibleShares(scene, view);
     scene.dispose();
     return shares;
@@ -103,7 +141,7 @@ export class Stage {
 
   reset(): void {
     if (!this.#home) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.#place(this.#home);
+    if (calm()) this.#place(this.#home);
     else this.#travel = { from: this.orbit, to: this.#home, start: performance.now() };
     this.#wake();
   }
@@ -127,6 +165,11 @@ export class Stage {
   /** True when the picture is finished and nothing moves. */
   get finished(): boolean {
     return this.#scene !== undefined && this.#frame === 0;
+  }
+
+  /** True while new pieces are on their way in, or stand off before that. */
+  get plays(): boolean {
+    return this.#going !== undefined;
   }
 
   /** True while the camera is on its way by itself. */
@@ -179,7 +222,8 @@ export class Stage {
 
   #setScale(scale: number): void {
     this.#scale = scale;
-    this.#studio.markWidth = 2.6 * scale;
+    // On a phone the build is small, and so are its lines.
+    this.#studio.markWidth = (Math.min(this.#area.width, this.#area.height) < 480 ? 1.8 : 2.6) * scale;
     const px = (v: number): number => Math.max(1, Math.round(v * scale));
     const { x, y, width, height } = this.#area;
     this.#studio.resize(px(this.#size.width), px(this.#size.height), { x: x * scale, y: y * scale, width: width * scale, height: height * scale });
@@ -196,6 +240,11 @@ export class Stage {
       this.#place(orbit);
       this.#lastMove = performance.now();
       if (t < 1) this.#travel = travel;
+    }
+    if (this.#going !== undefined) {
+      const t = Math.min(1, Math.max(0, (performance.now() - this.#going) / MOVE_TIME));
+      this.#shift(t * t * (3 - 2 * t));
+      if (t === 1) this.#going = undefined;
     }
     // Goes on turning for a moment after the hand has let go.
     this.#controls.update();
