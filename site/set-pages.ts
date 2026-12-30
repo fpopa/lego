@@ -1,7 +1,7 @@
 /** A page for every set: all of its pieces, where else they are, and which builds can use them. */
 import type { Unmapped } from '../src/catalog/inventory.ts';
 import type { Stock } from '../src/home/stock.ts';
-import { amount, counted, figures, html, type Html } from '../src/home/html.ts';
+import { amount, counted, figures, html, listed, type Html } from '../src/home/html.ts';
 import { PICTURE, TABLE, type Laid } from '../src/home/layout.ts';
 import { BOX, drawable } from '../src/home/pictures.ts';
 import { NAME } from '../src/home/shell.ts';
@@ -127,9 +127,8 @@ function lit({ uses }: Kind): string {
 }
 
 function tile({ root }: Site, k: Kind): Html {
-  const list = (items: readonly Html[]): Html => html`${items.map((item, i) => [i > 0 && (i === items.length - 1 ? ' and ' : ', '), item])}`;
   return html`<details name="piece" id="${k.id}" class="${lit(k)}"><summary><img src="${root}pictures/pieces/${k.part}-${k.color}.webp" width="200" height="160" alt="" loading="lazy" decoding="async"><b>${figures(k.count)}<span aria-hidden="true">×</span></b><span class="unseen"> ${k.name}, ${k.colorName}</span></summary>
 <h2>${k.name}</h2><p>${k.colorName}. ${k.count === 1 ? 'One' : figures(k.count)} in this set${k.similar > 0 && `${k.similar === k.count ? '' : `, ${figures(k.similar)} of them`} with another print or mold than the picture`}.</p>
-<p>${k.elsewhere.length === 0 ? 'In no other set here.' : html`Also in ${list(k.elsewhere.map((e) => html`<a href="${root}sets/${numberOf(e.set)}/#${k.id}">${e.name}</a> (${figures(e.count)})`))}.`}</p>
-${k.uses.length > 0 && html`<p>Needed for ${list(k.uses.map((u) => html`<a href="${root}builds/${u.build}/">${u.title}</a> (${figures(u.count)})`))}.</p>`}</details>`;
+<p>${k.elsewhere.length === 0 ? 'In no other set here.' : html`Also in ${listed(k.elsewhere.map((e) => html`<a href="${root}sets/${numberOf(e.set)}/#${k.id}">${e.name}</a> (${figures(e.count)})`))}.`}</p>
+${k.uses.length > 0 && html`<p>Needed for ${listed(k.uses.map((u) => html`<a href="${root}builds/${u.build}/">${u.title}</a> (${figures(u.count)})`))}.</p>`}</details>`;
 }

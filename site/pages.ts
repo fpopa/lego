@@ -4,7 +4,7 @@ import type { RuleName } from '../src/checker/report.ts';
 import type { About } from '../src/home/about.ts';
 import { picturesOf } from '../src/home/about.ts';
 import type { ColorShare } from '../src/home/builds-page.ts';
-import { amount, capital, counted, figures, html, type Content, type Html } from '../src/home/html.ts';
+import { amount, capital, counted, figures, html, listed, type Content, type Html } from '../src/home/html.ts';
 import { PICTURE } from '../src/home/layout.ts';
 import { TABLES } from '../src/home/pictures.ts';
 import { NAME } from '../src/home/shell.ts';
@@ -218,7 +218,7 @@ function firstLine({ builds, sets }: Site): Html | false {
   const later = sets.filter((s) => s.later).length;
   const first = builds.filter((b) => b.first);
   if (later === 0 || first.length === 0) return false;
-  const names = new Intl.ListFormat('en-GB').format(first.map((b) => `“${b.title}”`));
+  const names = listed(first.map((b) => `“${b.title}”`));
   return html`<p class="needs">${names} ${first.length === 1 ? 'is' : 'are'} made from the first ${counted(sets.length - later, 'set')} alone. The last ${counted(later, 'set')} came later.</p>`;
 }
 
@@ -320,7 +320,7 @@ const AIM = 4;
 function judgedLine(builds: readonly SiteBuild[]): Html | false {
   const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged }])).sort((a, b) => b.score - a.score);
   if (judged.length === 0) return false;
-  const scores = new Intl.ListFormat('en-US').format(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
+  const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
   const start = judged.every(({ score }) => score < AIM) ? 'Those shown on this page fall short of the aim too, if by less' : 'Of those shown on this page';
   const rest = builds.length - judged.length;
   return html`<p>${start}: judges gave ${scores}.${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
@@ -344,7 +344,7 @@ npm install
 npm run data
 npm run data:sets
 npm run app -- --open</code></pre>
-      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing. Your list of sets stays on your computer.</p>
+      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing and which set has them. A set that is to stay whole can be switched off. Your list of sets stays on your computer.</p>
       <p class="needs">You need Node 24 or newer, Google Chrome, and about 1 GB for the parts and the catalog.</p>
     </div>
     <div>

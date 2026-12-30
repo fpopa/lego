@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { checkBuild, type CheckReport } from '../checker/check.ts';
 import type { Stock } from '../checker/inventory.ts';
 import { openShapes } from '../data/shapes.ts';
-import { checkPieces, flattenBuild, parseBuild } from '../format/build.ts';
+import { checkPieces, flattenBuild, parseBuild, type PlacedPart } from '../format/build.ts';
 import { takePictures } from '../headless/chrome.ts';
 import type { Library } from '../ldraw/library.ts';
 import { renderModel } from '../render/model.ts';
@@ -23,6 +23,8 @@ export interface Adding {
   readonly library: Library;
   /** The pieces there are. */
   readonly inventory: readonly Stock[];
+  /** Finds the boxes that suffice for it, to be kept in its report. */
+  readonly boxesFor?: (pieces: readonly PlacedPart[]) => readonly { readonly set: string; readonly boxes: number }[];
   /** Pictures also when a rule does not pass. The report says so, and the home does not show it. */
   readonly anyway?: boolean;
   /** Where to look for about.json when the folder has none. */
@@ -32,7 +34,7 @@ export interface Adding {
 }
 
 /** `written` is empty when a rule did not pass. Throws when the build or its about.json is not valid. */
-export async function addBuild({ file, name, shelf, library, inventory, anyway = false, aboutFrom, size = SIZE, samples = 256 }: Adding): Promise<{ report: CheckReport; written: string[] }> {
+export async function addBuild({ file, name, shelf, library, inventory, boxesFor, anyway = false, aboutFrom, size = SIZE, samples = 256 }: Adding): Promise<{ report: CheckReport; written: string[] }> {
   if (!NAME_PATTERN.test(name)) throw new Error(`"${name}" is not a name for a build: use lower-case words with "-" between them`);
   const bytes = readFileSync(file);
   const parsed = parseBuild(JSON.parse(bytes.toString('utf8')));
@@ -61,11 +63,13 @@ export async function addBuild({ file, name, shelf, library, inventory, anyway =
 
   // Everything is ready before the first file is written. The report comes last: it says which build
   // file and pictures it is about, so half a folder is not shown.
+  const sets = boxesFor?.(flattenBuild(build)) ?? [];
   const stored: StoredReport = {
     build: hashOf(bytes),
     pictures: pictureKey(about),
     checked: new Date().toISOString().slice(0, 10),
     rules: report.rules.map(({ rule, verdict, summary }) => ({ rule, verdict, summary })),
+    ...(sets.length > 0 && { sets: sets.map(({ set, boxes }) => ({ set, boxes })) }),
   };
   mkdirSync(folder, { recursive: true });
   const written: string[] = [];

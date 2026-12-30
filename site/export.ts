@@ -14,7 +14,7 @@ import { flattenBuild, type PlacedPart } from '../src/format/flatten.ts';
 import { picturesOf } from '../src/home/about.ts';
 import { html } from '../src/home/html.ts';
 import { rankOf, type Laid } from '../src/home/layout.ts';
-import type { MySet } from '../src/home/my-sets.ts';
+import { isInUse, type MySet } from '../src/home/my-sets.ts';
 import { drawable, TABLES } from '../src/home/pictures.ts';
 import { readShelf, SHELF, type ShownBuild } from '../src/home/shelf.ts';
 import { Stock } from '../src/home/stock.ts';
@@ -41,7 +41,7 @@ export interface ExportOptions {
   readonly out: string;
   readonly library: Library;
   readonly catalog: DatabaseSync;
-  /** Those that a build is taken from, if they suffice for it. */
+  /** Those that a build is taken from, if they suffice for it. Those that are switched off are not on the page. */
   readonly sets: readonly MySet[];
   /** Added since. */
   readonly later?: readonly MySet[];
@@ -63,8 +63,9 @@ export interface Exported {
   readonly inScripts: Readonly<Record<'viewer' | 'choose', readonly string[]>>;
 }
 
-export async function exportSite({ out, library, catalog, sets: first, later = [], setPages: withPages = true, repo, address, shelf = SHELF, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
+export async function exportSite({ out, library, catalog, sets: allFirst, later: allLater = [], setPages: withPages = true, repo, address, shelf = SHELF, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
   const root = rootOf(address);
+  const [first, later] = [allFirst.filter(isInUse), allLater.filter(isInUse)];
   const sets = [...first, ...later];
   const stock = new Stock(library, catalog);
   const pictures = options.pictures ?? new SitePictures(library, stock, sets);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { counted, html } from '../../src/home/html.ts';
-import { setsPage, type ShownSet } from '../../src/home/sets-page.ts';
+import { setsPage, type Changed, type Removed, type ShownSet } from '../../src/home/sets-page.ts';
 
 describe('html', () => {
   it('escapes what is put in, also in lists, but not what html made', () => {
@@ -19,7 +19,7 @@ describe('setsPage', () => {
   it('counts all boxes, and says what a picture lacks', () => {
     const page = setsPage({ sets: [lantern], unknown: [] });
     expect(text(page)).toMatch(/One set, out of their boxes 10 pieces in all/);
-    expect(text(page)).toMatch(/Lantern &amp; &lt;Tree&gt; 100 · 2025 · 10 pieces 1 piece not in the picture 2 boxes/);
+    expect(text(page)).toMatch(/Lantern &amp; &lt;Tree&gt; 100 · 2025 · 10 pieces 1 piece not in the picture Use its pieces 2 boxes/);
     expect(page.text).not.toContain('<Tree>');
   });
 
@@ -39,6 +39,27 @@ describe('setsPage', () => {
     const again = setsPage({ sets: [lantern], unknown: [], search: { typed: '100', answer } });
     expect(text(again)).toMatch(/You already have two boxes of it\. Add another box/);
     expect(again.text).toContain('name="boxes" value="3"');
+  });
+
+  it('has a switch on each set, and counts what is off apart', () => {
+    const page = setsPage({ sets: [lantern, { ...lantern, set: '200-1', name: 'Bridge', use: false }], unknown: [] });
+    expect(text(page)).toContain('10 pieces in use, and 10 in one set switched off.');
+    expect(page.text).toMatch(/name="set" value="100-1"><input type="hidden" name="use" value="no"><button class="switch" id="use-100-1" role="switch" aria-checked="true"/);
+    expect(page.text).toMatch(/<li id="set-200-1" class="off">.*name="use" value="yes"><button class="switch" id="use-200-1" role="switch" aria-checked="false"/s);
+  });
+
+  it('says what a change did, and is honest when it did nothing', () => {
+    const says = (changed: Partial<Changed>, removed?: Removed): string =>
+      text(setsPage({ sets: [lantern], unknown: [], changed: { name: 'Lantern', pieces: 0, can: [], cannot: [], ...changed }, ...(removed && { removed }) }));
+    const [seam, tug] = [{ name: 'the-seam', title: 'The Seam' }, { name: 'tug', title: 'The Tug' }];
+    expect(says({ pieces: 5, can: [seam, tug] })).toMatch(/You can now build The Seam and The Tug ?\./);
+    expect(says({ pieces: -5, cannot: [seam] })).toMatch(/You can no longer build The Seam ?\./);
+    expect(says({ pieces: 5 })).toMatch(/No new builds yet\. You have 5 more pieces to use, and an AI agent can design a build from them: docs\/make-your-own\.md says how\./);
+    expect(says({ pieces: -1 })).toContain('1 piece fewer to use. What you can build stays the same.');
+    expect(says({})).toContain('Lantern is switched off, so its pieces do not count.');
+    const page = setsPage({ sets: [], unknown: [], removed: { set: '100-1', name: 'Lantern', boxes: 2, use: false }, changed: { name: 'Lantern', pieces: 0, can: [], cannot: [] } });
+    expect(text(page)).toMatch(/Lantern is off your list\. Put it back/);
+    expect(page.text).toMatch(/name="boxes" value="2"><input type="hidden" name="use" value="no"><button class="plain" id="undo"/);
   });
 
   it('keeps sets the catalog lost in sight, and lets a removal be undone', () => {

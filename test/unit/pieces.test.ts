@@ -46,6 +46,7 @@ const brick = { part: '3001', color: 4, name: 'Brick 2 × 4', colorName: 'Red', 
 const red = { code: 4, name: 'Red', value: '#B40000', clear: false, count: 5 };
 const all: PiecesPage = {
   pieces: 22,
+  off: 0,
   colors: [red],
   kinds: [{ kind: 'bricks', count: 10 }],
   tables: [{ name: 'wide', width: 100, height: 50, places: [{ part: '3001', color: 4, path: 'M1 1L2 1L2 2Z' }, { part: '3020', color: 4, path: 'M5 5L6 5L6 6Z' }] }],
@@ -58,6 +59,12 @@ it('shows everything, and says what is not on the table', () => {
   const page = piecesPage(all);
   expect(text(page)).toMatch(/22 pieces, in 1 color Tap a color.*By color Red 5.*By kind Bricks 10.*Not on the table One piece too large for it: 1× Baseplate Red.*2 pieces that we have no picture of.* 2× Curved Thing, Red/);
   expect(page.text).not.toContain('class="veil"');
+});
+
+it('says which sets are not counted', () => {
+  expect(text(piecesPage(all))).not.toContain('switched off');
+  expect(text(piecesPage({ ...all, off: 2 }))).toContain('Not counted: two sets switched off.');
+  expect(text(piecesPage({ ...all, pieces: 0, off: 2 }))).toMatch(/No pieces in use All your sets are switched off\. Choose sets to use/);
 });
 
 it('brings forward what was asked for', () => {

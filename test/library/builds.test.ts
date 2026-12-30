@@ -16,6 +16,7 @@ import { addBuild } from '../../src/home/add-build.ts';
 import { Dismissed } from '../../src/home/dismissed.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Places } from '../../src/home/places.ts';
+import { readShelf, SHELF, type StoredReport } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
 import { startApp } from '../../src/server/app.ts';
 import { startHome } from '../../src/server/home.ts';
@@ -81,13 +82,14 @@ it('shows a build once it is added, and keeps the words written for it', async (
   const about = join(shelf, 'gate', 'about.json');
   const words = JSON.parse(readFileSync(about, 'utf8')) as object;
   writeFileSync(about, JSON.stringify({ ...words, story: 'Open to all.', page: '#f3b27a', pictures: [{ side: { angle: 180, height: 10 }, caption: 'From behind' }] }));
-  await addBuild({ ...adding, name: 'gate', inventory: enough });
+  await addBuild({ ...adding, name: 'gate', inventory: enough, boxesFor: () => [{ set: '60411-1', boxes: 1 }] });
+  expect((JSON.parse(readFileSync(join(shelf, 'gate', 'report.json'), 'utf8')) as StoredReport).sets).toEqual([{ set: '60411-1', boxes: 1 }]);
   expect(readdirSync(join(shelf, 'gate')).sort()).toEqual(['about.json', 'build.json', 'cover.jpg', 'picture-1.jpg', 'report.json']);
 
   // No sets yet: the build is there, but not to be built.
   const { page, errors } = await open('/');
-  expect(await bodyOf(page)).toMatch(/Open to all\. 8 pieces short Look around/);
-  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('.pale')]);
+  expect(await bodyOf(page)).toMatch(/What could your bricks become\?.*8 pieces short of 8\. .*Look around/);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('.rows .short')]);
   expect(await bodyOf(page)).toContain('Eight pieces short');
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => (i.loading = 'eager')));
   await page.waitForFunction(() => [...document.images].every((i) => i.naturalWidth > 0), { timeout: 60_000 });
@@ -99,9 +101,9 @@ it('dismisses a build from the first page, undoes it, and brings it back from th
   const { page, errors } = await open('/');
   await page.click('#dismiss-gate');
   await page.waitForSelector('#undo');
-  expect([await page.$('.spread'), kept(), await page.evaluate(() => document.activeElement!.id)]).toEqual([null, ['gate'], 'undo']);
+  expect([await page.$('.rows li'), kept(), await page.evaluate(() => document.activeElement!.id)]).toEqual([null, ['gate'], 'undo']);
   await page.click('#undo');
-  await page.waitForSelector('.spread');
+  await page.waitForSelector('.rows li');
   // Without a reload: the keyboard is at the build that came back.
   expect([await page.$('#undo'), kept(), await page.evaluate(() => document.activeElement!.id)]).toEqual([null, [], 'dismiss-gate']);
 
@@ -113,7 +115,7 @@ it('dismisses a build from the first page, undoes it, and brings it back from th
   await Promise.all([other.waitForNavigation({ waitUntil: 'domcontentloaded' }), other.click('a[href="/dismissed"]')]);
   expect(await other.$eval('.dismissed h2', (e) => e.textContent)).toBe(build.title);
   await Promise.all([other.waitForNavigation({ waitUntil: 'domcontentloaded' }), other.click('.dismissed button')]);
-  expect([(await other.$$('.spread')).length, kept()]).toEqual([1, []]);
+  expect([(await other.$$('.rows li')).length, kept()]).toEqual([1, []]);
   expect(errors).toEqual([]);
 });
 
@@ -156,6 +158,19 @@ it('keeps the packages of the home apart from those of a single build, so that n
   const servers = [await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf, port: 5650 }), await startApp({ file, library, port: 5650 })];
   expect(new Set(servers.map((s) => s.config.cacheDir)).size).toBe(2);
   for (const s of servers) await s.close();
+});
+
+it('knows for each build here which boxes have all of its pieces', () => {
+  const stock = new Stock(library, catalog);
+  const { shown, kept } = readShelf(SHELF, library);
+  expect(kept).toEqual([]);
+  for (const { name, pieces: needed, report } of shown) {
+    expect(report.sets, name).toBeDefined();
+    expect(stock.shortages(needed, report.sets!), name).toEqual([]);
+    const [first, ...others] = report.sets!;
+    expect(stock.supply(needed, [{ ...first!, use: false }, ...others], report.sets), name).toMatchObject({ off: [first], more: [], nowhere: 0 });
+    expect(stock.supply(needed, others, report.sets), name).toMatchObject({ off: [], more: [first], nowhere: 0 });
+  }
 });
 
 it('says which boxes to open, and not one too many', () => {

@@ -23,6 +23,8 @@ const report = z.object({
   /** The day it was checked. */
   checked: z.iso.date(),
   rules: z.array(z.object({ rule: z.string(), verdict: z.string(), summary: z.string() })),
+  /** Boxes that have every piece of it, for those who have other sets. Reports from before this was kept have none. */
+  sets: z.array(z.object({ set: z.string(), boxes: z.int().min(1) })).optional(),
 });
 export type StoredReport = z.infer<typeof report>;
 

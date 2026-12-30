@@ -159,7 +159,7 @@ it('counts the builds that there are, and says how each was judged', () => {
     indexPage({ ...site, builds: scores.map((judged, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, ...(judged !== undefined && { judged }) } })) }).text;
   const five = others([3.5, 3.94, undefined, undefined, 3]);
   expect(five).toContain('See the five builds');
-  expect(five).toContain('fall short of the aim too, if by less: judges gave “B1” 3.94, “B0” 3.50, and “B4” 3.00. Two others have not been judged.');
+  expect(five).toContain('fall short of the aim too, if by less: judges gave “B1” 3.94, “B0” 3.50 and “B4” 3.00. Two others have not been judged.');
   expect(others([4.1, 3.9])).toContain('Of those shown on this page: judges gave “B0” 4.10 and “B1” 3.90.');
   expect(others([undefined])).not.toContain('judges gave');
   expect(five).not.toMatch(/\bthree builds\b/i);
