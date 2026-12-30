@@ -2,12 +2,12 @@
 import { basename, join, resolve } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { DATA_PATH, WAYS_PATH, type AppData } from '../app/data.ts';
-import { waysIn } from '../checker/check.ts';
 import { describeProblems, readBuild } from '../data/build-file.ts';
 import { openShapes } from '../data/shapes.ts';
 import { flattenBuild, type Build } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
 import { pack, renderModel, type PartShape } from '../render/model.ts';
+import { Ways } from './ways.ts';
 
 const SOURCE = resolve(import.meta.dirname, '..');
 const PACKAGES = resolve(SOURCE, '../node_modules');
@@ -37,29 +37,32 @@ export async function startApp({ file, library, port = 5173, open = false }: App
 /** The build as `AppData`, read again on every request. The page reloads when the file changes. */
 function buildData(file: string, library: Library): Plugin {
   const shapeOf = openShapes(library);
+  const ways = new Ways();
   return {
     name: 'build-data',
+    // Called when the server closes.
+    buildEnd: () => ways.stop(),
     configureServer(server) {
       server.watcher.add(file);
       server.watcher.on('change', (changed) => {
         if (resolve(changed) === file) server.ws.send({ type: 'full-reload' });
       });
-      const answer = (path: string, type: string, make: (build: Build) => string | Uint8Array): void => {
-        server.middlewares.use(path, (_request, response) => {
+      const answer = (path: string, type: string, make: (build: Build) => Promise<string> | Uint8Array): void => {
+        server.middlewares.use(path, async (_request, response) => {
+          const reply = (status: number, kind: string, body: string | Uint8Array): void => {
+            response.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': kind }).end(body);
+          };
           const result = readBuild(file, library);
-          response.setHeader('Cache-Control', 'no-store');
-          if (!result.ok) response.statusCode = 422;
-          response.setHeader('Content-Type', result.ok ? type : 'text/plain; charset=utf-8');
-          response.end(result.ok ? make(result.build) : describeProblems(basename(file), result));
+          if (!result.ok) return reply(422, 'text/plain; charset=utf-8', describeProblems(basename(file), result));
+          try {
+            reply(200, type, await make(result.build));
+          } catch (error) {
+            reply(500, 'text/plain; charset=utf-8', (error as Error).message);
+          }
         });
       };
       answer(DATA_PATH, 'application/octet-stream', (build) => pack(appData(build, library, shapeOf)));
-      let ways: { build: string; json: string } | undefined;
-      answer(WAYS_PATH, 'application/json', (build) => {
-        const text = JSON.stringify(build);
-        if (ways?.build !== text) ways = { build: text, json: JSON.stringify(waysIn(build, library)) };
-        return ways.json;
-      });
+      answer(WAYS_PATH, 'application/json', (build) => ways.of(build));
     },
   };
 }
