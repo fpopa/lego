@@ -36,6 +36,8 @@ npm run render -- designs/NAME.json --sheet                          # six sides
 npm run render -- designs/NAME.json --angle=50,18 --size 2400x1800   # a close look
 ```
 
+Before you show it to a judge, run `npm run design -- designs/NAME.ts --look`. It lists narrow gaps, plain walls and bare studs, and marks them in `out/NAME-gaps.png`, `-walls.png` and `-studs.png`. Open the three pictures. For each place marked, mend it or say why it is meant. Do not work toward shorter lists: they are not a score, and they miss stray colors and small notches, which you find in close-ups.
+
 ## What judges held against earlier builds
 
 - Plain walls of stacked bricks. They want relief, sideways building, and curves where they mean something.

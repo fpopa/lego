@@ -23,7 +23,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run add-build -- <build.json> --name <name>` | Checks a finished build and puts it into the home; `--preview` writes to `out/` only. Described in `docs/home.md` |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
-| `npm run design -- designs/<name>.ts` | Runs a design, writes its build file and reports on stock and rules, with the line to mend and what would fit; `--sketch` leaves that out. Described in `docs/designing.md` |
+| `npm run design -- designs/<name>.ts` | Runs a design, writes its build file and reports on stock and rules, with the line to mend and what would fit; `--sketch` leaves that out, `--look` adds gaps, plain walls and bare studs to look at. Described in `docs/designing.md` |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own; `--list` by shape and color, `--mine` for the sets in use in the app. Described in `docs/inventory.md` |
@@ -46,7 +46,8 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/app/` | What runs in the browser: the page of a build (steps, camera, parts box), and the style and small script of the home |
 | `src/server/` | Serves the home, or the page of one build, with Vite |
-| `src/headless/` | Running `src/render` in the installed Chrome |
+| `src/look/` | What judges keep naming: what is seen from each side (`view.ts`), the measures, the picture that marks them. Without a browser. Described in `docs/look.md` |
+| `src/headless/` | Running `src/render` in the installed Chrome, and writing PNG files |
 | `site/` | The showcase page: `pages.ts` is its text, `export.ts` writes the files, `settings.ts` has its address. Node only, but for the style. Described in `docs/site.md` |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
@@ -55,7 +56,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `builds/` | The finished builds, one folder each, written by `npm run add-build`. Only `about.json` is edited by hand |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/checker`, `src/design`, `src/render`, `src/app` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/home`, `src/server`, `src/headless` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/design`, `src/look`, `src/render`, `src/app` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/home`, `src/server`, `src/headless` and `src/cli`.
 
 The app is plain TypeScript and CSS served by Vite, without a framework. The home's lists and forms are HTML made on the server, which works without script; `src/app/home.ts` only spares it the reload.
 

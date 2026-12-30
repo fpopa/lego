@@ -78,8 +78,22 @@ These are the checker's rules and its code ([`live.ts`](../src/design/live.ts)),
 
 In code, `new Live(library, stock)` goes to `runDesign` as its last argument; `troubles` is what is certain so far, `settle(report.rules)` all of it.
 
+## What to look at
+
+`npm run design -- designs/<name>.ts --look` also lists what judges keep naming, the largest first, and marks the first eight of each kind in a picture in `out/`:
+
+| | What it lists | Counted in |
+|---|---|---|
+| Narrow gaps | Slots up to 14 LDU wide and at least 10 deep, or right through | LDU of length, from 24 |
+| Plain walls | Upright flat faces of one color, whatever the number of bricks | studs squared, from 12 |
+| Bare studs | Studs with nothing on them, side by side in one color | studs, from 4 |
+
+It looks from the front, the back, both sides, above and the two corners of the sheet, not from below. For each place it names the sides, three pieces, and the lines that place them.
+
+**None of this fails a build**, and a long list is not a bad build: a gap can be a window, and studs can be a meadow. Open the picture and decide for each. Do not compare totals between builds or drafts. How far it agrees with judges, and what it misses, is in [`look.md`](look.md).
+
 ## Before you start, and before you show it
 
 - **Choose the main color by the shapes you own in it, not only by the count.** The 14 sets behind the builds in this repo hold 453 white pieces, but most are plain bricks, and few are curves, tiles or round corners: that ended [a whale](whale.md). List the curved and smooth parts first (`npm run inventory`), decide what they cover, and make the build small enough for them to be most of what is seen. Remove a plain wall rather than decorate it.
-- **Look at close-ups, not only at the main view.** Render the face and every joint large: `npm run render -- <file> --angle=50,18 --size 2400x1800`, and the same from behind and above. Exposed studs, slots between bricks, and a stray color show there and nowhere else.
+- **Look at close-ups, not only at the main view.** Render the face and every joint large: `npm run render -- <file> --angle=50,18 --size 2400x1800`, and the same from behind and above. `--look` finds most exposed studs and longer slots. Small notches and a stray color show only in close-ups.
 - Score it yourself on close-ups before anybody else has to.
