@@ -1,0 +1,54 @@
+{
+  "story": "An island broke loose in the night. A tug is bringing it home, and the person who lives on it is out picking flowers and has not noticed.",
+  "page": "#8fc1d4",
+  "side": {
+    "angle": 35,
+    "height": 20
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": 12,
+        "height": 3
+      },
+      "caption": "Grass, earth and rock, a beach and a strip of the sea, all strapped to the deck of a tug. The sailor cannot believe it either."
+    },
+    {
+      "side": {
+        "angle": 300,
+        "height": 18
+      },
+      "caption": "The sand runs around the corner, one step below the boardwalk to the red door."
+    },
+    {
+      "side": {
+        "angle": 215,
+        "height": 25
+      },
+      "caption": "The back of the cottage, with a framed window and a corner of lattice."
+    },
+    {
+      "side": {
+        "angle": 60,
+        "height": 32
+      },
+      "caption": "The bow, with its tire and its water cannon. The captain steers from one deck up, behind a railing."
+    },
+    {
+      "side": {
+        "angle": 215,
+        "height": 35
+      },
+      "caption": "Take off the two straps, and the island is made to lift off in one piece. Below it is a bare working deck.",
+      "leaveOut": [
+        "island"
+      ]
+    }
+  ],
+  "techniques": [
+    "The slanting walls of the bow run three studs across and four along, so that both ends land on studs.",
+    "The tire has no wheel in it: its lip sits in the waist of a round brick.",
+    "A strap up each side sits on two studs that point sideways, one in the hull and one in the rock."
+  ],
+  "afterwards": "Take off the straps, lift the island off, set it down on the table and send the tug back for the next one."
+}
