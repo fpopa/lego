@@ -164,6 +164,14 @@ it('counts the builds that there are, and says how each was judged', () => {
   expect(others([3.9])).toContain('Those shown on this page fall short of the aim too');
   expect(others([undefined])).not.toContain('judges gave');
   expect(five).not.toMatch(/\bthree builds\b/i);
+  expect(five).not.toContain('judged again');
+});
+
+it('says which builds were changed after they were judged', () => {
+  const page = (changed: boolean[]): string =>
+    indexPage({ ...site, builds: changed.map((is, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, judged: 3.9 - i / 10, ...(is && { changedSinceJudged: true }) } })) }).text;
+  expect(page([false, true, true])).toContain('“B0” 3.90, “B1” 3.80 and “B2” 3.70. “B1” and “B2” were changed after that, and not judged again.');
+  expect(page([true, false])).toContain('“B0” was changed after that, and not judged again.');
 });
 
 it('counts what is left without some sets', () => {

@@ -5,10 +5,12 @@ npm run site                # writes site/dist/
 npm run site -- --serve     # and shows it, at http://127.0.0.1:4180
 ```
 
-One page that shows what this project is: the sets it started from, each with all of its pieces, the pile that they make, the finished builds with their instructions in 3D, how it works, what is not proven, and how to use it with other sets. It is static files only. This command puts nothing online.
+One page that shows what this project is: the sets it started from, the pile that they make, the finished builds with their instructions in 3D, how it works, what is not proven, and how to use it with other sets. It is static files only. This command puts nothing online.
 
 ![On a laptop: the opening, the pieces that the tug takes, a build, the five rules](images/site-laptop.jpg)
 ![On a phone](images/site-phone.jpg)
+With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switches, and a page each:
+
 ![The sets, on a laptop: one switched off, a set with what a build can use, a piece, the table without a set](images/site-sets-laptop.jpg)
 ![The sets, on a phone](images/site-sets-phone.jpg)
 
@@ -17,8 +19,8 @@ One page that shows what this project is: the sets it started from, each with al
 | File | What it is |
 |---|---|
 | `pages.ts` | The pages, from data to HTML, with all of their text |
-| `set-pages.ts` | The page of each set |
-| `choose.ts` | The script of the switches; `choice.ts` is its arithmetic |
+| `set-pages.ts` | The page of each set, with `SET_PAGES` |
+| `choose.ts` | The script of the switches, with `SET_PAGES`; `choice.ts` is its arithmetic |
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
 | `site.css` | What the page has beyond the style of [the home](home.md), which it takes over |
 | `export.ts` | Writes the files |
@@ -75,7 +77,7 @@ Set the secrets only when the repo is public: Macs are free for public repos, an
 - **3D only when wanted.** The page of a build has no script at all, and those of the sets need none: a piece is a `<details>`, and a build lights up its pieces by CSS. The first page has one of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
 - **Switching sets off** happens in the browser, and is kept there in `localStorage`; nothing is sent. With the first switch it loads `sets/choice.json`, which has what each set gives and each build needs, and the outlines of all pieces on the table, about 90 kB zipped. The page counts as the checker does: exact pieces apart from the real ones that a build names. A test compares the two for many choices of sets.
 - **A page for every set.** Each kind of piece has one picture for all of them, so a second set loads only what is new. "Can use" counts the pieces of one box that a build needs; the same pieces may also come from another set.
-- **Without lists of pieces.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches. What is left are the sets with their names, numbers, years and numbers of pieces, and pictures.
+- **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, a picture of the pieces in each, and the pile. `true` brings back the switches and the pages described above.
 - **Nothing from elsewhere.** `_headers` has a Content-Security-Policy that lets a browser load files from the page's own host only. The fonts are among the files.
 - **Pictures** are kept in `site-pictures/` in the data folder, which can be deleted at any time. The first export takes about three minutes, later ones seconds.
 - **The tests** (`test/library/site.test.ts`) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome.

@@ -83,6 +83,7 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
   "techniques": ["The tail is built sideways."],  // optional, three at most
   "afterwards": "Turn the lamp.",                 // optional: what to do with it when it is built
   "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Only the showcase page says it
+  "changedSinceJudged": true,                     // optional, with "judged": changed after that score, and not judged again
   "website": false                                // optional: keeps it off the showcase page. It stays here and in the app
 }
 ```

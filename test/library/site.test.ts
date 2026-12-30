@@ -90,13 +90,15 @@ it('keeps a build off the page that says so, and leaves it in the app', () => {
   }
 });
 
-it('links only to files that are there', () => {
+/** Every link in the pages and styles of an export leads to one of its files. */
+function checkLinks({ files }: Exported, read: (path: string) => string): void {
   const there = (link: string, from: string): void => {
     const path = posix.join('/', posix.dirname(from), '').concat('/');
     const { pathname } = new URL(link, `http://site${path.replace('//', '/')}`);
     const file = decodeURIComponent(pathname).slice(1);
-    expect([file, `${file}.html`, `${file}index.html`].some((f) => exported.files.has(f)), `${link} in ${from}`).toBe(true);
+    expect([file, `${file}.html`, `${file}index.html`].some((f) => files.has(f)), `${link} in ${from}`).toBe(true);
   };
+  const ending = (end: string): string[] => [...files.keys()].filter((f) => f.endsWith(end));
   for (const page of ending('.html')) {
     const text = read(page);
     const links = [...text.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]!).concat([...text.matchAll(/srcset="([^"]*)"/g)].flatMap((m) => m[1]!.split(', ').map((s) => s.split(' ')[0]!)));
@@ -105,7 +107,28 @@ it('links only to files that are there', () => {
     }
   }
   for (const style of ending('.css')) for (const [, link] of read(style).matchAll(/url\("?([^)"]*)"?\)/g)) if (!link!.startsWith('data:')) there(link!, style);
-});
+}
+
+it('links only to files that are there', () => checkLinks(exported, read));
+
+it('without lists of pieces has every set and build, no page or script of the sets, and no link to one', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lego-site-'));
+  try {
+    const [library, catalog] = [openLibrary(), openCatalog()];
+    const sets = [...FIRST, ...LATER];
+    const bare = await exportSite({ out: folder, library, catalog, sets: FIRST, later: LATER, setPages: false, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
+    const readBare = (path: string): string => readFileSync(join(folder, path), 'utf8');
+    checkLinks(bare, readBare);
+    const names = [...bare.files.keys()];
+    expect(names.filter((f) => /^sets\/|^pictures\/pieces\/|choose/.test(f))).toEqual([]);
+    expect(names.filter((f) => /^builds\//.test(f)).sort()).toEqual([...exported.files.keys()].filter((f) => /^builds\//.test(f)).sort());
+    const index = readBare('index.html');
+    for (const { set } of sets) expect(index, set).toContain(`pictures/set-${set}-`);
+    expect(index).not.toMatch(/<script|class="switch"|Tap one/);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}, 300_000);
 
 it('loads nothing from another host, in no page and no style', () => {
   for (const page of ending('.html')) {
