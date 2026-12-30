@@ -2,7 +2,7 @@
  * Writes a build by joining parts: a part is dropped on the studs of a surface, or one of its
  * connection points is joined to a point of a part that is already there. How to use it: docs/designing.md.
  */
-import type { Build, Placement } from '../format/build.ts';
+import type { Build, Placement, Step } from '../format/build.ts';
 import { connectionLength, type Connection } from '../ldraw/connections.ts';
 import type { Library } from '../ldraw/library.ts';
 import {
@@ -80,7 +80,8 @@ export const GROUND: Surface = { position: [0, 0, 0], rotation: IDENTITY };
 export class Builder {
   readonly #library: Library;
   readonly #stock: Stock;
-  readonly #steps: { title: string; add: Placement[] }[] = [];
+  #steps: { title: string; add: Placement[] }[] = [];
+  readonly #assemblies: Record<string, { title: string; steps: Step[] }> = {};
   readonly #pieces: Placed[] = [];
   /** Studs and where they start, by a rough place, so that looking one up is quick. */
   readonly #studs = new Map<string, { at: Vec3; axis: Vec3; piece: Placed }[]>();
@@ -101,6 +102,21 @@ export class Builder {
 
   step(title: string): void {
     this.#steps.push({ title, add: [] });
+  }
+
+  /**
+   * What `make` places is built on its own and then goes on as one, in the step that was running.
+   * Places are the same as outside, so its pieces can be joined to, and join, what is there.
+   */
+  assembly(key: string, title: string, make: () => void): void {
+    if (this.#assemblies[key]) throw new Error(`There is an assembly "${key}" already`);
+    const outer = this.#steps;
+    if (outer.length === 0) this.step(title);
+    this.#steps = [];
+    make();
+    this.#assemblies[key] = { title, steps: this.#steps.filter((s) => s.add.length > 0) };
+    this.#steps = outer;
+    this.#steps.at(-1)!.add.push({ id: key, assembly: key, position: [0, 0, 0] });
   }
 
   /**
@@ -190,6 +206,7 @@ export class Builder {
     return {
       format: 'brick-build', version: 1, title, description,
       steps: this.#steps.filter((s) => s.add.length > 0),
+      ...(Object.keys(this.#assemblies).length > 0 && { assemblies: this.#assemblies }),
     };
   }
 

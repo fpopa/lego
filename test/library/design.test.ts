@@ -10,6 +10,7 @@ import { openLibrary } from '../../src/data/folder.ts';
 import { Builder, facing, isBar, isBarHole, isClip, isStud, isStudHole, nth } from '../../src/design/builder.ts';
 import { course } from '../../src/design/courses.ts';
 import { runDesign } from '../../src/design/design.ts';
+import { pace } from '../../src/design/pace.ts';
 import { Stock } from '../../src/design/stock.ts';
 
 const library = openLibrary();
@@ -83,6 +84,33 @@ test('the stock tells what is missing, and gives held pieces back', () => {
   expect(stock.missing()).toEqual([{ part: '3003', color: 1, used: 3, had: 2 }]);
 });
 
+test('a sub-assembly is built on its own, and goes on in the step that was running', () => {
+  const b = builder('3001');
+  b.step('Base');
+  b.put('3001', 4, 0, 0, { level: 0 });
+  b.step('Top');
+  b.assembly('top', 'Top', () => {
+    b.step('First');
+    b.put('3001', 4, 0, 0);
+    b.step('Second');
+    b.put('3001', 4, 0, 0);
+  });
+  const build = b.build('Test', 'Test');
+  expect(build.steps.map((s) => s.add.map((p) => p.id))).toEqual([['p1'], ['top']]);
+  expect(build.assemblies!['top']!.steps.map((s) => s.title)).toEqual(['First', 'Second']);
+  expect(() => b.assembly('top', 'Top', () => {})).toThrow('"top" already');
+});
+
+test('a long step is split from the bottom up, and each piece joins what is there', async () => {
+  const b = builder('3001');
+  b.step('Tower');
+  for (const level of [27, 24, 21, 18, 15, 12, 9, 6, 3, 0]) b.put('3001', 4, 0, 0, { level });
+  // The last one or two go along with the step before them.
+  const build = pace(b.build('Test', 'Test'), library, 3);
+  expect(build.steps.map((s) => s.add.map((p) => -p.position[1] / 24 - 1))).toEqual([[0, 1], [2, 3], [4, 5], [6, 7, 8, 9]]);
+  expect((await checkBuild(build, library)).verdict).toBe('pass');
+});
+
 const catalog = openCatalog();
 test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
@@ -92,3 +120,10 @@ test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal]] as const)(
     expect((await checkBuild(build, library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`)).toEqual(SOUND);
     expect(JSON.parse(readFileSync(new URL(`../../designs/${name}.json`, import.meta.url), 'utf8'))).toEqual(build);
   });
+
+test('the whale passes all five rules', async () => {
+  const { lines } = countPieces(whale.sets, catalog, library);
+  const report = await checkBuild(runDesign(whale, library, new Stock(lines)), library, { inventory: lines });
+  expect(report.rules.map((r) => `${r.rule}: ${r.verdict}`)).toEqual(
+    ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass']);
+}, 180_000);

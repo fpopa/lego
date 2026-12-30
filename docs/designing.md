@@ -1,6 +1,6 @@
 # Writing a design
 
-A design is code that places parts, in [`designs/`](../designs). `npm run design -- designs/whale.ts` runs it, writes `designs/whale.json` next to it, and reports pieces, colors against stock, and what the checker says. It exits with 1 when a piece is not in the boxes or a rule does not pass. A test runs every design, so commit the `.json` that belongs to the code.
+A design is code that places parts, in [`designs/`](../designs). `npm run design -- designs/whale.ts` runs it, writes `designs/whale.json` next to it, and reports pieces, colors against stock, and what the checker says on all five rules (`--rules collision,connection` for a quick look). It exits with 1 when a piece is not in the boxes or a rule does not pass. A test runs every design, so commit the `.json` that belongs to the code.
 
 Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design):
 
@@ -10,10 +10,12 @@ Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design
 | On a side | `const side = b.surface(piece, facing(isStud, [0, 0, -1]))`, then `b.put(..., { on: side })`. Cell 0, 0 is that stud's; `z` runs up |
 | Anything else | `b.join(part, color, ownPoint, piece, itsPoint, { turn, slide, flip })` for a bar in a clip, a pin, a hinge |
 | A whole layer | `course(b, level, drawing, palette)`: a string per row, a letter per color. It picks bricks (or `kinds: PLATES`) that are in stock and tie the pieces below together. A letter with several colors takes what is there: for what nobody sees |
+| A sub-assembly | `b.assembly(key, title, () => { ... })`: what is placed inside is built on its own and goes on as one, in the running step. Places stay the same as outside |
 | For later | `b.stock.hold(part, color, n)` keeps pieces back until the function it returns is called |
 
 Limits:
 
 - `put` does not look for obstacles, and `course` prefers a good bond but does not promise one. The checker finds both; read its report after every change.
 - `course` gives the same bricks for the same drawing and stock. A change low in a design can change the bricks above it.
-- A design has one list of steps so far, with no sub-assemblies.
+- `perStep` in a design splits longer steps ([`pace.ts`](../src/design/pace.ts)), from the bottom up, each piece after one it joins; the last step may have two more. Only within a step you wrote: start a new `b.step` where the order matters, such as before a part that is pushed in from below.
+- A sub-assembly is placed once. For copies, call it again with another key.
