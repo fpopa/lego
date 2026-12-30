@@ -124,17 +124,22 @@ function figure(b: Builder, legs: Placed, { torso: [body, color, yours], face, h
   const above = (up: number): Transform => ({ position: [legs.position[0], legs.position[1] - up, legs.position[2]], rotation: legs.rotation });
   b.place(body, color, above(32), { yours });
   const head = b.place(face, YELLOW, above(56));
-  // A tall hat stands on the one stud of the head.
-  if (hat[0] === '3941') b.put(hat[0], hat[1], -0.5, -0.5, { on: b.surface(head, isStud) });
+  // A tall hat stands on the one stud of the head, turned so that the face is between two of its four notches.
+  if (hat[0] === '3941') {
+    const [c, s] = [Math.cos(Math.PI / 9), -Math.sin(Math.PI / 9)];
+    const on = (up: number): Transform => ({ position: [head.position[0], head.position[1] - up, head.position[2]], rotation: [c, 0, s, 0, 1, 0, -s, 0, c] });
+    b.place(hat[0], hat[1], on(24));
+    b.place('14769', hat[1], on(32));
+  }
   else b.place(hat[0], hat[1], head);
 }
 
-type Bit = readonly [part: string, color: number, x: number, up: number];
+type Bit = readonly [part: string, color: number, x: number, up: number, turn?: 1];
 /** A door two wide, on the two studs of a brick on its side: a leaf, and on it panes, panels and a handle. */
 function door(b: Builder, post: Placed, leaf: string, color: number, bits: readonly Bit[]): void {
   const on = b.surface(post, near);
   b.put(leaf, color, 0, 0, { on, turn: 1 });
-  for (const [part, tint, x, up] of bits) b.put(part, tint, x, up, { on, level: 1 });
+  for (const [part, tint, x, up, turn] of bits) b.put(part, tint, x, up, { on, level: 1, turn: turn ?? 0 });
 }
 
 /** A shutter: a tile that hangs upright from one stud on the front. */
@@ -249,7 +254,7 @@ function pizzeria(b: Builder, x: number): void {
   b.put('3622', 191, x + 1, 1, { level: 1 });
   b.put('98138p0a', NOUGAT, x + 1, 1);
   for (const level of [1, 4, 7]) storey(b, x, level, '....o..o', 'o', { left: '.ooooo', thick: 'right' });
-  door(b, post, '3021', TURQUOISE, [['3069b', TURQUOISE, 0, 0], ['3069b', TURQUOISE, 0, 1], ['3070b', BLACK, 0, 2], ['3070b', BLACK, 1, 2]]);
+  door(b, post, '3021', TURQUOISE, [['3069b', TURQUOISE, 0, 0], ['6141', SILVER, 0, 1], ['3070b', BLACK, 0, 2], ['3069b', TURQUOISE, 1, 1, 1]]);
   b.step('Living room');
   course(b, 10, ['wwwwwwww', 'xxxxxxxx'], C, { x, kinds: SMALL });
   b.put('3035', DARK, x, 2, { level: 10 });
@@ -559,7 +564,8 @@ function quay(b: Builder): void {
   b.put('3001', BLACK, 30, -4, { level: -3, turn: 1 });
   b.put('7835', DARK, 31, -4, { level: 0, turn: 1 });
   b.put('87079', DARK, 27, -2, { level: 0 });
-  b.step('Under the lamp');
+  b.step('Under the lamp and the cook');
+  b.put('3001', BLACK, 7, -2, { level: -3 });
   b.put('3001', BLACK, 11, -2, { level: -3 });
   b.put('87079', DARK, 11, -4, { level: 0, turn: 1 });
   b.step('Paving');
@@ -589,7 +595,9 @@ function life(b: Builder): void {
   b.put('2431', GRAY, 10, -5, { level: -1 });
   b.put('2431', GRAY, 10, -6, { level: -2 });
   b.step('The cook');
-  b.put('3020', DARK, 7, -4, { level: 0, turn: 1 });
+  b.put('3069b', DARK, 7, -4, { level: 0 });
+  b.put('3068b', DARK, 7, -2, { level: 0 });
+  b.put('3023b', BLACK, 7, -3, { level: 0 });
   figure(b, b.put('73200b-f1', 272, 7, -3, { level: 1, yours: { part: '970c05' } }), {
     torso: ['76382', WHITE, { part: '973c27h01pr0068', look: 'black stripes' }], face: '3626cp72', hat: ['3941', WHITE],
   });

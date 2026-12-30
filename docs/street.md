@@ -4,7 +4,7 @@
 
 Four houses stand on the canal: cheese, pizza, flowers and paint. The mapmaker who drew the city lives between Number Five and the painter, and left their own house off the map.
 
-773 pieces of 76 kinds, 156 steps; 26 cm wide. All five rules of the checker pass, and nothing is `unknown`, also with the hidden house lifted out. Made by `designs/street.ts`; `npm run app -- designs/street.json --open` shows the steps.
+777 pieces of 76 kinds, 157 steps; 26 cm wide. All five rules of the checker pass, and nothing is `unknown`, also with the hidden house lifted out. Made by `designs/street.ts`; `npm run app -- designs/street.json --open` shows the steps.
 
 ## The houses
 
