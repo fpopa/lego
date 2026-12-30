@@ -1,4 +1,4 @@
-/** The home with the builds, and the page of each, from data to HTML. No disk, no catalog. */
+/** The home with the builds, the page of each, and the list of the dismissed ones, from data to HTML. No disk, no catalog. */
 import type { About } from './about.ts';
 import { picturesOf } from './about.ts';
 import { amount, capital, counted, figures, html, type Html } from './html.ts';
@@ -41,11 +41,67 @@ export interface Owned {
   readonly pieces: number;
 }
 
+/** What a page needs of a build to name it. */
+export interface Named {
+  readonly name: string;
+  readonly title: string;
+}
+
+export interface Away {
+  /** How many builds are dismissed. */
+  readonly count: number;
+  /** The one that was dismissed just now, to undo it. */
+  readonly last?: Named;
+}
+
 /** Every build a page of its own color. Those that the sets suffice for come first. */
-export function buildsPage(builds: readonly BuildOnPage[], owned: Owned): Html {
-  if (builds.length === 0) return emptyPage(owned);
+export function buildsPage(builds: readonly BuildOnPage[], owned: Owned, away: Away = { count: 0 }): Html {
+  if (builds.length === 0) return away.count > 0 ? allDismissedPage(away) : emptyPage(owned);
   const sorted = [...builds].sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0));
-  return page({ title: NAME, place: 'Builds', color: sorted[0]!.about.page }, html`<div class="spreads">${sorted.map((b, i) => spread(b, owned, i))}</div>`);
+  return page({ title: NAME, place: 'Builds', color: sorted[0]!.about.page }, html`<div class="spreads">${sorted.map((b, i) => spread(b, owned, i))}</div>
+${away.count > 0 && html`<p class="away"><a href="/dismissed">${capital(counted(away.count, 'dismissed build'))}</a></p>`}
+${undoNote(away)}`);
+}
+
+function allDismissedPage(away: Away): Html {
+  return page(
+    { title: NAME, place: 'Builds' },
+    html`<section class="opening"><h1>No build left to show</h1>
+  <p class="lead">You dismissed ${away.count === 1 ? 'the only one' : `all ${counted(away.count, 'build')}`}. Nothing is deleted.</p>
+  <p class="acts"><a class="go" href="/dismissed">See what you dismissed</a></p></section>
+${undoNote(away)}`,
+  );
+}
+
+function undoNote({ last }: Away): Html {
+  return html`<div role="status">${last && html`<div class="undo">${last.title} is dismissed. ${dismissForm(last, false, html`<button class="plain" id="undo">Undo</button>`)}</div>`}</div>`;
+}
+
+/** The last one dismissed first. */
+export function dismissedPage(builds: readonly (Named & { readonly about: About })[]): Html {
+  return page(
+    { title: 'Dismissed builds', place: 'Builds' },
+    html`<section class="dismissed"><h1>Dismissed builds</h1>
+  <p class="lead">${builds.length === 0 ? 'There are none.' : 'They stay off the first page until you bring them back.'}</p>
+  <ul>${builds.map(
+    (b) => html`<li style="--page: ${b.about.page}"><a href="/builds/${b.name}" tabindex="-1" aria-hidden="true">${picture(b, 'cover.jpg', '', true)}</a>
+    <div><h2><a href="/builds/${b.name}">${b.title}</a></h2>${bringBack(b)}</div></li>`,
+  )}</ul>
+</section>`,
+  );
+}
+
+/** Not for inside a <p>, which HTML ends before a form. */
+function dismissForm({ name }: Named, dismissed: boolean, button: Html): Html {
+  return html`<form action="/dismissed" method="post"><input type="hidden" name="build" value="${name}"><input type="hidden" name="dismissed" value="${dismissed ? 'yes' : 'no'}">${button}</form>`;
+}
+
+function dismiss(b: Named): Html {
+  return dismissForm(b, true, html`<button class="plain" id="dismiss-${b.name}" aria-label="Dismiss ${b.title}">Dismiss</button>`);
+}
+
+function bringBack(b: Named): Html {
+  return dismissForm(b, false, html`<button class="plain" aria-label="Bring back ${b.title}">Bring back</button>`);
 }
 
 function emptyPage({ sets, pieces }: Owned): Html {
@@ -68,7 +124,7 @@ function emptyPage({ sets, pieces }: Owned): Html {
 
 function spread(b: BuildOnPage, owned: Owned, i: number): Html {
   const at = `/builds/${b.name}`;
-  return html`<article class="spread" style="--page: ${b.about.page}">
+  return html`<article class="spread" id="${b.name}" style="--page: ${b.about.page}">
   <div class="words">
     ${i === 0 ? html`<h1><a href="${at}">${b.title}</a></h1>` : html`<h2><a href="${at}">${b.title}</a></h2>`}
     <p class="lead">${b.about.story}</p>
@@ -82,6 +138,7 @@ function spread(b: BuildOnPage, owned: Owned, i: number): Html {
 export interface BuildDetails extends BuildOnPage {
   /** The boxes that have everything it needs. Empty when pieces are missing. */
   readonly boxes: readonly { readonly name: string; readonly set: string; readonly boxes: number }[];
+  readonly dismissed?: boolean;
   /** The day it was checked, such as "2026-12-30". */
   readonly checked: string;
 }
@@ -95,7 +152,7 @@ export function buildPage(b: BuildDetails, owned: Owned): Html {
   <div class="words">
     <h1>${b.title}</h1>
     <p class="lead">${about.story}</p>
-    ${acts(b)}
+    ${acts(b, b.dismissed)}
   </div>
   ${cover(b)}
   ${share(b, owned)}
@@ -128,13 +185,15 @@ function colorList(colors: readonly ColorShare[]): Html {
     <details><summary>${rest.length} more colors, ${amount(rest.reduce((n, c) => n + c.count, 0), 'piece')}</summary><ul class="colors">${rest.map(item)}</ul></details>`;
 }
 
-function acts({ name, missing, steps, step }: BuildOnPage): Html {
+function acts(b: BuildOnPage, dismissed = false): Html {
+  const { name, missing, steps, step } = b;
+  const away = dismissed ? bringBack(b) : dismiss(b);
   const to = `/builds/${name}`;
   const look = html`<a class="outline" href="${to}/steps#3d">Look around</a>`;
-  if (missing.length > 0) return html`<p class="acts"><a class="pale" href="${to}#missing">${short(missing)}</a>${look}</p>`;
+  if (missing.length > 0) return html`<div class="acts"><a class="pale" href="${to}#missing">${short(missing)}</a>${look}${away}</div>`;
   // Whoever is on the first step has not started, and whoever is on the last is done.
   const under = step !== undefined && step > 1 && step < steps;
-  return html`<p class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}</p>`;
+  return html`<div class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}${away}</div>`;
 }
 
 function short(missing: readonly Missing[]): string {
@@ -167,7 +226,7 @@ function cover(b: BuildOnPage, late = false): Html {
   return picture(b, 'cover.jpg', b.title, late);
 }
 
-function picture({ name }: BuildOnPage, file: string, alt: string, late: boolean): Html {
+function picture({ name }: Named, file: string, alt: string, late: boolean): Html {
   return html`<img class="build" src="/builds/${name}/${file}" width="${PHOTO.width}" height="${PHOTO.height}" alt="${alt}" ${late && html`loading="lazy"`}>`;
 }
 

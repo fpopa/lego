@@ -1,9 +1,10 @@
 /** The sets someone owns, kept in a file of their own on this computer, outside the repo. Node only. */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import type { SetContents, SetInfo } from '../catalog/contents.ts';
+import { keepJson } from './keep.ts';
 
 /** The most boxes of one set that make sense: more is a slip of the finger. */
 export const MOST_BOXES = 99;
@@ -56,11 +57,7 @@ export class MySets {
     const at = old.findIndex((s) => s.set === set);
     const sets = at < 0 ? [...old, { set, boxes }] : old.with(at, { set, boxes });
     const kept = sets.filter((s) => s.boxes > 0);
-    mkdirSync(dirname(this.#path), { recursive: true });
-    // Written beside it and then moved, so that a crash cannot leave half a list.
-    const draft = `${this.#path}.${process.pid}.new`;
-    writeFileSync(draft, `${JSON.stringify({ version: 1, sets: kept }, null, 2)}\n`);
-    renameSync(draft, this.#path);
+    keepJson(this.#path, { version: 1, sets: kept });
     return kept;
   }
 }
