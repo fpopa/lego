@@ -39,7 +39,7 @@ The showcase page carries none of this library's data and not `own-connections.t
 
 - Creator of the data: [Rebrickable](https://rebrickable.com) and its contributors, who publish the catalog as [download files](https://rebrickable.com/downloads/).
 - Source: [rb.db](https://github.com/ojuuji/rb.db) by Mikalai Ananenka (ojuuji), a SQLite copy of those files that is rebuilt daily. Its code and documentation are under the MIT license.
-- Terms of the data: **not read by us.** Rebrickable's site refuses automated readers. Read them before you publish anything made from the data. We credit both, and do not publish the catalog. The showcase page names the sets that its builds are made from, with their numbers, years and numbers of pieces.
+- Terms of the data: **not read by us.** Rebrickable's site refuses automated readers. Read them before you publish anything made from the data. We credit both, and do not publish the catalog. The showcase page names nineteen sets with their numbers and years, and lists the pieces in each. `SET_PAGES` in `site/settings.ts` leaves the lists out.
 - Changes: the file is used as it comes; the program adds up inventories and finds the LDraw part of each piece when it runs.
 - In this repo: names, numbers and piece counts of the sets that are mentioned, and for some minifigure parts the catalog's number.
 

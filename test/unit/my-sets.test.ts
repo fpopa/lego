@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SetContents } from '../../src/catalog/contents.ts';
-import { lookUp, MySets } from '../../src/home/my-sets.ts';
+import { isInUse, lookUp, MySets } from '../../src/home/my-sets.ts';
 import { fakeCatalog } from './fake-catalog.ts';
 
 let folder: string;
@@ -26,6 +26,24 @@ describe('MySets', () => {
     expect(new MySets(path).all()).toEqual([{ set: '60411-1', boxes: 2 }, { set: '10281-1', boxes: 1 }]);
     expect(mine.put('60411-1', 0)).toEqual([{ set: '10281-1', boxes: 1 }]);
     expect(readdirSync(join(folder, 'new'))).toEqual(['sets.json']);
+  });
+
+  it('keeps a set that is switched off, through a change of its boxes, and writes the field only then', () => {
+    const path = join(folder, 'sets.json');
+    // As the app wrote it before there were switches.
+    const old = '{"version": 1, "sets": [{"set": "60411-1", "boxes": 1}, {"set": "10281-1", "boxes": 1}]}';
+    writeFileSync(path, old);
+    const mine = new MySets(path);
+    expect(mine.all().map(isInUse)).toEqual([true, true]);
+    mine.switch('60411-1', false);
+    expect(mine.put('60411-1', 2)).toEqual([{ set: '60411-1', boxes: 2, use: false }, { set: '10281-1', boxes: 1 }]);
+    expect(new MySets(path).all().map(isInUse)).toEqual([false, true]);
+    mine.put('60411-1', 1);
+    mine.switch('60411-1', true);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(JSON.parse(old));
+    expect(() => mine.switch('1-1', false)).toThrow(/1-1 is not on your list/);
+    // Brought back as it was.
+    expect(mine.put('7-1', 1, false).at(-1)).toEqual({ set: '7-1', boxes: 1, use: false });
   });
 
   it.each([-1, 1.5, 100, NaN])('refuses %s boxes', (boxes) => {

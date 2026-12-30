@@ -5,11 +5,13 @@ import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join, posix } from 'node:path';
 import type { Browser, HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { SETS } from '../../designs/sets.ts';
 import { buildsFor, exportSite, type Exported } from '../../site/export.ts';
 import { SitePictures, WIDTHS } from '../../site/pictures.ts';
 import { serveSite } from '../../site/serve.ts';
+import { FIRST, LATER } from '../../site/sets.ts';
 import { ADDRESS, REPO } from '../../site/settings.ts';
+import { without, type Choice } from '../../site/choice.ts';
+import { findShortages } from '../../src/checker/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { launchChrome, openPage } from '../../src/headless/chrome.ts';
@@ -25,6 +27,7 @@ class BlankPictures extends SitePictures {
   override share = async (): Promise<Buffer> => PIXEL;
   override pileOf = async (tall: boolean): Promise<Buffer[]> => blank(tall ? WIDTHS.pileTall : WIDTHS.pile);
   override set = async (): Promise<Buffer[]> => blank(WIDTHS.set);
+  override pieces = async (kinds: readonly unknown[]): Promise<Buffer[]> => kinds.map(() => PIXEL);
   override photo = async (): Promise<Buffer[]> => blank(WIDTHS.photo);
   override growth = async (_: unknown, counts: readonly number[]): Promise<Buffer[][]> => counts.map(() => blank(WIDTHS.small));
   override small = async (_: unknown, shots: readonly unknown[]): Promise<Buffer[][]> => shots.map(() => blank(WIDTHS.small));
@@ -33,6 +36,7 @@ class BlankPictures extends SitePictures {
 const out = mkdtempSync(join(tmpdir(), 'lego-site-'));
 /** Those that are on the page. */
 const builds = readdirSync(SHELF).filter((name) => JSON.parse(readFileSync(join(SHELF, name, 'about.json'), 'utf8')).website !== false).sort();
+const OFF = '10281-1';
 let exported: Exported;
 let browser: Browser;
 let server: Server;
@@ -40,8 +44,9 @@ let address: string;
 
 beforeAll(async () => {
   const [library, catalog] = [openLibrary(), openCatalog()];
-  const sets = SETS.map(({ set, count }) => ({ set, boxes: count }));
-  exported = await exportSite({ out, library, catalog, sets, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
+  const sets = [...FIRST, ...LATER];
+  // One that is switched off, which the page must not have.
+  exported = await exportSite({ out, library, catalog, sets: FIRST, later: [...LATER, { set: OFF, boxes: 1, use: false }], address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
   ({ server, address } = await serveSite(out));
   browser = await launchChrome();
 }, 300_000);
@@ -53,6 +58,13 @@ afterAll(async () => {
 
 const read = (path: string): string => readFileSync(join(out, path), 'utf8');
 const ending = (end: string): string[] => [...exported.files.keys()].filter((f) => f.endsWith(end));
+
+it('shows the sets in use, and none that is switched off', () => {
+  const page = read('index.html');
+  for (const { set } of [...FIRST, ...LATER]) expect(page, set).toContain(`pictures/set-${set}-`);
+  expect(page).not.toContain(OFF);
+  expect([...exported.files.keys()].filter((f) => f.includes(OFF))).toEqual([]);
+});
 
 it('has every file of every build', () => {
   expect(builds.length).toBeGreaterThan(0);
@@ -104,10 +116,11 @@ it('loads nothing from another host, in no page and no style', () => {
 });
 
 it('ships neither the checker, nor what it knows of connections, nor the validator', () => {
-  const ours = exported.inScripts.filter((f) => !f.includes('node_modules'));
+  const ours = exported.inScripts.viewer.filter((f) => !f.includes('node_modules'));
   expect(ours).toContain('src/app/main.ts');
   expect(ours.filter((f) => /checker|connections|format\/build/.test(f))).toEqual([]);
-  expect(new Set(exported.inScripts.filter((f) => f.includes('node_modules')).map((f) => f.split('node_modules/')[1]!.split('/')[0]))).toEqual(new Set(['three']));
+  expect(new Set(exported.inScripts.viewer.filter((f) => f.includes('node_modules')).map((f) => f.split('node_modules/')[1]!.split('/')[0]))).toEqual(new Set(['three']));
+  expect([...exported.inScripts.choose].sort()).toEqual(['site/choice.ts', 'site/choose.ts']);
 });
 
 it('tells nothing about the computer it was made on, or whose it is', () => {
@@ -116,6 +129,35 @@ it('tells nothing about the computer it was made on, or whose it is', () => {
     if (/\.(?:webp|jpg|woff2|bin)$/.test(file)) continue;
     for (const word of private_) expect(read(file).includes(word), `${word} in ${file}`).toBe(false);
     expect(read(file).match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/g) ?? [], file).toEqual([]);
+  }
+});
+
+it('counts in the browser as the checker does, whatever is switched off', () => {
+  const choice = JSON.parse(read('sets/choice.json')) as Choice;
+  const [library, sets] = [openLibrary(), [...FIRST, ...LATER]];
+  const stock = new Stock(library, openCatalog());
+  const shown = buildsFor(SHELF, library);
+  // Each set alone switched off, each alone in use, and a mix that is the same every time.
+  const offs = [...sets.keys()].flatMap((i) => [(j: number) => j === i, (j: number) => j !== i, (j: number) => (j * 7 + i * 5) % 11 < 3]);
+  for (const isOff of offs) {
+    const on = sets.filter((_, i) => !isOff(i));
+    const left = without(choice, new Set(sets.filter((_, i) => isOff(i)).map(({ set }) => set)));
+    const inventory = stock.all(on);
+    expect(left.pieces).toBe(inventory.pieces.count);
+    for (const { name, pieces } of shown) {
+      const missing = findShortages(pieces, inventory.lines, library).shortages.reduce((n, s) => n + s.users.length - s.there, 0);
+      expect(left.missing.get(name), `${name} from ${on.map(({ set }) => set).join(' ')}`).toBe(missing);
+    }
+  }
+});
+
+it('has a page for every set, with each of its pieces', () => {
+  const stock = new Stock(openLibrary(), openCatalog());
+  for (const { set } of [...FIRST, ...LATER]) {
+    const text = read(`sets/${set.replace('-1', '')}/index.html`);
+    const counts = [...text.matchAll(/<b>([\d,]+)<span/g)].map((m) => Number(m[1]!.replace(',', '')));
+    const undrawn = stock.box(set).unmapped.reduce((n, u) => n + u.count, 0);
+    expect(counts.reduce((a, b) => a + b, 0) + undrawn, set).toBe(stock.box(set).pieces.count);
   }
 });
 
@@ -139,6 +181,41 @@ it('shows the first page without script, and lights up what a build takes', asyn
   expect(await page.$eval('.taken', (e) => getComputedStyle(e).maskImage)).toContain(`takes-${builds[0]}`);
   expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
   expect(asked.filter((url) => /build\.bin|viewer-.*\.js/.test(url))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+it('switches sets off at once, on this device only, and remembers it', async () => {
+  const { page, asked, errors } = await open('/');
+  const board = (): Promise<string> => page.$eval('.board', (e) => (e.classList.contains('unseen') ? '' : (e as HTMLElement).innerText));
+  expect(await board()).toBe('');
+  expect(asked.filter((url) => url.includes('/sets/'))).toEqual([]);
+  // Every build needs some of these.
+  await page.click('button[value="11036-1"]');
+  await page.waitForFunction(() => document.querySelector('.pile .table')!.classList.contains('some-off'));
+  expect(await board()).toContain('18 of 19 sets');
+  expect(await page.$eval('#pieces h2', (e) => (e as HTMLElement).innerText)).toMatch(/^[\d,]+ pieces of 5,289$/);
+  expect(await page.$eval('[data-pieces]', (e) => e.textContent)).not.toBe(await page.$eval('.share p', (e) => /of the ([\d,]+)/.exec(e.textContent!)![1]));
+  await page.waitForFunction(() => /^url/.test(document.querySelector<HTMLElement>('.pile .table')!.style.getPropertyValue('--tall')));
+  expect(await page.$$eval('.share .short:not([hidden])', (all) => all.length)).toBeGreaterThan(0);
+
+  await page.goto(`${address}/sets/11036/`);
+  expect(await page.$eval('.switch', (e) => e.getAttribute('aria-checked'))).toBe('false');
+  await page.click('.switch');
+  await page.goto(`${address}/`);
+  expect(await board()).toBe('');
+  expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+it('shows a set without script, and opens the piece that a link leads to', async () => {
+  const plain = await open('/sets/11036/', false);
+  expect(await plain.page.$eval('.switch', (e) => getComputedStyle(e).display)).toBe('none');
+  await plain.page.click('.kinds-of summary');
+  expect(await plain.page.$eval('.kinds-of details[open] p', (e) => (e as HTMLElement).innerText)).toContain('in this set');
+  const id = await plain.page.$eval('.kinds-of details:nth-of-type(5)', (e) => e.id);
+  const { page, errors } = await open(`/sets/11036/#${id}`);
+  await page.waitForSelector('.kinds-of details[open]');
+  expect(await page.$$eval('.kinds-of details[open]', (all) => all.map((e) => e.id))).toEqual([id]);
   expect(errors).toEqual([]);
 });
 

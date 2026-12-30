@@ -39,6 +39,11 @@ export function amount(n: number, one: string, many = `${one}s`): string {
   return `${figures(n)} ${n === 1 ? one : many}`;
 }
 
+/** "a", "a and b", "a, b and c" */
+export function listed(items: readonly Content[]): Html {
+  return html`${items.map((item, i) => [i > 0 && (i === items.length - 1 ? ' and ' : ', '), item])}`;
+}
+
 export function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

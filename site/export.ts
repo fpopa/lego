@@ -13,9 +13,9 @@ import { describeProblems, readBuild } from '../src/data/build-file.ts';
 import { flattenBuild, type PlacedPart } from '../src/format/flatten.ts';
 import { picturesOf } from '../src/home/about.ts';
 import { html } from '../src/home/html.ts';
-import { rankOf } from '../src/home/layout.ts';
-import type { MySet } from '../src/home/my-sets.ts';
-import { TABLES } from '../src/home/pictures.ts';
+import { rankOf, type Laid } from '../src/home/layout.ts';
+import { isInUse, type MySet } from '../src/home/my-sets.ts';
+import { drawable, TABLES } from '../src/home/pictures.ts';
 import { readShelf, SHELF, type ShownBuild } from '../src/home/shelf.ts';
 import { Stock } from '../src/home/stock.ts';
 import { placesOn } from '../src/home/table.ts';
@@ -24,10 +24,12 @@ import { packSmall } from '../src/render/compact.ts';
 import { VIEWS } from '../src/render/views.ts';
 import { appData } from '../src/server/app.ts';
 import { Ways } from '../src/server/ways.ts';
+import { coverOf, type Choice } from './choice.ts';
 import { credits } from './credits.ts';
-import { buildPage, indexPage, missingPage, type Fault, type Site, type SiteBuild } from './pages.ts';
+import { buildPage, indexPage, missingPage, numberOf, type Fault, type Site, type SiteBuild, type SiteSet } from './pages.ts';
 import { SitePictures, WIDTHS } from './pictures.ts';
-import { coverOf, taken } from './stock.ts';
+import { setPage, setPages } from './set-pages.ts';
+import { givesOf, needsOf, outlinesOf, taken } from './stock.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** The order on the page: from what anybody asks first to what few think of. */
@@ -39,13 +41,18 @@ export interface ExportOptions {
   readonly out: string;
   readonly library: Library;
   readonly catalog: DatabaseSync;
+  /** Those that a build is taken from, if they suffice for it. Those that are switched off are not on the page. */
   readonly sets: readonly MySet[];
+  /** Added since. */
+  readonly later?: readonly MySet[];
+  /** Whether to list what is in each set, on pages of their own and for the switches. */
+  readonly setPages?: boolean;
   readonly repo: string;
   /** With "/" at its end. */
   readonly address: string;
   readonly shelf?: string;
   /** Another source of pictures, for tests. */
-  readonly pictures?: Pick<SitePictures, 'opening' | 'share' | 'pile' | 'pileOf' | 'set' | 'photo' | 'growth' | 'small' | 'shapeOf'>;
+  readonly pictures?: Pick<SitePictures, 'opening' | 'share' | 'pile' | 'pileOf' | 'set' | 'pieces' | 'photo' | 'growth' | 'small' | 'shapeOf'>;
   readonly say?: (line: string) => void;
 }
 
@@ -53,11 +60,13 @@ export interface Exported {
   /** By path in `out`: how many bytes. */
   readonly files: ReadonlyMap<string, number>;
   /** Every file of ours, or of a package, that a script has something of. */
-  readonly inScripts: readonly string[];
+  readonly inScripts: Readonly<Record<'viewer' | 'choose', readonly string[]>>;
 }
 
-export async function exportSite({ out, library, catalog, sets, repo, address, shelf = SHELF, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
+export async function exportSite({ out, library, catalog, sets: allFirst, later: allLater = [], setPages: withPages = true, repo, address, shelf = SHELF, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
   const root = rootOf(address);
+  const [first, later] = [allFirst.filter(isInUse), allLater.filter(isInUse)];
+  const sets = [...first, ...later];
   const stock = new Stock(library, catalog);
   const pictures = options.pictures ?? new SitePictures(library, stock, sets);
   const builds = buildsFor(shelf, library);
@@ -74,7 +83,7 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
   const writePicture = (name: string, widths: readonly number[], sizes: readonly Uint8Array[]): void => widths.forEach((w, i) => write(`pictures/${name}-${w}.webp`, sizes[i]!));
 
   say('Scripts and styles');
-  const { viewer, viewerStyle, style, inScripts } = await assets(root, write);
+  const { viewer, viewerStyle, style, choose, inScripts } = await assets(root, write);
 
   say('Pictures of the pile and the sets');
   const [opening] = builds as [ShownBuild];
@@ -84,14 +93,14 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
   writePicture('pile', WIDTHS.pile, await pictures.pileOf(false));
   writePicture('pile-tall', WIDTHS.pileTall, await pictures.pileOf(true));
   const pile = pictures.pile();
-  const onTable = (['wide', 'tall'] as const).map((shape) => ({ shape, look: TABLES[shape], places: placesOn(pile, TABLES[shape], library, (part) => pictures.shapeOf(part)) }));
-  const onPage: Site['sets'][number][] = [];
+  const onTable = (['wide', 'tall'] as const).map((shape) => ({ shape, outlines: outlinesOf(pile, placesOn(pile, TABLES[shape], library, (part) => pictures.shapeOf(part)), TABLES[shape]) }));
+  const onPage: SiteSet[] = [];
   // Chrome takes a while to start for each, so a few are made side by side.
   await inParallel(sets, 3, async ({ set }) => writePicture(`set-${set}`, WIDTHS.set, await pictures.set(set)));
   for (const { set, boxes } of sets) {
     const info = stock.contents.find(set);
     if (info?.set !== set) throw new Error(`The catalog has no set ${set}`);
-    onPage.push({ ...info, boxes, pieces: stock.box(set).pieces.count });
+    onPage.push({ ...info, boxes, pieces: stock.box(set).pieces.count, versions: stock.box(set).pieces.unsure > 0, later: later.some((l) => l.set === set) });
   }
 
   const ways = new Ways();
@@ -111,8 +120,8 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
       const growth = growthOf(b);
       (await pictures.growth(b, growth.map((g) => g.pieces))).forEach((sizes, i) => writePicture(`${b.name}-growth-${i + 1}`, WIDTHS.small, sizes));
       const counts = taken(pile, b.pieces, library);
-      for (const { shape, look, places } of onTable) write(`pictures/takes-${b.name}-${shape}.svg`, coverOf(pile, counts, places, look));
-      siteBuilds.push(describe(b, growth, library, stock, sets));
+      for (const { shape, outlines } of onTable) write(`pictures/takes-${b.name}-${shape}.svg`, coverOf(outlines, (kind) => counts[kind]!));
+      siteBuilds.push(describe(b, growth, library, stock, first, sets));
     }
   } finally {
     ways.stop();
@@ -138,6 +147,7 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
     address,
     repo,
     style,
+    ...(withPages && { script: choose }),
     sets: onPage,
     pieces: pieces.count,
     colors: new Set(lines.filter((l) => l.count + l.similar > 0).map((l) => l.color)).size,
@@ -147,6 +157,16 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
     authors: [...authors].sort((a, b) => a.localeCompare(b)),
   };
   write('index.html', indexPage(site).text);
+  if (withPages) {
+    say('The pages of the sets');
+    const parts = new Map(builds.map((b) => [b.name, b.pieces]));
+    const all = setPages(onPage, siteBuilds.map((b) => ({ ...b, parts: parts.get(b.name)! })), stock, library, (part) => pictures.shapeOf(part));
+    for (const s of all) write(`sets/${numberOf(s.set.set)}/index.html`, setPage(site, s).text);
+    const kinds = [...new Map(all.flatMap((s) => s.kinds.map((k) => [k.id, k]))).values()];
+    (await pictures.pieces(kinds)).forEach((picture, i) => write(`pictures/pieces/${kinds[i]!.id}.webp`, picture));
+    write('sets/choice.json', JSON.stringify(choiceOf(sets, builds, pile, stock, library)));
+    for (const { shape, outlines } of onTable) write(`sets/table-${shape}.json`, JSON.stringify(outlines));
+  }
   write('404.html', missingPage(site).text);
   for (const b of siteBuilds) write(`builds/${b.name}/index.html`, buildPage(site, b).text);
   write('credits.txt', credits(site.authors));
@@ -156,6 +176,31 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
   writeFileSync(join(out, '_headers'), headers);
   files.set('_headers', headers.length);
   return { files, inScripts };
+}
+
+/** What the browser needs to know to switch sets off. */
+export function choiceOf(sets: readonly MySet[], builds: readonly ShownBuild[], pile: readonly Laid[], stock: Stock, library: Library): Choice {
+  const numbers = new Map<string, number>();
+  const numbered = (counts: ReadonlyMap<string, number>, times = 1): number[] => [...counts].flatMap(([key, n]) => [numbers.get(key) ?? numbers.set(key, numbers.size).size - 1, n * times]);
+  const onTable = new Map(pile.map(({ part, color }, i) => [`${part} ${color}`, i]));
+  const needs = builds.map((b) => numbered(needsOf(b.pieces, library)));
+  const needed = new Set(numbers.keys());
+  return {
+    sets: sets.map(({ set, boxes }) => {
+      const box = stock.box(set);
+      return {
+        set,
+        pieces: box.pieces.count * boxes,
+        // What no build needs is of no use to know.
+        gives: numbered(new Map([...givesOf(box.lines, library)].filter(([key]) => needed.has(key))), boxes),
+        table: drawable(box).flatMap(({ part, color, count }) => {
+          const kind = onTable.get(`${part} ${color}`);
+          return kind === undefined ? [] : [kind, count * boxes];
+        }),
+      };
+    }),
+    builds: builds.map((b, i) => ({ name: b.name, title: b.build.title, needs: needs[i]!, takes: taken(pile, b.pieces, library).flatMap((n, kind) => (n > 0 ? [kind, n] : [])) })),
+  };
 }
 
 /** The builds of the page: all in the folder, but for those whose about.json says `"website": false`. The largest one, which opens the page, is the first. */
@@ -185,8 +230,8 @@ export function rootOf(address: string): string {
 type Write = (path: string, content: string | Uint8Array) => void;
 
 /** Scripts and styles in one file each, with the fonts beside them. Their names change with what is in them. */
-async function assets(root: string, write: Write): Promise<{ viewer: string; viewerStyle: string; style: string; inScripts: string[] }> {
-  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css') };
+async function assets(root: string, write: Write): Promise<{ viewer: string; viewerStyle: string; style: string; choose: string; inScripts: Exported['inScripts'] }> {
+  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css'), choose: join(import.meta.dirname, 'choose.ts') };
   const { outputFiles, metafile } = await bundle({
     entryPoints: entries,
     absWorkingDir: ROOT,
@@ -208,9 +253,9 @@ async function assets(root: string, write: Write): Promise<{ viewer: string; vie
     const found = Object.entries((metafile as Metafile).outputs).find(([, o]) => o.entryPoint !== undefined && resolve(ROOT, o.entryPoint) === entry);
     return found![0];
   };
-  const viewer = named(entries.viewer);
-  const inScripts = Object.keys(metafile.outputs[viewer]!.inputs);
-  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), inScripts };
+  const [viewer, choose] = [named(entries.viewer), named(entries.choose)];
+  const inputs = (script: string): string[] => Object.keys(metafile.outputs[script]!.inputs);
+  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), choose, inScripts: { viewer: inputs(viewer), choose: inputs(choose) } };
 }
 
 /** The app's own page, with the names of the files on the site. */
@@ -237,13 +282,14 @@ export function growthOf({ build, pieces }: Pick<ShownBuild, 'build' | 'pieces'>
   return chosen.filter((s, i) => i === chosen.length - 1 || chosen[i + 1]!.pieces - s.pieces > 0.04 * pieces.length);
 }
 
-function describe({ name, build, pieces, about, report }: ShownBuild, growth: SiteBuild['growth'], library: Library, stock: Stock, sets: readonly MySet[]): SiteBuild {
+function describe({ name, build, pieces, about, report }: ShownBuild, growth: SiteBuild['growth'], library: Library, stock: Stock, first: readonly MySet[], sets: readonly MySet[]): SiteBuild {
   const counts = new Map<number, number>();
   for (const { color } of pieces) counts.set(color, (counts.get(color) ?? 0) + 1);
   const colors = [...counts].map(([code, count]) => ({ value: library.colors.get(code)!.value, name: colorName(library.colors.get(code)!.name), count }));
-  const boxes = stock.boxesFor(pieces, sets).map((b) => ({ boxes: b.boxes, set: b.set.replace(/-1$/, ''), name: stock.contents.find(b.set)!.name }));
+  const fromFirst = stock.boxesFor(pieces, first);
+  const boxes = (fromFirst.length > 0 ? fromFirst : stock.boxesFor(pieces, sets)).map((b) => ({ boxes: b.boxes, set: b.set.replace(/-1$/, ''), name: stock.contents.find(b.set)!.name }));
   if (boxes.length === 0) throw new Error(`"${build.title}" needs pieces that are not in the sets`);
-  return { name, title: build.title, about, pieces: pieces.length, colors: colors.sort((a, b) => rankOf(a.value) - rankOf(b.value)), steps: bookletPages(build).length, boxes, checked: report.checked, growth };
+  return { name, title: build.title, about, pieces: pieces.length, colors: colors.sort((a, b) => rankOf(a.value) - rankOf(b.value)), steps: bookletPages(build).length, first: fromFirst.length > 0, boxes, checked: report.checked, growth };
 }
 
 function readParts(file: string, library: Library): { build: ShownBuild['build']; pieces: PlacedPart[] } {

@@ -44,8 +44,10 @@ export interface TableOnPage {
 }
 
 export interface PiecesPage {
-  /** Of everything you own. */
+  /** Of all sets in use. */
   readonly pieces: number;
+  /** So many sets on the list are switched off, and are not in here. */
+  readonly off: number;
   readonly colors: readonly ColorTile[];
   readonly kinds: readonly { readonly kind: Kind; readonly count: number }[];
   readonly tables: readonly TableOnPage[];
@@ -77,7 +79,7 @@ export interface Found {
 export function piecesPage(p: PiecesPage): Html {
   const { found } = p;
   if (p.pieces === 0) {
-    return page({ title: 'Pieces', place: 'Pieces' }, html`<section class="opening"><h1>No pieces yet</h1><p class="lead">They come with your sets.</p><p class="acts"><a class="go" href="/sets">Add your sets</a></p></section>`);
+    return page({ title: 'Pieces', place: 'Pieces' }, html`<section class="opening"><h1>${p.off > 0 ? 'No pieces in use' : 'No pieces yet'}</h1><p class="lead">${p.off > 0 ? 'All your sets are switched off.' : 'They come with your sets.'}</p><p class="acts"><a class="go" href="/sets">${p.off > 0 ? 'Choose sets to use' : 'Add your sets'}</a></p></section>`);
   }
   return page(
     { title: found ? titleOf(found) : 'Pieces', place: 'Pieces' },
@@ -86,7 +88,7 @@ export function piecesPage(p: PiecesPage): Html {
     <div>
       ${found && html`<a class="back" href="/pieces">All pieces</a>`}
       <h1 id="about" tabindex="-1">${found ? titleOf(found) : html`${amount(p.pieces, 'piece')}, <span class="whole">in ${amount(p.colors.length, 'color')}</span>`}</h1>
-      <p class="lead" role="status">${found ? leadOf(found) : 'Tap a color or a piece to see what you have of it.'}</p>
+      <p class="lead" role="status">${found ? leadOf(found) : html`Tap a color or a piece to see what you have of it.${p.off > 0 && html` Not counted: <a href="/sets">${counted(p.off, 'set')} switched off</a>.`}`}</p>
     </div>
     <form class="find" action="/pieces" method="get" role="search">
       <label for="words">Look for</label>
