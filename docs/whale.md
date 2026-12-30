@@ -1,5 +1,7 @@
 # The White Whale Who Came Home
 
+**Set aside on 2026-12-30.** It passes all five rules, but a judge who had not designed it gave it 3.1 of 5, and 2 for finish; a build ships at 4.0 with nothing below 3. The canal street is built instead. What was learned is under [Taking it up again](#taking-it-up-again).
+
 ![Six sides](images/whale.jpg)
 
 The whale that once sank ships now carries a lighthouse on its back, to bring them home. Its keepers live in its belly: lift the island off to look in.
@@ -26,3 +28,24 @@ The whale that once sank ships now carries a lighthouse on its back, to bring th
 - The flippers sit in clips. The checker says they hold; a hand may push them down.
 - The checker looks at a build at rest. Lifting the whale by its body was not tested.
 - Both figures wear the same rescue uniform, the only one in the boxes.
+
+## Taking it up again
+
+`designs/whale-low.ts` is a second shape, without sea, island or room: its stand-ins use pieces that are not in the boxes, and it has only been checked for collisions.
+
+![Old and new: face and tail](images/whale-low.jpg)
+
+**Keep**
+
+- The line of the head from the first bare body.
+- The low waterline. The whale is cut off at the water, so half of the plain wall is gone.
+- Flukes whose curved edge leads, with a notch between them, on a stalk that rises from the water.
+- The 6 x 6 dome in the ring of the two round brow corners, and the boomerang as an eyebrow.
+
+**Missing**
+
+- From the front the low whale looks like an armored vehicle: upright round corners and a flat panel.
+- The fins are pucks, and the tops of the flukes are a patchwork.
+- The boxes hold 453 white pieces, but few curves and hardly any tiles: 5 of 1 x 2, 1 of 1 x 4, none of 2 x 2 or 2 x 4.
+
+**What would solve it.** All white: a dozen 2 x 4 or 2 x 2 tiles for the flukes, a pair of large wedge plates for swept fins, about eight 2 x 2 or 2 x 4 curved slopes for the flanks, and round corners two or three bricks high for the front of the head.

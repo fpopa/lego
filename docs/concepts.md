@@ -1,6 +1,6 @@
 # Three concepts for the trial build
 
-**The whale was chosen, and is finished: [whale.md](whale.md).** What follows is the choice as it was put. `designs/whale.ts` now holds the finished whale, no longer the rough one shown here.
+**The whale was built first and then set aside ([whale.md](whale.md)); the canal street is the one being built.** What follows is the choice as it was put. `designs/whale.ts` holds the whale that was built, no longer the rough one shown here.
 
 Rough builds, not finished ones: 262 to 449 real pieces each, all from the `count` stock of the 14 sets, all passing collision and connection. The finished models also pass the stability rule of `lego-2-stability` (eed11cf). In the steps as they are now, the street passes too; in the whale and the jukebox some pieces hang loose until a later step, which the full build has to mend. **Not checked:** building order, and whether a hand can reach. "Of" below is what the boxes hold.
 
