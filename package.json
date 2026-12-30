@@ -16,6 +16,7 @@
     "part": "node src/cli/part.ts",
     "validate": "node src/cli/validate.ts",
     "check-build": "node src/cli/check.ts",
+    "design": "node src/cli/design.ts",
     "render": "node src/cli/render.ts",
     "survey": "node src/cli/survey.ts",
     "typecheck": "tsc --noEmit",
