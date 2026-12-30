@@ -7,7 +7,7 @@ Small builds of about 120 to 350 pieces that need only a few boxes, sketched bef
 | Sketch | Idea | Boxes | What became of it |
 |---|---|---|---|
 | The Gold Tooth | A burglar tiptoes into the mouth of a sleeping crocodile, for its one gold tooth. The eye on the other side is open | 10698, 60455 | Built: [tooth.md](tooth.md). A third box, 40904, has the teeth |
-| The Stand-in | A cuckoo clock whose cuckoo has gone travelling. A frog does the hours | 31010, 40904 | Chosen |
+| The Stand-in | A cuckoo clock whose cuckoo has gone travelling. A frog does the hours | 31010, 40904 | Built: [clock.md](clock.md) |
 | Five More Minutes | A toaster in the morning. One slice is wide awake, the other still asleep | 10698 | Chosen, as the one for a child |
 | The High Dive | A frog on the highest board, and a very small pool | 31010 | Left: mostly a bare baseplate and stacks of 1 x 1 |
 | Snail Mail | A snail that carries the post office on its back | 31010, 10698 | Left: plain walls, and close to the tug's cottage on an island |
