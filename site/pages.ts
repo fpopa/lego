@@ -69,6 +69,9 @@ export interface Site {
 /** A brick from above, in the ink of the page. */
 const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="4" fill="#16222c"/><g fill="#e9b9a0"><circle cx="10.5" cy="10.5" r="4.5"/><circle cx="21.5" cy="10.5" r="4.5"/><circle cx="10.5" cy="21.5" r="4.5"/><circle cx="21.5" cy="21.5" r="4.5"/></g></svg>')}`;
 
+/** Who is behind the page. */
+export const OWNER = { name: 'Filip Popa', site: 'https://filippopa.com' } as const;
+
 interface Page {
   readonly title: string;
   readonly description: string;
@@ -102,9 +105,14 @@ ${script && site.script !== undefined && html`<script type="module" src="${root}
 `}</head>
 <body data-root="${root}" style="--page: ${color}">
 <a class="skip" href="#main">To the content</a>
-<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}#sets">Sets</a><a href="${root}#how">How it works</a><a href="${root}#yours">Use it</a></nav>
+<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}#sets">Sets</a><a href="${root}#how">How it works</a><a href="${root}#yours">Use it</a><a href="#contact">Contact</a></nav>
 <main id="main">${main}</main>
 <footer>
+  <div class="contact" id="contact">
+    <h2>Get in touch</h2>
+    <p><a href="${repo}/issues">Leave a message on GitHub</a>: that you like a build, a question, an idea, or a mistake you found. GitHub calls it an issue. Everybody can read it, and you need an account there.</p>
+    <p>The person behind ${NAME} is <a href="${OWNER.site}">${OWNER.name}</a>.</p>
+  </div>
   <div>
     <h2>Credits</h2>
     <p>Part shapes and colors: the <a href="https://www.ldraw.org">LDraw Parts Library</a> (<a href="https://library.ldraw.org/library/updates/complete.zip">download</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some also under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Changed here: converted to triangles and edge lines, with curves smoothed, and rounded to 0.02 LDraw units.</p>

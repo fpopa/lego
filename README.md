@@ -6,7 +6,7 @@ Tell it which sets you own, and an AI agent designs something new from their pie
 
 *Number Five and a Half: 840 pieces, all from the 14 sets below. There is a fifth house in this street. The mapmaker who lives in it left it off the map.*
 
-**[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md)
+**[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md) · [Get in touch](#get-in-touch)
 
 ## Nine builds so far
 
@@ -188,6 +188,10 @@ Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a 
 ## More to read
 
 [The home](docs/home.md) · [Instructions and 3D](docs/app.md) · [Pieces of your sets](docs/inventory.md) · [Writing a design](docs/designing.md) · [The checker](docs/checker.md) · [The build format](docs/build-format.md) · [Connection points](docs/connections.md) · [Pictures](docs/rendering.md) · [A whale that did not make it](docs/whale.md) · [Three first concepts](docs/concepts.md) · [Working on this repo](AGENTS.md)
+
+## Get in touch
+
+[Leave a message in the issues](https://github.com/fpopa/lego/issues): that you like a build, a question, an idea, or a mistake you found. The person behind this is [Filip Popa](https://filippopa.com).
 
 ## Thanks, and licenses
 
