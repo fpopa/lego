@@ -4,6 +4,16 @@
 npm run app          # prints the address; --open opens the browser
 ```
 
+## Builds
+
+Every build is a page of its own color, with its story, a large picture and how much of your pieces it takes. "Build it" opens the [instructions](app.md), or goes on at the step where you stopped; "Look around" opens the 3D view. The page of a build has more pictures, its colors, and which boxes to open: enough to have every piece, without any that can stay closed.
+
+The sets are compared with the build each time a page is opened. When pieces are missing, the build is not offered: the page says how many, and shows which, with the colors in which there are some to spare.
+
+As long as there is no build, the first page says so.
+
+## Your sets
+
 ![Sets, out of their boxes](images/home-sets.jpg)
 
 Your sets, each shown as all of its pieces, laid out by color. Type the number on a box to find a set: its picture, name, year and number of pieces are shown before it is added. "1 box" under a set opens the buttons for more boxes, fewer, or removing it, which can be undone.
@@ -14,19 +24,57 @@ Any set in the catalog can be added. Pieces for which there is no shape or no co
 
 In `~/.brick-builds/sets.json`, on this computer and outside the repo. `BRICK_SETS_FILE` names another file, for a trial. A file that cannot be read is never taken for an empty list: the page says what is wrong with it, and nothing is written.
 
+## Adding a build
+
+```sh
+npm run add-build -- designs/whale.json --name white-whale            # writes builds/white-whale/
+npm run add-build -- designs/whale.json --name white-whale --preview  # writes out/builds/white-whale/ instead
+npm run app -- --builds out/builds                                    # to look at a preview
+```
+
+It checks all five rules of the [checker](checker.md), with your sets as the inventory, and writes nothing unless each one passes. A preview is written in any case, but the home shows it only when they pass. In the folder are
+
+| File | What it is |
+|---|---|
+| `build.json` | A copy of the build file, byte for byte |
+| `about.json` | What its designer says about it. Made when it is missing, then yours to edit |
+| `cover.jpg`, `picture-1.jpg`, ... | 2000 x 1500, on the color of the page |
+| `report.json` | The verdict of each rule, the day, and the SHA-256 of the build file |
+
+`about.json`:
+
+```jsonc
+{
+  "story": "The whale that once sank ships now carries a lighthouse on its back.",  // one or two sentences
+  "page": "#7cc0c4",                           // the color of its pages; too dark for the text is refused
+  "side": { "angle": 35, "height": 18 },       // of the main picture: degrees around from the front, and up
+  "pictures": [{                               // up to 12 more; may be empty
+    "side": { "angle": 30, "height": 48 },
+    "caption": "Lift the island off: the keepers live in the belly.",
+    "leaveOut": ["island"]                     // optional: ids of sub-assemblies, to look inside
+  }],
+  "techniques": ["The tail is built sideways."],  // optional, three at most
+  "afterwards": "Turn the lamp."                  // optional: what to do with it when it is built
+}
+```
+
+After a change of the color or a side, run the command again for new pictures; until then the build is not shown. Words can change at any time.
+
 ## Which builds may appear
 
-`src/home/shelf.ts` decides it; no page uses it yet. A build is a folder with a `build.json` and a `report.json`, and it is shown only when
+`src/home/shelf.ts` decides it. A build is shown only when
 
-- the report has the SHA-256 of exactly that build file, and
-- each of the [checker](checker.md)'s five rules says "pass". "Unknown" is not a pass, and neither is a missing rule or a missing report.
+- its report has the SHA-256 of exactly that build file,
+- each of the five rules says "pass" in it: "unknown" is not a pass, and neither is a missing rule or a missing report, and
+- its `about.json` is right and its pictures were taken from it.
 
-What is kept back is listed with the reason.
+What is kept back is named in the terminal, with the reason.
 
 ## How it works
 
-- `src/server/home.ts` answers with whole pages, made by `src/home/pages.ts`. A change is a form that is sent and answered with the list. `src/app/home.ts` does the same without a reload, so the place on the page and the keyboard stay; without script everything still works.
+- `src/server/home.ts` answers with whole pages, made by `builds-page.ts` and `sets-page.ts` in `src/home/`. A change is a form that is sent and answered with the list. `src/app/home.ts` does the same without a reload, so the place on the page and the keyboard stay; without script everything still works.
 - It runs on this computer only, and takes changes only from its own pages.
-- `src/home/set-pictures.ts` takes the pictures of sets, with the installed Chrome, one after the other when they are first needed: about half a second to a second each, up to ten for 10,000 pieces. They stay in `pictures/` in the data folder, are made again after a new download or a change in the code that draws them, and are deleted when nobody has looked for two weeks. `src/home/layout.ts` puts the pieces in rows.
+- `src/home/pictures.ts` takes the pictures of sets and of missing pieces, with the installed Chrome, one after the other when they are first needed: about half a second to a second each, up to ten for 10,000 pieces. They stay in `pictures/` in the data folder, are made again after a new download or a change in the code that draws them, and are deleted when nobody has looked for two weeks. `src/home/layout.ts` puts the pieces in rows.
 - The pictures stand on the page without an edge: `page` in a `PictureRequest` gives them exactly the page's color, and lets shadows end before the picture does.
-- The name is in one place, `NAME` in `pages.ts`.
+- The step where you stopped in each build is in `places.json`, beside the list of sets.
+- The name is in one place, `NAME` in `shell.ts`.

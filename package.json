@@ -10,6 +10,7 @@
   "scripts": {
     "data": "node src/data/fetch.ts",
     "app": "node src/cli/app.ts",
+    "add-build": "node src/cli/add-build.ts",
     "data:sets": "node src/catalog/fetch.ts",
     "inventory": "node src/cli/inventory.ts",
     "part": "node src/cli/part.ts",

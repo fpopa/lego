@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Brick build</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body data-mode="loading">
     <canvas id="view" tabindex="0" role="img" aria-label="The build"></canvas>
 
     <header>
-      <h1 id="title"></h1>
+      <div class="title">
+        <a id="leave" href="./" aria-label="Back to the page of this build" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" /></svg></a>
+        <h1 id="title"></h1>
+      </div>
       <div class="modes" role="group" aria-label="View">
         <button type="button" id="mode-steps">Instructions</button>
         <button type="button" id="mode-3d">3D view</button>
@@ -74,6 +77,6 @@
     </dialog>
 
     <p id="message" role="status">Getting the parts ready…</p>
-    <script type="module" src="./main.ts"></script>
+    <script type="module" src="/main.ts"></script>
   </body>
 </html>

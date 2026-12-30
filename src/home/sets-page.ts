@@ -1,11 +1,9 @@
-/** The pages of the book, from data to HTML. No disk, no catalog. */
+/** The page with your sets, from data to HTML. No disk, no catalog. */
 import type { SetInfo } from '../catalog/contents.ts';
-import { amount, capital, counted, html, type Content, type Html } from './html.ts';
+import { amount, capital, counted, html, type Html } from './html.ts';
 import { PICTURE } from './layout.ts';
 import { MOST_BOXES, type LookUp } from './my-sets.ts';
-
-/** The one place for the name. */
-export const NAME = 'On hand';
+import { findForm, page } from './shell.ts';
 
 export interface ShownSet extends SetInfo {
   readonly boxes: number;
@@ -31,17 +29,14 @@ export function setsPage({ sets, unknown, search, removed }: SetsPage): Html {
   const none = sets.length === 0 && unknown.length === 0;
   const title = none ? 'Which sets do you have?' : html`${capital(counted(sets.length, 'set'))}, <span class="whole">out of ${boxes === 1 ? 'its box' : 'their boxes'}</span>`;
   return page(
-    'Sets',
+    { title: 'Sets', place: 'Sets' },
     html`<section class="sets">
   <header>
     <div>
       <h1>${title}</h1>
       <p class="lead">${none ? 'Type the number on a box. What you have decides what you can build.' : `${amount(total, 'piece')} in all. Each picture is one box, laid out by color.`}</p>
     </div>
-    <form class="find" action="/sets" method="get" role="search">
-      <label for="find">Add a set</label>
-      <div><input id="find" name="find" inputmode="numeric" autocomplete="off" placeholder="Number on the box" value="${search?.typed}"><button class="go">Find</button></div>
-    </form>
+    ${findForm(search?.typed)}
   </header>
   <div role="status">${search && answer(search.answer, sets)}</div>
   <ul class="grid">${sets.map((s, i) => tile(s, i))}</ul>
@@ -101,30 +96,4 @@ function picture({ set, name, pieces, undrawn }: ShownSet, late = false): Html {
 /** As on the box, unless the set is not the first with that number. */
 function number({ set }: SetInfo): string {
   return set.replace(/-1$/, '');
-}
-
-export function messagePage(title: string, message: string): Html {
-  return page(title, html`<section class="message"><h1>${title}</h1><p class="lead">${message}</p><p><a class="go" href="/sets">To your sets</a></p></section>`);
-}
-
-function page(title: string, main: Content): Html {
-  return html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · ${NAME}</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/home.css">
-<script type="module" src="/home.ts"></script>
-</head>
-<body>
-<nav><a class="name" href="/">${NAME}</a><a href="/sets" ${title === 'Sets' && html`aria-current="page"`}>Sets</a></nav>
-<main>${main}</main>
-<footer>
-<p>Part shapes: <a href="https://www.ldraw.org">LDraw Parts Library</a>, converted, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sets and their pieces: <a href="https://rebrickable.com">Rebrickable</a>, through <a href="https://github.com/ojuuji/rb.db">rb.db</a>.</p>
-<p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this.</p>
-</footer>
-</body>
-</html>`;
 }

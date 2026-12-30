@@ -36,6 +36,8 @@ async function send(form: HTMLFormElement): Promise<void> {
 
 document.addEventListener('submit', (event) => {
   const form = event.target as HTMLFormElement;
+  // From another page the browser goes there.
+  if (new URL(form.action).pathname !== location.pathname) return;
   event.preventDefault();
   // When the server is gone, the browser says so better than we could.
   send(form).catch(() => form.submit());

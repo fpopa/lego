@@ -10,6 +10,7 @@ import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { launchChrome } from '../../src/headless/chrome.ts';
 import { MySets } from '../../src/home/my-sets.ts';
+import { Places } from '../../src/home/places.ts';
 import { startHome } from '../../src/server/home.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'lego-home-'));
@@ -19,7 +20,7 @@ let server: ViteDevServer;
 let browser: Browser;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, port: 5500 });
+  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5500 });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
@@ -50,7 +51,7 @@ function send(headers: Record<string, string>, body: string): Promise<number> {
 
 it('finds a set, shows it, adds it, changes its boxes, removes it and brings it back', async () => {
   const { page, errors } = await open();
-  expect(await page.$eval('h1', (e) => e.textContent)).toBe('Which sets do you have?');
+  expect(await page.$eval('h1', (e) => e.textContent)).toBe('What could your bricks become?');
   await page.type('#find', '60411');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.found');

@@ -1,4 +1,5 @@
 /** Serves the app with one build file, on this computer only. Node only. */
+import type { ServerResponse } from 'node:http';
 import { basename, resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import { DATA_PATH, WAYS_PATH, type AppData } from '../app/data.ts';
@@ -21,35 +22,55 @@ export function startApp({ file, library, ...options }: AppOptions): Promise<Vit
 
 /** The build as `AppData`, read again on every request. The page reloads when the file changes. */
 function buildData(file: string, library: Library): Plugin {
-  const shapeOf = openShapes(library);
-  const ways = new Ways();
+  const answers = new BuildAnswers(library);
   return {
     name: 'build-data',
     // Called when the server closes.
-    buildEnd: () => ways.stop(),
+    buildEnd: () => answers.stop(),
     configureServer(server) {
       server.watcher.add(file);
       server.watcher.on('change', (changed) => {
         if (resolve(changed) === file) server.ws.send({ type: 'full-reload' });
       });
-      const answer = (path: string, type: string, make: (build: Build) => Promise<string> | Uint8Array): void => {
-        server.middlewares.use(path, async (_request, response) => {
-          const reply = (status: number, kind: string, body: string | Uint8Array): void => {
-            response.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': kind }).end(body);
-          };
+      for (const path of [DATA_PATH, WAYS_PATH] as const) {
+        server.middlewares.use(`/${path}`, async (_request, response) => {
           const result = readBuild(file, library);
-          if (!result.ok) return reply(422, 'text/plain; charset=utf-8', describeProblems(basename(file), result));
-          try {
-            reply(200, type, await make(result.build));
-          } catch (error) {
-            reply(500, 'text/plain; charset=utf-8', (error as Error).message);
-          }
+          if (result.ok) await answers.send(response, path, result.build);
+          else sendText(response, 422, describeProblems(basename(file), result));
         });
-      };
-      answer(DATA_PATH, 'application/octet-stream', (build) => pack(appData(build, library, shapeOf)));
-      answer(WAYS_PATH, 'application/json', (build) => ways.of(build));
+      }
     },
   };
+}
+
+/** What the page of a build asks for. */
+export class BuildAnswers {
+  readonly #library: Library;
+  readonly #shapeOf: (part: string) => PartShape;
+  readonly #ways = new Ways();
+
+  constructor(library: Library) {
+    this.#library = library;
+    this.#shapeOf = openShapes(library);
+  }
+
+  async send(response: ServerResponse, path: typeof DATA_PATH | typeof WAYS_PATH, build: Build): Promise<void> {
+    try {
+      const [type, body] =
+        path === DATA_PATH ? ['application/octet-stream', pack(appData(build, this.#library, this.#shapeOf))] : ['application/json', await this.#ways.of(build)];
+      response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': type }).end(body);
+    } catch (error) {
+      sendText(response, 500, (error as Error).message);
+    }
+  }
+
+  stop(): void {
+    this.#ways.stop();
+  }
+}
+
+function sendText(response: ServerResponse, status: number, text: string): void {
+  response.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }).end(text);
 }
 
 export function appData(build: Build, library: Library, shapeOf: (part: string) => PartShape): AppData {

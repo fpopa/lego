@@ -1,4 +1,4 @@
-/** Runs inside headless Chrome: takes a model, gives back PNG pictures. */
+/** Runs inside headless Chrome: takes a model, gives back pictures. */
 import { unpack, type RenderModel } from './model.ts';
 import { buildScene, PartStore } from './scene.ts';
 import { Studio } from './studio.ts';
@@ -20,6 +20,8 @@ export interface PictureRequest {
   readonly columns?: number;
   /** The color of the page the picture is for: it has no visible edge there. Without it, a photo studio. */
   readonly page?: string;
+  /** For JPEG pictures, with this quality up to 1. Without it, PNG. */
+  readonly jpeg?: number;
 }
 
 declare global {
@@ -27,7 +29,7 @@ declare global {
   var takePictures: (model: string, request: PictureRequest) => string[];
 }
 
-globalThis.takePictures = (text, { shots, width, height, samples, columns, page }) => {
+globalThis.takePictures = (text, { shots, width, height, samples, columns, page, jpeg }) => {
   const canvas = document.createElement('canvas');
   const studio = new Studio(canvas);
   studio.resize(width, height);
@@ -41,7 +43,8 @@ globalThis.takePictures = (text, { shots, width, height, samples, columns, page 
     studio.present();
     return canvas;
   };
-  if (columns === undefined) return shots.map((shot) => take(shot).toDataURL('image/png'));
+  const file = (picture: HTMLCanvasElement): string => (jpeg === undefined ? picture.toDataURL('image/png') : picture.toDataURL('image/jpeg', jpeg));
+  if (columns === undefined) return shots.map((shot) => file(take(shot)));
 
   const strip = Math.round(height * 0.075);
   const gap = Math.round(width * 0.012);
@@ -61,5 +64,5 @@ globalThis.takePictures = (text, { shots, width, height, samples, columns, page 
     draw.drawImage(take(shot), x, y);
     draw.fillText(shot.label ?? '', x + Math.round(strip * 0.2), y + height + strip / 2);
   });
-  return [sheet.toDataURL('image/png')];
+  return [file(sheet)];
 };

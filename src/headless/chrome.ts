@@ -5,7 +5,7 @@ import puppeteer, { type Browser } from 'puppeteer-core';
 import { pack, type RenderModel } from '../render/model.ts';
 import type { PictureRequest } from '../render/page.ts';
 
-/** PNG files, one per shot, or a single contact sheet when the request has `columns`. */
+/** PNG files, or JPEG ones, one per shot, or a single contact sheet when the request has `columns`. */
 export async function takePictures(model: RenderModel, request: PictureRequest): Promise<Buffer[]> {
   const bundle = await build({
     entryPoints: [join(import.meta.dirname, '../render/page.ts')],

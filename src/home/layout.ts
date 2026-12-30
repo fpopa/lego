@@ -6,6 +6,8 @@ import type { Vec3 } from '../transform.ts';
 export const TABLE = '#eff1f2';
 /** In CSS pixels; there are two pixels to each. */
 export const PICTURE = { width: 640, height: 486 };
+/** Of all colored pieces together. */
+export const WIDE = { width: 1440, height: 620 };
 
 export interface Laid {
   /** LDraw's id and color. */
@@ -98,6 +100,11 @@ function rowsOf(pieces: readonly Piece[], width: number): Piece[][] {
     taken += p.width + GAP;
   }
   return rows;
+}
+
+/** Neither white, gray nor black. */
+export function isColored(value: string): boolean {
+  return rankOf(value) < 1000;
 }
 
 /** Where a color comes: 0 to 360 around the rainbow, and then from white to black. */
