@@ -129,8 +129,8 @@ function tellLooks(): void {
     measure.spots.slice(0, LOOKED_AT).forEach((spot, i) => {
       const named = spot.pieces.slice(0, 3).map((n) => {
         const p = model.pieces[n]!;
-        // The line that places it. The ones it was called from would drown the list.
-        const line = live?.lineOf(p.path)?.split(', ')[0];
+        // The line that places it and the one that called it: more of them would drown the list.
+        const line = live?.lineOf(p.path)?.split(', ').slice(0, 2).join(', ');
         return `${p.path} (${p.part} in ${p.color}${line === undefined ? '' : `, ${line}`})`;
       });
       const more = spot.pieces.length - named.length;
