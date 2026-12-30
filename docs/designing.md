@@ -35,7 +35,7 @@ Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design
 | On a side | `const side = b.surface(piece, facing(isStud, [0, 0, -1]))`, then `b.put(..., { on: side })`. Cell 0, 0 is that stud's; `z` runs up |
 | Anything else | `b.join(part, color, ownPoint, piece, itsPoint, { turn, slide, flip })` for a bar in a clip, a pin, a hinge |
 | A whole layer | `course(b, level, drawing, palette)`: a string per row, a letter per color. It picks bricks (or `kinds: PLATES`) that are in stock and tie the pieces below together. A letter with several colors takes what is there: for what nobody sees. `resting: true` refuses pieces with nothing under them, for a floor that spans gaps |
-| A sub-assembly | `b.assembly(key, title, () => { ... })`: what is placed inside is built on its own and goes on as one, in the running step. Places stay the same as outside |
+| A sub-assembly | `b.assembly(key, title, () => { ... })`: what is placed inside is built on its own and goes on as one, in the running step. Places stay the same as outside. With a place and a rotation as the last argument it has a frame of its own, for what is tilted as a whole: the head in `designs/tooth.ts` is built level and hangs open at 45 degrees |
 | Somebody to wear what LDraw lacks | `b.place('76382', WHITE, at, { yours: { part: '973c27h01pr4202', look: 'blue overalls' } })`, also in `put` and `join`: a torso, legs or a head that `npm run inventory` lists as similar, by its number there. The picture shows it plain, with its arms and hands in their colors, and the steps say "Yours has blue overalls" |
 | For later | `b.stock.hold(part, color, n)` keeps pieces back until the function it returns is called |
 

@@ -5,6 +5,7 @@ import jukebox from '../../designs/jukebox.ts';
 import robot from '../../designs/robot.ts';
 import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
+import tooth, { headAt } from '../../designs/tooth.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
@@ -153,6 +154,18 @@ test('a sub-assembly is built on its own, and goes on in the step that was runni
   expect(() => b.assembly('top', 'Top', () => {})).toThrow('"top" already');
 });
 
+test('a sub-assembly with a frame of its own goes where that frame is', async () => {
+  const b = builder('3001');
+  b.put('3001', 4, 0, 0, { level: 0 });
+  const quarter = { position: [80, 0, 0], rotation: [0, 0, -1, 0, 1, 0, 1, 0, 0] } as const;
+  b.assembly('top', 'Top', () => void b.put('3001', 4, 0, 0, { level: 3 }), quarter);
+  const build = b.build('Test', 'Test');
+  expect(build.steps[0]!.add[1]).toEqual({ id: 'top', assembly: 'top', position: [80, 0, 0], rotation: [0, 0, -1, 0, 1, 0, 1, 0, 0] });
+  // Four studs along z now, across the end of the brick below.
+  expect(flattenBuild(build)[1]!.position).toEqual([60, -48, 40]);
+  expect(await verdicts(b)).toEqual(SOUND);
+});
+
 test('a long step is split from the bottom up, and each piece joins what is there', async () => {
   const b = builder('3001');
   b.step('Tower');
@@ -177,7 +190,7 @@ test('along a line, a wide wall goes on piece by piece, each after what it stand
 });
 
 const catalog = openCatalog();
-test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot]] as const)(
+test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -190,10 +203,26 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test.each([['whale', whale], ['sewing', sewing], ['robot', robot]] as const)('the %s passes all five rules', async (_, design) => {
+test.each([['whale', whale], ['sewing', sewing], ['robot', robot], ['tooth', tooth]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);
+
+test('the mouth of the crocodile shuts, and opens as far as it stands, without touching anything', async () => {
+  const build = runDesign(tooth, library, new Stock(countPieces(tooth.sets, catalog, library).lines));
+  const at = async (open: number, burglar: boolean): Promise<string[]> => {
+    const steps = build.steps
+      .map((s) => ({ ...s, add: s.add.filter((p) => burglar || p.id !== 'burglar').map((p) => (p.id === 'head' ? { ...p, ...headAt(open) } : p)) }))
+      .filter((s) => s.add.length > 0);
+    const { burglar: him, ...others } = build.assemblies!;
+    const parsed = parseBuild({ ...build, steps, assemblies: burglar ? { ...others, burglar: him } : others });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems));
+    return (await checkBuild(parsed.build, library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`);
+  };
+  for (let open = 0; open <= 45; open += 4.5) expect([open, ...(await at(open, false))]).toEqual([open, ...SOUND]);
+  // The hinge clicks at 22.5 and 45 degrees. At the first the teeth have him.
+  expect([(await at(45, true))[0], (await at(22.5, true))[0]]).toEqual(['collision: pass', 'collision: fail']);
+});
 
 test('the street passes all five rules, also with the hidden house lifted out', async () => {
   const { lines } = countPieces(street.sets, catalog, library);
