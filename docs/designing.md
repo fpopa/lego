@@ -18,7 +18,7 @@ Limits:
 
 - `put` does not look for obstacles, and `course` prefers a good bond but does not promise one. The checker finds both; read its report after every change.
 - `course` gives the same bricks for the same drawing and stock. A change low in a design can change the bricks above it.
-- `perStep` in a design splits longer steps ([`pace.ts`](../src/design/pace.ts)), from the bottom up, each piece after one it joins; the last step may have two more. Only within a step you wrote: start a new `b.step` where the order matters, such as before a part that is pushed in from below.
+- `perStep` in a design splits longer steps ([`pace.ts`](../src/design/pace.ts)), from the bottom up, each piece after one it joins; the last step may have two more. `along` names, for the title of a step, a line that its pieces follow instead, such as around a frame: a wide wall then locks as it grows, rather than lying loose until its second layer. Only within a step you wrote: start a new `b.step` where the order matters, such as before a part that is pushed in from below.
 - A sub-assembly is placed once. For copies, call it again with another key.
 
 ## Before you start, and before you show it

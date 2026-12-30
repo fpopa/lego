@@ -4,13 +4,13 @@
 
 The country is a quilt, and somebody has to sew the roads into it. A sewing machine puts in the white line, stitch by stitch, and a road crew looks after the seam.
 
-601 pieces of 82 kinds, 104 steps, two sub-assemblies: the arm, and the head in it. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/sewing.ts`; `npm run app -- designs/sewing.json --open` shows the steps.
+617 pieces of 87 kinds, 107 steps, two sub-assemblies: the arm, and the head in it. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/sewing.ts`; `npm run app -- designs/sewing.json --open` shows the steps.
 
 ## What is on it
 
 | Part | What is there |
 |---|---|
-| Machine | White and turquoise, with a reel of thread, eight stitches to choose from, a stitch counter, a vent at the back and a hand wheel |
+| Machine | White and turquoise, with a reel of thread and a ring to lead it through, eight stitches to choose from, a dial and a red knob beside the needle, two vents at the back and a hand wheel |
 | Needle and foot | A gray needle that comes out of the road, and a black foot with two curved toes on a white bar behind it. In front of them lie the stitches; behind them the road is still bare |
 | Quilt | A lake, a plowed field and a meadow to the left; grain, tulips and grass to the right. It hangs over the front of the table in patches of triangles, and the road hangs over the front and the back |
 | Road crew | One with a crowbar, one with binoculars at the needle, one who has picked flowers; cones, and a sign |
@@ -28,13 +28,15 @@ The country is a quilt, and somebody has to sew the roads into it. A sewing mach
 
 - The arm is built in the hand and set down in one go, onto the pillar, the needle and the bar of the foot.
 - The patches at the front and the road at the back are built sideways, on bricks in the lowest layer whose studs point out. So are the front and back of the pillar, the front of the arm and the round face of the head.
-- The reel is two train wheels on an axle, with round bricks between them. The hand wheel is a third.
-- The table is hollow. Four rows of plates on posts carry its top; `resting` in `course` keeps plates from being laid into the gaps.
+- The reel is two wheel rims with deep grooves between two train wheels, on an axle that stands in a round brick inside the arm. The hand wheel is a third train wheel.
+- The table is hollow. Its frame is built around, from one corner back to it, and locks as it grows. Then come four times three posts, each with a row of long plates that reaches from wall to wall. On the table no piece lies loose for more than one step.
 - The road is smooth except for four studs under the foot, which hold it.
 
 ## Weak points
 
-- **No thread runs from the reel to the needle.** Bars were tried in its place, and looked like plumbing. People who saw only the picture named this, and the two thin rods of needle and foot, as the least clear part. All of them still saw a sewing machine first, and told the joke without help.
+- **Needle and foot are two thin gray rods**, without a point or an eye.
+- **No thread runs from the reel to the needle.** There is no string in the sets, and bars in its place looked like plumbing. So the ring beside the reel leads nothing.
+- AI viewers who were given only the picture named these two first, in every round. All of them still saw a sewing machine first, and told the joke without help.
 - The right side of the quilt has many colors on little space.
 - The three vests are drawn plain. The real ones have stripes or pockets, and the steps say so.
 - Studs show on the fields, on purpose.

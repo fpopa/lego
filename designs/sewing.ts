@@ -210,6 +210,7 @@ const [QUILT, ROAD] = [7, 15];
 const BIG: typeof PLATES = [{ part: '3028', long: 12, deep: 6 }, { part: '3033', long: 10, deep: 6 }, { part: '3958', long: 6, deep: 6 }, { part: '4282', long: 16, deep: 2 }, { part: '91988', long: 14, deep: 2 }, { part: '3832', long: 10, deep: 2 }, ...PLATES];
 
 const FRAME = 'The frame of the table';
+const POSTS = 'Three posts';
 /** Around the table, from the front left corner by the right: how far along the wall a place is. */
 const around = ([px, , pz]: Vec3): number => {
   const [x, z] = [px / 20, pz / 20];
@@ -257,8 +258,9 @@ function table(b: Builder): void {
     }), { ...C, N: NOUGAT, K: BLACK });
   }
   for (const { z, plates, posts } of RIBS) {
-    b.step('Three posts, and what they carry');
+    b.step(POSTS);
     for (const x of posts) for (const level of [0, 3, 6]) course(b, level, ['XX', 'XX'], C, { x, z });
+    b.step('What they carry');
     let x = 1;
     for (const [part, color, long] of plates) {
       b.put(part, color, x, z, { level: 9 });
@@ -267,6 +269,7 @@ function table(b: Builder): void {
   }
   b.step('One more post, for the pillar');
   for (const level of [0, 3, 6]) course(b, level, ['XX', 'XX'], C, { x: 4, z: 16 });
+  b.step('What it carries');
   b.put('3795', LIGHT, 1, 16, { level: 9 });
   b.step('Its top');
   const rib = (z: number): boolean => RIBS.some((r) => z >= r.z && z < r.z + 2);
@@ -445,7 +448,7 @@ function crew(b: Builder): void {
 }
 
 export default {
-  title: 'The Seam', description: 'A sewing machine sews the white line of a road into a country made of patchwork, and a road crew looks after the seam.', sets: SETS, perStep: 8, along: { [FRAME]: around },
+  title: 'The Seam', description: 'A sewing machine sews the white line of a road into a country made of patchwork, and a road crew looks after the seam.', sets: SETS, perStep: 8, along: { [FRAME]: around, [POSTS]: ([x]) => x },
   design(b: Builder) {
     const free = [b.stock.hold('3795', WHITE, 6), b.stock.hold('3034', WHITE, 4), b.stock.hold('3032', WHITE, 2), b.stock.hold('3029', WHITE, 1), b.stock.hold('3031', WHITE, 2), b.stock.hold('3710', WHITE, 24), b.stock.hold('3023b', WHITE, 10)];
     const kept = ([['3795', LIME, 2], ['3031', LIME, 2], ['3710', LIME, 8], ['3022', LIME, 2], ['3031', BROWN, 1], ['3795', BROWN, 4], ['3021', BROWN, 8],

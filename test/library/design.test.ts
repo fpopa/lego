@@ -161,6 +161,19 @@ test('a long step is split from the bottom up, and each piece joins what is ther
   expect((await checkBuild(build, library)).verdict).toBe('pass');
 });
 
+test('along a line, a wide wall goes on piece by piece, each after what it stands on', async () => {
+  const b = builder('3001');
+  b.step('Wall');
+  // Three bricks at the bottom, and two above that tie them.
+  for (const x of [0, 4, 8]) b.put('3001', 4, x, 0, { level: 0 });
+  for (const x of [2, 6]) b.put('3001', 4, x, 0, { level: 3 });
+  const drawn = b.build('Test', 'Test');
+  const along = pace(drawn, library, 3, { Wall: ([x]) => x });
+  expect(along.steps.flatMap((s) => s.add.map((p) => `${p.position[0] / 20 - 2} ${-p.position[1] / 24 - 1}`)))
+    .toEqual(['0 0', '4 0', '2 1', '8 0', '6 1']);
+  expect((await checkBuild(along, library)).verdict).toBe('pass');
+});
+
 const catalog = openCatalog();
 test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
