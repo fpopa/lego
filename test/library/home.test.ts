@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { Dismissed } from '../../src/home/dismissed.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Places } from '../../src/home/places.ts';
 import { startHome } from '../../src/server/home.ts';
@@ -20,7 +21,7 @@ let server: ViteDevServer;
 let browser: Browser;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5500, cache: 'test-home' });
+  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf: join(folder, 'builds'), port: 5500, cache: 'test-home' });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
