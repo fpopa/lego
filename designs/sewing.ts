@@ -172,15 +172,21 @@ function casing(b: Builder): void {
   const vent = b.put('11211', WHITE, x + 2, z + 3, { level: ARM, turn: 2 });
   lay(ARM, ['..WW']);
   for (const level of [ARM + 3, ARM + 6]) lay(level, ['..WW', '...W', '...W', '..WW']);
-  b.step('The lid of the head');
+  b.step('A band around the head');
   lay(ARM + 9, ['TTTT', 'T..T', 'T..T', 'TTTT'], PLATES);
-  lay(ARM + 10, ['WWWW', 'W..W', 'W..W', 'WWWW'], PLATES);
-  b.put('45677', WHITE, x, z, { level: ARM + 11, turn: 1 });
-  // The lid comes off, to see the crank at work.
-  b.put('3069b', WHITE, x, z + 1, { level: ARM + 13, turn: 1 });
   const dial = b.surface(knob, nth(front, 0));
   b.put('4032a', BLACK, 0, 0, { on: dial, level: 0 });
   b.put('14769', WHITE, 0, 0, { on: dial, level: 1 });
+  b.step('The lid comes off, to see the crank');
+  b.assembly('lid', 'The lid', () => {
+    b.step('The lid');
+    for (const i of [0, 3]) {
+      b.put('3710', WHITE, x + i, z, { level: ARM + 10, turn: 1 });
+      b.put('3023b', WHITE, x + 1, z + i, { level: ARM + 10 });
+    }
+    b.put('45677', WHITE, x, z, { level: ARM + 11, turn: 1 });
+    b.put('3069b', WHITE, x, z + 1, { level: ARM + 13, turn: 1 });
+  });
   b.step('A vent behind');
   const behind = b.surface(vent, nth(front, 0));
   b.put('3031', WHITE, 0, -3, { on: behind, level: 0 });
@@ -216,6 +222,7 @@ function head(b: Builder): void {
   const { pin, top, spin } = linkage(TURNED * Math.PI / 180);
   // Its plate stands on end, with the studs away from the crank.
   b.place('42445', LIGHT, { position: [NEEDLE_X + 4, top[0] + CRANK.plate, NEEDLE_Z], rotation: HANGING });
+  b.step('The crank that lifts it');
   // The link's length runs from the crank's pin to the needle. A round plate on either side keeps it clear of the other studs.
   const link = facingRight((top[0] - pin[0]) / CRANK.link, (top[1] - pin[1]) / CRANK.link);
   const at = (part: string, color: number, side: number, [y, z]: readonly [number, number], rotation: Mat3): void => { b.place(part, color, { position: [NEEDLE_X + side, y, z], rotation }); };
