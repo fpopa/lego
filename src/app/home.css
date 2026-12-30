@@ -1,0 +1,101 @@
+@import '@fontsource/young-serif/400.css';
+@import '@fontsource-variable/figtree/wght.css';
+
+:root {
+  --ink: #16222c;
+  --quiet: #4b5a66;
+  --line: #c3cbd1;
+  /* The same as TABLE in set-pictures.ts, which the pictures are made on. */
+  --table: #eff1f2;
+  --side: 56px;
+  color-scheme: light;
+  font: 17px/1.5 'Figtree Variable', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--table);
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p, ul { margin: 0; padding: 0; }
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1; }
+a { color: inherit; text-underline-offset: 3px; }
+h1, h2 { font-family: 'Young Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.012em; line-height: 1.08; text-wrap: balance; }
+h1 { font-size: clamp(36px, 4.6vw, 64px); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { opacity: 0.35; cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+nav { display: flex; align-items: center; gap: 8px; padding: 22px var(--side); }
+nav a { padding: 10px 14px; text-decoration: none; font-weight: 600; }
+nav a:last-child { margin-right: -14px; }
+nav .name { margin: 0 auto 0 -14px; font: 24px/1.2 'Young Serif', Georgia, serif; }
+nav [aria-current] { text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 8px; }
+
+.lead { margin-top: 18px; font-size: 20px; max-width: 34em; }
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 26px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.plain { padding: 10px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+section { padding: 48px var(--side) 96px; }
+.sets header { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 64px; }
+.sets header > div { max-width: 760px; }
+.find label { display: block; margin-bottom: 8px; font-weight: 600; }
+.find div { display: flex; gap: 8px; }
+.find input { width: 230px; height: 52px; padding: 0 22px; border: 2px solid var(--ink); border-radius: 26px; background: #fff; }
+.find input::placeholder { color: var(--quiet); opacity: 1; }
+
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 32px; padding: 14px 0; border-block: 1px solid var(--line); font-size: 18px; }
+.undo { position: fixed; z-index: 1; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 18px; padding: 8px 26px; border-radius: 28px; background: var(--ink); color: #fff; }
+.undo button { white-space: nowrap; }
+.undo :focus-visible { outline-color: #fff; }
+.found { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 40px; padding: 28px 0; border-block: 1px solid var(--line); }
+.found h2 { font-size: clamp(30px, 3.4vw, 48px); }
+.found p { margin-top: 12px; }
+.found form { margin-top: 24px; }
+.others { max-height: 8em; overflow: auto; color: var(--quiet); }
+
+.grid { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px 32px; margin-top: 56px; }
+.grid li { color: var(--quiet); }
+.grid h2 { margin: 12px 0 4px; font-size: 22px; line-height: 1.2; color: var(--ink); }
+/* The newest one is large, where there is a row to stand beside it. */
+.grid li:first-child:not(:last-child) { grid-area: span 2 / span 2; }
+.grid li:first-child:not(:last-child) h2 { font-size: 36px; }
+.whole { white-space: nowrap; }
+img { display: block; width: 100%; height: auto; }
+/* Until it is made: rows on a table, as faint as can be. */
+.picture { position: relative; }
+.picture:has(.waiting)::before { content: ''; position: absolute; inset: 11% 13%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); background: repeating-linear-gradient(#dfe4e7 0 12px, #0000 12px 19px); }
+.waiting { opacity: 0; }
+.picture.none { display: grid; place-items: center; aspect-ratio: 640 / 486; margin: 0; padding: 0 12%; text-align: center; color: var(--quiet); }
+
+details { width: fit-content; }
+summary { width: fit-content; min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink); }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.boxes { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.boxes button:not(.plain) { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 22px; font-size: 20px; line-height: 1; }
+.boxes .plain { min-height: 44px; margin-left: 8px; }
+
+.message p { margin-top: 24px; }
+footer { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
+
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  :root { --side: 20px; }
+  nav { padding-block: 12px; }
+  section { padding: 24px var(--side) 64px; }
+  .sets header { flex-direction: column; align-items: stretch; }
+  .find input { flex: 1; width: 0; }
+  .lead { font-size: 18px; }
+  .found { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; margin-top: 36px; font-size: 15px; }
+  .grid h2 { font-size: 18px; }
+  .grid li:first-child:not(:last-child) { grid-area: auto / span 2; }
+  .grid li:first-child:not(:last-child) h2 { font-size: 27px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  img { transition: opacity 0.4s; }
+}
