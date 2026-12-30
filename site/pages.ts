@@ -155,7 +155,7 @@ export function indexPage(site: Site): Html {
 
 ${pile(site)}
 
-<section class="shelf" id="builds" aria-label="The builds">${builds.map((b, i) => spread(site, b, i))}</section>
+<section class="shelf" id="builds" aria-label="The builds">${builds.map((b, i) => spread(site, b, i === 0 || (i % 2 === 1 && i === builds.length - 1)))}</section>
 
 ${how(site)}
 
@@ -202,7 +202,8 @@ function pile(site: Site): Html {
 </style>`;
 }
 
-function spread(site: Site, b: SiteBuild, i: number): Html {
+/** Wide ones have a row to themselves, as home.css decides by their place. */
+function spread(site: Site, b: SiteBuild, wide: boolean): Html {
   const at = `${site.root}builds/${b.name}/`;
   return html`<article class="spread" id="${b.name}" style="--page: ${b.about.page}">
   <div class="words">
@@ -211,7 +212,7 @@ function spread(site: Site, b: SiteBuild, i: number): Html {
     ${acts(site, b)}
     <p class="more"><a href="${at}">More pictures, and how it is made</a></p>
   </div>
-  ${photo(site, b, 'cover', b.title, i % 3 === 0 ? `${PHONE} 100vw, 68vw` : `${PHONE} 100vw, 50vw`)}
+  ${photo(site, b, 'cover', b.title, wide ? `${PHONE} 100vw, 68vw` : `${PHONE} 100vw, 50vw`)}
   ${share(site, b)}
 </article>`;
 }
@@ -259,10 +260,23 @@ function how(site: Site): Html {
     return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 35vw, 20vw`)}<h4>${title}</h4><p>${asks}</p><blockquote>${says}</blockquote></li>`;
   })}</ul>
   <figure class="whale">${image(site, 'whale', WIDTHS.small, SIZES.small, 'A white whale with a lighthouse on its back', `${PHONE} 100vw, 40vw`)}
-  <figcaption><h3>Passing is not enough</h3><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is 4.0. It was set aside, and the canal street was built instead.</p>
-  <p>The three builds on this page come close to the aim and do not reach it: judges gave the sewing machine 3.97, the street 3.94 and the tug 3.84. Whether they stay is for their owner to say.</p></figcaption></figure>
+  <figcaption><h3>Passing is not enough</h3><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is ${AIM.toFixed(1)}. It was set aside, and the canal street was built instead.</p>
+  ${judgedLine(builds)}</figcaption></figure>
   ${grown && html`<div class="booklet"><h3>From the first step to the last</h3>${growth(site, grown)}</div>`}
 </section>`;
+}
+
+/** The average that a build should get from its judges. */
+const AIM = 4;
+
+/** So that nobody takes the builds shown for better than they were judged. */
+function judgedLine(builds: readonly SiteBuild[]): Html | false {
+  const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged }])).sort((a, b) => b.score - a.score);
+  if (judged.length === 0) return false;
+  const scores = new Intl.ListFormat('en-US').format(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
+  const start = judged.every(({ score }) => score < AIM) ? 'Those shown on this page fall short of the aim too, if by less' : 'Of those shown on this page';
+  const rest = builds.length - judged.length;
+  return html`<p>${start}: judges gave ${scores}.${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
 }
 
 /** The build at some of its steps, each a way into the booklet. */
@@ -289,7 +303,7 @@ npm run app -- --open</code></pre>
     <div>
       <h3>Get something designed for them</h3>
       <p>Start a coding agent in that folder, such as Claude Code, and give it the brief that comes with the code: your sets, a subject, a size. You look at its pictures and say what is wrong. No code to write.</p>
-      <p>The agent may cost money. A small build of 129 pieces took ten minutes, each of the three above about four hours.</p>
+      <p>The agent may cost money. A build of 129 pieces took ten minutes, those of 553 to 840 pieces about four hours each.</p>
       <p class="acts"><a class="go" href="${repo}/blob/main/docs/make-your-own.md">Read the guide</a><a href="${repo}/blob/main/docs/briefs/designer.md">The brief</a></p>
     </div>
   </div>

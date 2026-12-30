@@ -66,7 +66,9 @@ It checks all five rules of the [checker](checker.md), with your sets as the inv
     "leaveOut": ["island"]                     // optional: ids of sub-assemblies, to look inside
   }],
   "techniques": ["The tail is built sideways."],  // optional, three at most
-  "afterwards": "Turn the lamp."                  // optional: what to do with it when it is built
+  "afterwards": "Turn the lamp.",                 // optional: what to do with it when it is built
+  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Only the showcase page says it
+  "website": false                                // optional: keeps it off the showcase page. It stays here and in the app
 }
 ```
 

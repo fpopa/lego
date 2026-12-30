@@ -60,11 +60,7 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
   const root = rootOf(address);
   const stock = new Stock(library, catalog);
   const pictures = options.pictures ?? new SitePictures(library, stock, sets);
-  const { shown, kept } = readShelf(shelf, library);
-  if (kept.length > 0) throw new Error(`Not every build may be shown: ${kept.map(({ name, why }) => `${name}: ${why}`).join('; ')}`);
-  if (shown.length === 0) throw new Error(`There are no builds in ${shelf}`);
-  // The largest one opens the page.
-  const builds = [...shown].sort((a, b) => b.pieces.length - a.pieces.length || (a.name < b.name ? -1 : 1));
+  const builds = buildsFor(shelf, library);
 
   rmSync(out, { recursive: true, force: true });
   const files = new Map<string, number>();
@@ -160,6 +156,15 @@ export async function exportSite({ out, library, catalog, sets, repo, address, s
   writeFileSync(join(out, '_headers'), headers);
   files.set('_headers', headers.length);
   return { files, inScripts };
+}
+
+/** The builds of the page: all in the folder, but for those whose about.json says `"website": false`. The largest one, which opens the page, is the first. */
+export function buildsFor(shelf: string, library: Library): ShownBuild[] {
+  const { shown, kept } = readShelf(shelf, library);
+  if (kept.length > 0) throw new Error(`Not every build may be shown: ${kept.map(({ name, why }) => `${name}: ${why}`).join('; ')}`);
+  const builds = shown.filter(({ about }) => about.website !== false);
+  if (builds.length === 0) throw new Error(`There are no builds for the page in ${shelf}`);
+  return builds.sort((a, b) => b.pieces.length - a.pieces.length || (a.name < b.name ? -1 : 1));
 }
 
 async function inParallel<T>(all: readonly T[], most: number, work: (item: T) => Promise<void>): Promise<void> {

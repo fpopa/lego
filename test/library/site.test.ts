@@ -1,19 +1,19 @@
 /** The showcase page as it goes online: every file of it, and opened in Chrome. The pictures are blank here: drawing them takes minutes without a graphics chip. */
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join, posix } from 'node:path';
 import type { Browser, HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { SETS } from '../../designs/sets.ts';
-import { exportSite, type Exported } from '../../site/export.ts';
+import { buildsFor, exportSite, type Exported } from '../../site/export.ts';
 import { SitePictures, WIDTHS } from '../../site/pictures.ts';
 import { serveSite } from '../../site/serve.ts';
 import { ADDRESS, REPO } from '../../site/settings.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { launchChrome, openPage } from '../../src/headless/chrome.ts';
-import { SHELF } from '../../src/home/shelf.ts';
+import { readShelf, SHELF } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
 
 /** One white pixel. */
@@ -31,7 +31,8 @@ class BlankPictures extends SitePictures {
 }
 
 const out = mkdtempSync(join(tmpdir(), 'lego-site-'));
-const builds = readdirSync(SHELF).sort();
+/** Those that are on the page. */
+const builds = readdirSync(SHELF).filter((name) => JSON.parse(readFileSync(join(SHELF, name, 'about.json'), 'utf8')).website !== false).sort();
 let exported: Exported;
 let browser: Browser;
 let server: Server;
@@ -60,6 +61,20 @@ it('has every file of every build', () => {
     expect(read(`builds/${name}/credits.txt`)).toContain('https://creativecommons.org/licenses/by/4.0/');
     // What a phone has to load before it shows a step. 25 MiB is the most that Cloudflare takes.
     expect(exported.files.get(`builds/${name}/build.bin`)).toBeLessThan(700_000);
+  }
+});
+
+it('keeps a build off the page that says so, and leaves it in the app', () => {
+  const shelf = mkdtempSync(join(tmpdir(), 'lego-shelf-'));
+  try {
+    cpSync(SHELF, shelf, { recursive: true });
+    const about = join(shelf, builds[0]!, 'about.json');
+    writeFileSync(about, JSON.stringify({ ...JSON.parse(readFileSync(about, 'utf8')), website: false }));
+    const library = openLibrary();
+    expect(buildsFor(shelf, library).map((b) => b.name).sort()).toEqual(builds.slice(1));
+    expect(readShelf(shelf, library).shown.map((b) => b.name)).toContain(builds[0]);
+  } finally {
+    rmSync(shelf, { recursive: true });
   }
 });
 

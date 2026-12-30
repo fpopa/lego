@@ -25,7 +25,7 @@ One page that shows what this project is: the sets it started from, the pile of 
 | `settings.ts` | The address of the page, and of the code |
 | `wrangler.jsonc` | For Cloudflare: static files, without a Worker |
 
-Which sets are shown is in `designs/sets.ts`. The builds are those in `builds/`: a new one appears with the next export, and the largest one opens the page. When a build may not be shown ([home.md](home.md)), the export fails and says why. The scores of the judges and the whale are text in `pages.ts`.
+Which sets are shown is in `designs/sets.ts`. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. What judges gave a build is `judged` in its `about.json`; what is said about the whale is text in `pages.ts`.
 
 ## Another address
 
