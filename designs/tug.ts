@@ -7,8 +7,9 @@ import { SETS } from './sets.ts';
 const P = 8;
 /** Turns a slope so that it rises to the bow. */
 const SLOPE = 3;
+const CANNON = 1;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
-const [CLEAR, BLUE, YELLOW, GREEN] = [47, 43, 46, 2];
+const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
 /** `G` is for what nobody sees. */
 const C: Palette = { K: BLACK, R: RED, W: WHITE, D: GRAY, B: BROWN, G: [321, 191, 5, 27, 84], g: [2, 71, 72, 3, 70, 14], L: 27, E: [70, 0, 72, 71] };
 const TURNS: readonly Mat3[] = [[1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, -1, 0, 1, 0, 1, 0, 0], [-1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 0, 1, 0, 1, 0, -1, 0, 0]];
@@ -80,8 +81,7 @@ function hull(b: Builder): void {
   // The island stands on eight studs, so that it comes off in one piece.
   for (const x of [1, 5]) for (const z of [3, 7]) b.put('87079', GRAY, x, z, { level: 4 });
   b.put('87079', GRAY, 1, 5, { level: 4 });
-  b.put('87079', GRAY, 9, 3, { level: 4, turn: 1 });
-  b.put('3068b', BLACK, 9, 7, { level: 4 });
+  b.put('69729', GRAY, 9, 3, { level: 4, turn: 1 });
   b.put('3020', GRAY, 5, 5, { level: 4 });
   for (const z of [1, 9]) {
     for (let x = 1; x < 21; x += 4) b.put('87079', GRAY, x, z, { level: 4 });
@@ -90,10 +90,7 @@ function hull(b: Builder): void {
     b.put('6141', BLACK, 24, z === 1 ? 2 : 9, { level: 4 });
   }
   b.put('10202', BROWN, 21, 3, { level: 4 });
-  // Two bitts for the tow rope in the point of the bow.
   b.put('3710', GRAY, 27, 4, { level: 4, turn: 1 });
-  for (const z of [4, 7]) { b.put('3062b', BLACK, 27, z, { level: 5 }); b.put('6141', LIGHT, 27, z, { level: 8 }); }
-  b.put('2412b', 179, 27, 5, { level: 5, turn: 1 });
 
   b.step('Bulwark');
   for (const z of [0, 11]) {
@@ -151,7 +148,7 @@ function house(b: Builder): void {
   }
   walls(8, 'WWW.WW.W.W', 'WW.W');
   // The door's handle.
-  for (const [z, turn] of [[3, 0], [8, 2]] as const) b.put('26047', BROWN, 0, 0, { on: b.surface(b.put('87087', WHITE, x0 + 3, z, { level: 8, turn }), outward), level: 0 });
+  for (const [z, turn] of [[3, 0], [8, 2]] as const) b.put('26047', BROWN, 0, 0, { on: b.surface(b.put('87087', WHITE, x0 + 3, z, { level: 8, turn }), outward), level: 0, turn: z === 3 ? 1 : 3 });
   for (const [z, turn] of [[3, 0], [8, 2]] as const) for (const x of [6, 8]) {
     const hole = b.put('87087', WHITE, x0 + x, z, { level: 8, turn });
     b.put('98138', YELLOW, 0, 0, { on: b.surface(hole, outward) });
@@ -189,7 +186,7 @@ function house(b: Builder): void {
   for (const rotation of TURNS) b.place('73878', BROWN, { position: [cx, -24 * P, cz], rotation });
   b.put('11213', BROWN, wx, wz, { level: 24 });
   // A ring of glass closes the slit between the windows and the roof.
-  b.put('3031', WHITE, wx + 1, wz + 1, { level: 25 });
+  b.put('4032a', LIGHT, wx + 2, wz + 2, { level: 25 });
   for (const [x, z] of [[0, 2], [0, 3], [5, 2], [5, 3], [2, 0], [3, 0], [2, 5], [3, 5]] as const) b.put('98138', BLUE, wx + x, wz + z, { level: 25 });
   b.put('4032a', LIGHT, wx + 2, wz + 2, { level: 26 });
   b.place('44375b', WHITE, { position: [cx, -28 * P, cz], rotation: TURNS[0]! });
@@ -328,6 +325,18 @@ const EARTH = [
   '................',
 ];
 
+function foredeck(b: Builder): void {
+  b.step('Foredeck');
+  // Two bitts for the tow rope in the point of the bow.
+  for (const z of [4, 7]) { b.put('3062b', BLACK, 27, z, { level: 5 }); b.put('6141', LIGHT, 27, z, { level: 8 }); }
+  // The water cannon between them: this tug belongs to the fire brigade, like the vests of its crew.
+  b.put('15573', LIGHT, 27, 5, { level: 5, turn: 1 });
+  const mount = { position: [27 * 20, 0, 5.5 * 20] as const, rotation: TURNS[0]! };
+  for (const level of [6, 9]) b.put('3005', RED, 0, 0, { on: mount, level });
+  b.put('59900', RED, 0, 0, { on: mount, level: 12 });
+  b.place('4349', BLACK, { position: [27.5 * 20, -(15 * P + 11), 6 * 20], rotation: TURNS[CANNON]! });
+}
+
 /** The one on board who has noticed. */
 function sailor(b: Builder): void {
   b.step('The sailor has seen him');
@@ -380,21 +389,20 @@ function island(b: Builder): void {
   b.put('3062b', LIGHT, 4, -1, { level: 18 });
   b.put('98138', BLUE, 4, -1, { level: 21 });
   b.step('Flowers');
-  for (const [x, z, color] of [[-2, 2, 4], [9, 9, 191], [0, 9, 4], [8, 11, 4], [3, 5, 191], [-2, 7, 191]] as const) {
-    const leaves = b.put('24866', GREEN, x, z, { level: 18 });
-    void leaves; void color;
-  }
+  for (const [x, z] of [[-2, 2], [9, 9], [0, 9], [8, 11], [3, 5], [-2, 7]] as const) b.put('24866', GREEN, x, z, { level: 18 });
   for (const [x, z] of [[0, 4], [6, 12], [9, 7], [2, 11]] as const) b.put('32607', GREEN, x, z, { level: 18 });
-  for (const [x, z] of [[-1, 3], [8, 10], [1, 9], [4, 12], [10, 1], [2, 2]] as const) b.put('24866', 5, x, z, { level: 18 });
+  for (const [x, z] of [[-1, 3], [8, 10], [1, 9], [4, 12], [10, 1], [2, 2]] as const) b.put('24866', DARK_PINK, x, z, { level: 18 });
 }
 
 export default {
   title: 'The Tug That Brought an Island Home',
-  description: 'An island came loose. The tug is bringing it home, and the man who lives on it has not noticed.',
+  description: 'An island broke loose in the night. The fire brigade\'s tug is bringing it home, and the man who lives on it has not noticed.',
   sets: SETS,
+  perStep: 8,
   design(b: Builder) {
     hull(b);
     house(b);
+    foredeck(b);
     sailor(b);
     b.assembly('island', 'The island', () => island(b));
   },
