@@ -29,7 +29,7 @@ A build that would stand beside an official set of similar size, and that I am g
 3. **One sample at final quality**: the hardest and most looked-at part, such as the face, the front or the mechanism. Look at it in close-up before you build the rest.
 4. **The whole.** Look at every side at eye level, at the back and at the underside.
 
-After every change run `npm run design -- designs/NAME.ts`, read the whole report, and mend what it names. After every change that can be seen, take pictures and look at them:
+After every change run `npm run design -- designs/NAME.ts` and read the whole report. It begins with what is to be mended: the line of your design, what is wrong there, and places or pieces that would fit. Mend from the top, since the first is often the cause of the next, and take what it offers only where it is also what you want to see. For a rough model use `--sketch`, which leaves that out. After every change that can be seen, take pictures and look at them:
 
 ```sh
 npm run render -- designs/NAME.json --sheet                          # six sides

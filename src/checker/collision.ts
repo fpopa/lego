@@ -1,7 +1,7 @@
 /** Rule 1: no two pieces take up the same space. Tolerances and their reasons: docs/checker.md. */
 import { applyTransform, length, type Vec3 } from '../transform.ts';
 import type { Link } from './connection.ts';
-import { knownOverlap } from './known.ts';
+import { knownOverlap, type KnownOverlap } from './known.ts';
 import { moveToJoin, NEAR_MISS } from './mate.ts';
 import { placedBounds, type Overlap } from './overlap.ts';
 import { report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
@@ -14,19 +14,30 @@ export const JOINT_TOLERANCE = 1;
 /** Joints that turn: LDraw draws these balls and hips up to this much too thick for their sockets. */
 const LOOSE_TOLERANCE: Readonly<Record<string, number>> = { 'ball in socket': 2, 'peg in hole': 1.5 };
 
+/** What two joined pieces may overlap, by how they are joined. */
+export function jointTolerance(how: string): number {
+  return LOOSE_TOLERANCE[how] ?? JOINT_TOLERANCE;
+}
+
+/** Why an overlap is right although LDraw draws one, if it is. */
+export function expected({ a, b }: Pair, found: Overlap): KnownOverlap | undefined {
+  const known = knownOverlap(a.part, b.part);
+  return known && !found.doubtful && found.thickness <= known.upTo && !samePlace(a, b) ? known : undefined;
+}
+
 /** `links` says which pieces are joined; they are given more room. */
 export function checkCollision(scene: Scene, links: readonly Link[]): RuleReport {
   const allowed = new Map<string, number>();
   for (const { a, b, basis, how } of links) {
-    if (basis !== 'possible') allowed.set(`${a.index} ${b.index}`, LOOSE_TOLERANCE[how] ?? JOINT_TOLERANCE);
+    if (basis !== 'possible') allowed.set(`${a.index} ${b.index}`, jointTolerance(how));
   }
   const findings: Finding[] = [];
   const accepted: Accepted[] = [];
   for (const pair of scene.pairs) {
     const found = scene.overlap(pair.a, pair.b, allowed.get(`${pair.a.index} ${pair.b.index}`) ?? TOLERANCE);
     if (!found) continue;
-    const known = knownOverlap(pair.a.part, pair.b.part);
-    if (known && !found.doubtful && found.thickness <= known.upTo && !samePlace(pair.a, pair.b)) {
+    const known = expected(pair, found);
+    if (known) {
       const names = `"${pair.b.path}" (${pair.b.part}) and "${pair.a.path}" (${pair.a.part})`;
       accepted.push({ pieces: [pair.a.path, pair.b.path], message: `${names} overlap by ${show(found.thickness)} LDU, as expected: ${known.why}.` });
     } else findings.push(describe(scene, pair, found));
@@ -55,7 +66,7 @@ function describe(scene: Scene, pair: Pair, found: Overlap): Finding {
   return { verdict: 'fail', pieces, message: `${names} overlap by ${show(found.thickness)} LDU at ${where}.${advice(scene, pair, box)}` };
 }
 
-function samePlace(a: Piece, b: Piece): boolean {
+export function samePlace(a: Piece, b: Piece): boolean {
   const close = (p: readonly number[], q: readonly number[], by: number): boolean => p.every((v, i) => Math.abs(v - q[i]!) < by);
   return a.part === b.part && close(a.position, b.position, 0.1) && close(a.rotation, b.rotation, 0.001);
 }

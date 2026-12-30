@@ -51,6 +51,19 @@ export class Stock {
     return (this.#had.get(key(part, color)) ?? 0) - (this.#used.get(key(part, color)) ?? 0);
   }
 
+  /** What the boxes hold, used or not. */
+  had(part: string, color: number): number {
+    return this.#had.get(key(part, color)) ?? 0;
+  }
+
+  /** The same for every part and color. */
+  lines(): { part: string; color: number; count: number }[] {
+    return [...this.#had].map(([k, count]) => {
+      const [part, color] = k.split(' ') as [string, string];
+      return { part, color: Number(color), count };
+    });
+  }
+
   use(part: string, color: number, n = 1): void {
     this.#used.set(key(part, color), (this.#used.get(key(part, color)) ?? 0) + n);
   }

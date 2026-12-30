@@ -3,6 +3,7 @@
  * The checker has the last word on whether each step stands and each piece can be put on.
  */
 import { findLinks } from '../checker/connection.ts';
+import type { Memory } from '../checker/memory.ts';
 import { Scene } from '../checker/scene.ts';
 import { flattenBuild, type Build, type Placement, type Step } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
@@ -11,8 +12,8 @@ import type { Vec3 } from '../transform.ts';
 /** By the title of a step: how far along a line a place is. */
 export type Along = Readonly<Record<string, (at: Vec3) => number>>;
 
-export function pace(build: Build, library: Library, most: number, along: Along = {}): Build {
-  const split = (steps: readonly Step[]): Step[] => splitSteps({ ...build, steps: [...steps] }, library, most, along);
+export function pace(build: Build, library: Library, most: number, along: Along = {}, memory?: Memory): Build {
+  const split = (steps: readonly Step[]): Step[] => splitSteps({ ...build, steps: [...steps] }, library, most, along, memory);
   return {
     ...build,
     steps: split(build.steps),
@@ -22,9 +23,9 @@ export function pace(build: Build, library: Library, most: number, along: Along 
   };
 }
 
-function splitSteps(build: Build, library: Library, most: number, along: Along): Step[] {
+function splitSteps(build: Build, library: Library, most: number, along: Along, memory?: Memory): Step[] {
   const owner = (path: string): string => path.split('/', 1)[0]!;
-  const scene = new Scene(flattenBuild(build), library);
+  const scene = new Scene(flattenBuild(build), library, memory);
   const joined = new Map<string, Set<string>>();
   for (const { a, b } of findLinks(scene)) {
     const [p, q] = [owner(a.path), owner(b.path)];
