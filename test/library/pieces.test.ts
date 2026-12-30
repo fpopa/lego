@@ -7,7 +7,7 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
-import { launchChrome } from '../../src/headless/chrome.ts';
+import { launchChrome, openPage } from '../../src/headless/chrome.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Pictures, TABLES } from '../../src/home/pictures.ts';
 import { Places } from '../../src/home/places.ts';
@@ -22,7 +22,7 @@ let server: ViteDevServer;
 beforeAll(async () => {
   mySets.put('60411-1', 2);
   mySets.put('10281-1', 1);
-  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5800 });
+  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5800, cache: 'test-pieces' });
   browser = await launchChrome();
 });
 afterAll(async () => {
@@ -38,7 +38,7 @@ it('knows where in the picture each piece lies', async () => {
   const file = await pictures.of(items, TABLES.wide);
   const places = placesOn(items, TABLES.wide, library, (part) => pictures.shapeOf(part));
   expect(places.map((p) => p.color).sort()).toEqual([1, 2, 4]);
-  const page = await browser.newPage();
+  const page = await openPage(browser);
   const seen = await page.evaluate(
     async (jpeg, paths) => {
       const image = new Image();
@@ -75,7 +75,7 @@ it('takes pictures of single pieces together, each its own', async () => {
 });
 
 it('goes from all pieces to a color, to one piece, and back, and looks for words while they are typed', async () => {
-  const page = await browser.newPage();
+  const page = await openPage(browser);
   await page.setViewport({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
