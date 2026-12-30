@@ -5,9 +5,17 @@ npm run site                # writes site/dist/
 npm run site -- --serve     # and shows it, at http://127.0.0.1:4180
 ```
 
-One page that shows what this project is: the sets it started from, the pile that they make, the finished builds with their instructions in 3D, how it works, what is not proven, and how to use it with other sets. It is static files only. This command puts nothing online.
+It shows what this project is. The first page is short, to be taken in within a minute: the opening, the finished builds, and in a few lines each the sets, how it works, how to use it with other sets, and how to get in touch. The rest is one click away. It is static files only. This command puts nothing online.
 
-![On a laptop: the opening, the pieces that the tug takes, a build, the five rules](images/site-laptop.jpg)
+| Page | What is on it |
+|---|---|
+| `/` | Every build with its picture, one sentence and its number of pieces, and the ways to its instructions, its 3D view and its page. About 460 words with nine builds: keep it near that |
+| `/builds/<name>/` | The story, more pictures, how it grows, its colors, the boxes to open. `steps` below it is the viewer |
+| `/sets/` | The sets, and all of their pieces on one table, where a build lights up what it takes |
+| `/how/` | The five steps in full, the five rules each broken on purpose, the whale, what the judges gave and what was changed after that |
+| `/credits/` | The attribution in full, as in `credits.txt`. Every page links to both |
+
+![On a laptop: the opening, the builds, the pieces that the tug takes, the five rules](images/site-laptop.jpg)
 ![On a phone](images/site-phone.jpg)
 With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switches, and a page each:
 
@@ -18,7 +26,7 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 
 | File | What it is |
 |---|---|
-| `pages.ts` | The pages, from data to HTML, with all of their text |
+| `pages.ts` | The pages, from data to HTML, with their text. The sentence of a build is `short` in its `about.json` ([home.md](home.md)) |
 | `set-pages.ts` | The page of each set, with `SET_PAGES` |
 | `choose.ts` | The script of the switches, with `SET_PAGES`; `choice.ts` is its arithmetic |
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
@@ -32,7 +40,7 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `settings.ts` | The address of the page, and of the code; whether it lists the pieces of the sets |
 | `wrangler.jsonc` | For Cloudflare: static files, without a Worker |
 
-Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. What judges gave a build is `judged` in its `about.json`; what is said about the whale is text in `pages.ts`.
+Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it and comes last below. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. What judges gave a build is `judged` in its `about.json`; what is said about the whale is text in `pages.ts`. Nothing on the site may say or suggest that somebody built one with real bricks: nobody has.
 
 ## Another address
 
@@ -74,7 +82,7 @@ Set the secrets only when the repo is public: Macs are free for public repos, an
 
 - **The viewer is the app's own** ([app.md](app.md)). `export.ts` takes `src/app/index.html`, bundles `src/app/main.ts` and marks the page with `data-where="site"`, which turns off what needs a server: there is nobody to tell the step to.
 - **Small shapes.** `src/render/compact.ts` rounds places to 0.02 LDU and directions to about half a degree and stores differences, which zip well: about 13 MB for a build become 0.4 to 0.5. The file is zipped already, since Cloudflare does not zip files of its type, and the browser unzips it.
-- **3D only when wanted.** The page of a build has no script at all, and those of the sets need none: a piece is a `<details>`, and a build lights up its pieces by CSS. The first page has one of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
+- **3D only when wanted.** The page of a build has no script at all, and those of the sets need none: a piece is a `<details>`, and a build lights up its pieces by CSS. With `SET_PAGES`, the page of the sets has one of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
 - **Switching sets off** happens in the browser, and is kept there in `localStorage`; nothing is sent. With the first switch it loads `sets/choice.json`, which has what each set gives and each build needs, and the outlines of all pieces on the table, about 90 kB zipped. The page counts as the checker does: exact pieces apart from the real ones that a build names. A test compares the two for many choices of sets.
 - **A page for every set.** Each kind of piece has one picture for all of them, so a second set loads only what is new. "Can use" counts the pieces of one box that a build needs; the same pieces may also come from another set.
 - **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, a picture of the pieces in each, and the pile. `true` brings back the switches and the pages described above.
