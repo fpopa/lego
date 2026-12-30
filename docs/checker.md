@@ -106,7 +106,7 @@ Per step, with sub-assemblies built on their own first and then put on as one:
 
 **One turn is allowed on the way in**: straight onto the joint, after coming in from any free side. Straight all the way would refuse what hands do easily, such as a flower on a baseplate far below a lamp that hangs over its edge.
 
-Directions tried: along the piece's own joints, and the 26 of a cube's faces, edges and corners. Clips, hinges, balls, tires and matching halves snap or bend, so the two parts of such a joint are never in each other's way.
+Directions tried: along the piece's own joints, and the 26 of a cube's faces, edges and corners. Clips, hinges, balls, tires and matching halves snap or bend, so the two parts of such a joint are never in each other's way. The first direction tried is therefore the one they come apart in: a bar through the mouth of its clip, and the halves of a hinge or ball away from each other.
 
 `waysIn(build, library)` gives the way in of every item as plain data, for showing it.
 
