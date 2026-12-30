@@ -369,7 +369,7 @@ function half(b: Builder, x: number): void {
   b.put('3004', 378, x, 4, { level: 12 });
   b.put('3069b', YELLOW, x, 4);
   for (const level of [12, 15, 18]) black(level, 5);
-  b.step('Library');
+  b.step('The room for the globe');
   slab(21);
   b.put('3065', CLEAR, x, 1, { level: 22 });
   black(25, 1);
@@ -532,6 +532,12 @@ function life(b: Builder): void {
   const canvas = b.surface(b.put('11211', TAN, 27, -3, { level: 4 }), near);
   b.put('35787', ORANGE, 0, 0, { on: canvas });
   b.put('35787', TURQUOISE, 0, 0, { on: canvas, turn: 2 });
+  b.step('Waves');
+  // Darker in the shade of the quay.
+  for (const x of [0, 4, 14, 18, 22, 27]) b.put('3710', 272, x, -5, { level: -2 });
+  for (const [x, z] of [[2, -6], [7, -6], [8, -5], [15, -6], [21, -6], [26, -6]] as const) b.put('3069b', 33, x, z, { level: -2 });
+  for (const [x, z] of [[1, -9], [6, -8], [9, -10], [24, -9], [27, -8]] as const) b.put('2431', TURQUOISE, x, z, { level: -2 });
+  for (const [x, z] of [[4, -10], [11, -8], [25, -10], [30, -10]] as const) b.put('98138', 43, x, z, { level: -2 });
   b.step('Rowing boat');
   b.put('43713', DARK, 16, -10, { level: -2, turn: 1 });
   const legs = b.put('73200bp71', BLACK, 17, -9, { level: -1 });
@@ -540,12 +546,6 @@ function life(b: Builder): void {
   b.place('76382p9r', BLACK, at(32));
   b.place('87991', TAN, b.place('3626cp79', YELLOW, at(56)));
   for (const [i, [x, z]] of ([[20, -9], [21, -9], [20, -8], [21, -8]] as const).entries()) b.put('6141', i % 3 ? 36 : FIRE, x, z);
-  b.step('Water');
-  // Darker in the shade of the quay.
-  for (const x of [0, 4, 14, 18, 22, 27]) b.put('3710', 272, x, -5, { level: -2 });
-  for (const [x, z] of [[2, -6], [7, -6], [8, -5], [15, -6], [21, -6], [26, -6]] as const) b.put('3069b', 33, x, z, { level: -2 });
-  for (const [x, z] of [[1, -9], [6, -8], [9, -10], [24, -9], [27, -8]] as const) b.put('2431', TURQUOISE, x, z, { level: -2 });
-  for (const [x, z] of [[4, -10], [11, -8], [25, -10], [30, -10]] as const) b.put('98138', 43, x, z, { level: -2 });
 }
 
 export default {
