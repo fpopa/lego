@@ -309,6 +309,7 @@ function island(b: Builder): void {
   // Layers of rock, light and dark, each wider than the one below: the lowest lies on the deck between the rails.
   b.step('Layers of rock');
   for (const z of [2, 6]) b.put('3032', LIGHT, 0, z, { level: 5 });
+  for (const z of [1, 10]) b.put('3710', LIGHT, 0, z, { level: 5 });
   for (const z of [1, 5]) {
     b.put('3035', GRAY, 0, z, { level: 6 });
     b.put('3020', GRAY, 8, z, { level: 6, turn: 1 });
