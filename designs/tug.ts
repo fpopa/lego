@@ -1,20 +1,14 @@
 import type { Design } from '../src/design/design.ts';
 import { course, PLATES, type Palette } from '../src/design/courses.ts';
-import { facing, isBar, isClip, isStud, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
-import { add, column, compose, IDENTITY, multiply, scale, type Mat3, type Transform, type Vec3 } from '../src/transform.ts';
+import { facing, isStud, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
+import { add, column, compose, IDENTITY, multiply, scale, type Mat3, type Vec3 } from '../src/transform.ts';
 import { SETS } from './sets.ts';
 
 const P = 8;
 /** Quarter turns: of the slopes that rise to the bow, and of the cannon, to point over it. */
 const SLOPE = 3;
 const CANNON = 1;
-/** Where the claws stand along the deck, and how far they lean in, in degrees. */
-const CLAWS = [0, 3, 6];
-const CLAW = Number(process.env['CLAW'] ?? -35);
-const SPIN = Number(process.env['SPIN'] ?? 0);
 const SILVER = 179;
-/** Where the hand is on the fishing rod, from its origin at the tip. */
-const ROD_GRIP = -194;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
 const [TAN, DARK_TAN, TURQUOISE, LIME] = [19, 28, 3, 27];
 const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
@@ -57,9 +51,7 @@ function rubber(b: Builder, on: Placed): void {
 /** Rows of the hull inside the bow, from one side to the other. */
 const deck = (c: string): string[] => [23, 24, 26, 27, 27, 27, 27, 26, 24, 23].map((to) => row(to, c));
 
-/** Fills in the deck and the hull; gives back the handles for the claws. */
-function hull(b: Builder): Placed[] {
-  const hinges: Placed[] = [];
+function hull(b: Builder): void {
   // Three parts from stern to bow. The bricks of each reach over the seam to the plates of the last, so that nothing lies loose for long.
   const inside = deck('G').map((r, z) => (z > 2 && z < 7 ? r.slice(0, 11) + row(8, '.') + r.slice(19) : r)).map((r) => r.slice(0, 19) + r.slice(19).replaceAll('G', 'K'));
   // Two bricks by hand tie the plate in the point of the bow.
@@ -82,7 +74,7 @@ function hull(b: Builder): Placed[] {
   b.step('The bow');
   course(b, 0, part(plates, 18, 40), C, { kinds: PLATES, z: 2 });
   b.put('3020', BLACK, 27, 4, { level: 0, turn: 1 });
-  for (const z of [4, 6]) b.put('2456', GRAY, 22, z, { level: 1 });
+  for (const z of [4, 6]) b.put('2456', RED, 22, z, { level: 1 });
   course(b, 1, part(bricks, 16, 40), C);
   for (const f of free) f();
   b.put('3010', RED, 28, 4, { level: 1, turn: 1 });
@@ -124,13 +116,8 @@ function hull(b: Builder): Placed[] {
     // A tile fills the slot under the high end of each curve.
     b.put('3070b', BLACK, 10, z, { level: 6 });
     b.put('50950', GRAY, 8, z, { level: 6, turn: SLOPE });
-    // Blocks with a handle over the side, for the claws that will hold the island.
-    for (const x of CLAWS) {
-      b.put('2877', GRAY, x, z, { level: 5 });
-      hinges.push(b.put('48336', BLACK, x, z, { level: 8, turn }));
-      b.put('2412b', SILVER, x, z, { level: 9 });
-    }
-    for (const x of [2, 5]) b.put('54200', BLACK, x, z, { level: 5, turn });
+    b.put('2431', LIGHT, 0, z, { level: 5 });
+    b.put('2431', GRAY, 4, z, { level: 5 });
   }
   // The slanting walls of the bow are built on their own, each with its two posts, and set in from the side. The rail then holds them.
   for (const w of [NEAR, FAR]) {
@@ -170,7 +157,6 @@ function hull(b: Builder): Placed[] {
     b.put('3062b', BLACK, x, z, { level: 9 });
     b.put('98138', BLACK, x, z, { level: 12 });
   }
-  return hinges;
 }
 
 function house(b: Builder): void {
@@ -239,9 +225,9 @@ function house(b: Builder): void {
   b.put('3032', WHITE, 16, 3, { level: 27, turn: 1 });
   for (const x of [15, 17, 19]) b.put('3034', WHITE, x, 2, { level: 28, turn: 1 });
   b.put('3032', WHITE, 15, 4, { level: 29 });
-  for (const [z, turn] of [[2, 0], [8, 2]] as const) {
-    b.put('88930', WHITE, 16, z, { level: 29, turn });
-    for (const x of [15, 20]) b.put('3069b', WHITE, x, z, { level: 29, turn: 1 });
+  for (const z of [2, 8]) {
+    for (const x of [15, 19]) for (const turn of [0, 2]) b.put('35787', WHITE, x, z, { level: 29, turn });
+    for (const x of [17, 18]) b.put('3069b', WHITE, x, z, { level: 29, turn: 1 });
   }
   // Curved from a ridge to the bow and to the stern; the ridge carries the mast and the searchlight.
   for (const x of [16, 17, 18]) b.put('3710', WHITE, x, 4, { level: 30, turn: 1 });
@@ -255,99 +241,6 @@ function house(b: Builder): void {
   const lamp = b.put('87087', BLACK, 0, 0, { on: middle(4), level: 33, turn: 1 });
   b.put('98138', CLEAR, 0, 0, { on: b.surface(lamp, outward) });
   b.put('54200', BLACK, 0, 0, { on: middle(4), level: 36, turn: 1 });
-}
-
-/** The ground of the island, seen from above, on the studs from x = -4 and z = -1. `E` is earth, `L` lawn; the beach is laid by hand. */
-const [GX, GZ] = [-4, -1];
-const SOIL = [
-  '...............',
-  '.....EEEEEEEEE.',
-  '....EEEEEEEEEE.',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEEE',
-  '....EEEEEEEEEE.',
-  '....EEEEEEEEEE.',
-  '...............',
-];
-/** Where the slopes under the earth have a stud on top. */
-const SLOPES = [
-  '...............',
-  '...............',
-  '.....KKKKKKKK..',
-  '...............',
-  '....K........KK',
-  '....KKKKKKKKKKK',
-  '.....KKKKKKKKKK',
-  '.....KKKKKKKKKK',
-  '....KKKKKKKKKKK',
-  '....K........KK',
-  '...............',
-  '.....KKKKKKKK..',
-  '...............',
-  '...............',
-];
-
-type Kinds = readonly (readonly [part: string, long: number, deep: number])[];
-const FLAT: Kinds = [['3035', 8, 4], ['3795', 6, 2], ['3020', 4, 2], ['3021', 3, 2], ['3031', 4, 4], ['3034', 8, 2], ['3022', 2, 2], ['3710', 4, 1]];
-
-/**
- * Lays what hangs over the edge first: every cell without a stud below gets a piece that also reaches
- * studs, the cell with the fewest ways to do so before the others. It plans until a plan works out, then
- * places it. Gives back what is left for `course`.
- */
-function overhang(b: Builder, level: number, rows: readonly string[], below: readonly string[], kinds: Kinds, colors: readonly number[], x0: number, z0: number): string[] {
-  interface Way { readonly score: number; readonly part: string; readonly color: number; readonly turn: number; readonly cells: readonly (readonly [number, number])[] }
-  const firm = (x: number, z: number): boolean => (below[z]?.[x] ?? '.') !== '.';
-  let seed = level;
-  const chance = (): number => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8) / 16777216;
-  let stuck = '';
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const left = rows.map((line) => [...line]);
-    const open = (x: number, z: number): boolean => (left[z]?.[x] ?? '.') !== '.';
-    const used = new Map<string, number>();
-    const ways = (x: number, z: number): Way[] => kinds.flatMap(([part, long, deep]) => {
-      const color = colors.find((c) => b.stock.left(part, c) > (used.get(`${part} ${c}`) ?? 0));
-      if (color === undefined) return [];
-      return [0, 1].flatMap((turn) => {
-        const [w, d] = turn === 0 ? [long, deep] : [deep, long];
-        return Array.from({ length: w * d }, (_, from) => {
-          const cells = Array.from({ length: w * d }, (__, i) => [x - (from % w) + (i % w), z - Math.floor(from / w) + Math.floor(i / w)] as const);
-          const held = cells.filter(([cx, cz]) => firm(cx, cz)).length;
-          const loose = cells.length - held;
-          const score = 2 * loose + 1.5 * Math.min(held, loose, 4) - 0.5 * Math.max(0, held - loose) + (color === colors[0] ? 2 : 0) + (attempt / 10) * chance();
-          return { score: held > 0 && cells.every(([cx, cz]) => open(cx, cz)) ? score : -Infinity, part, color, turn, cells };
-        }).filter((way) => way.score > -Infinity);
-      });
-    });
-    const plan: Way[] = [];
-    for (;;) {
-      const loose = left.flatMap((line, z) => line.flatMap((_, x) => (open(x, z) && !firm(x, z) ? [{ x, z, ways: ways(x, z) }] : [])));
-      const next = loose.sort((a, c) => a.ways.length - c.ways.length)[0];
-      if (!next) {
-        for (const way of plan) b.put(way.part, way.color, way.cells[0]![0] + x0, way.cells[0]![1] + z0, { level, turn: way.turn });
-        return left.map((line) => line.join(''));
-      }
-      const reachable = (x: number, z: number): boolean => !open(x, z) || firm(x, z) || ways(x, z).length > 0;
-      const way = next.ways.sort((a, c) => c.score - a.score).find((w) => {
-        // Not one that leaves a neighbor with nothing to reach for.
-        for (const [x, z] of w.cells) left[z]![x] = '.';
-        const good = w.cells.every(([x, z]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => reachable(x + dx!, z + dz!)));
-        if (!good) for (const [x, z] of w.cells) left[z]![x] = rows[z]![x]!;
-        return good;
-      });
-      if (!way) { stuck = `${next.x + x0}, ${next.z + z0}`; break; }
-      plan.push(way);
-      const key = `${way.part} ${way.color}`;
-      used.set(key, (used.get(key) ?? 0) + 1);
-    }
-  }
-  throw new Error(`Level ${level}: nothing reaches from the studs to ${stuck}`);
 }
 
 const cross = (a: Vec3, c: Vec3): Vec3 => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
@@ -409,65 +302,102 @@ function sailor(b: Builder): void {
   inHand(b, him, 1, '30162', LIGHT, [-6, 0, -0.5], 'z', 90);
 }
 
+/** The level things stand at on the island. */
+const GRASS = 15;
+
 function island(b: Builder): void {
-  const at = { x: GX, z: GZ, tries: 400 };
-  // Four curved wedges, pointed at bow and stern; two layers of plates in their hollows tie them together.
-  for (const z of [2, 6]) {
-    b.step(z === 2 ? 'Rock' : 'The other half of the rock');
-    b.put('43713', GRAY, -1, z, { level: 5, turn: 3 });
-    b.put('43713', GRAY, 5, z, { level: 5, turn: 1 });
-    for (const level of [6, 7]) b.put('3034', level === 6 ? 326 : LIGHT, 1, z + 1, { level });
+  // Layers of rock, light and dark, each wider than the one below: the lowest lies on the deck between the rails.
+  b.step('Layers of rock');
+  for (const z of [2, 6]) b.put('3032', LIGHT, 1, z, { level: 5 });
+  for (const z of [1, 5]) {
+    b.put('3035', GRAY, 0, z, { level: 6 });
+    b.put('3020', GRAY, 8, z, { level: 6, turn: 1 });
   }
+  for (const x of [0, 4]) b.put('3020', GRAY, x, 9, { level: 6 });
+  b.put('3033', LIGHT, -1, 1, { level: 7 });
+  b.put('3032', LIGHT, -1, 7, { level: 7 });
+  b.put('3031', LIGHT, 5, 7, { level: 7 });
+  b.put('3034', LIGHT, 9, 1, { level: 7, turn: 1 });
   b.step('Slopes of earth');
   // The bricks across the middle come first: they join the two halves.
   b.put('3001', 5, 1, 5, { level: 8 });
   b.put('3001', 5, 5, 5, { level: 8 });
   b.put('2456', BLACK, 9, 3, { level: 8, turn: 1 });
-  for (const x of [1, 3, 5, 7]) for (const z of [1, 7]) b.put('4871', BROWN, x, z, { level: 8 });
+  for (const x of [1, 3, 5, 7]) for (const z of x < 5 ? [1, 7] : [7]) b.put('4871', BROWN, x, z, { level: 8 });
+  // Towards the bow the front is rock from top to bottom.
+  for (const x of [5, 7, 9]) b.put('2877', GRAY, x, 1, { level: 8 });
+  b.put('3001', LIME, 5, 2, { level: 8 });
+  b.put('3010', LIME, 5, 4, { level: 8 });
   for (const z of [3, 7]) {
     b.put('3747b', TAN, -3, z, { level: 8, turn: 3 });
     b.put('3004', BLACK, 0, z, { level: 8, turn: 1 });
   }
   b.step('A beach');
-  b.put('3021', TAN, -4, 1, { level: 11, turn: 1 });
-  b.put('3020', DARK_TAN, -2, 1, { level: 11, turn: 1 });
-  b.put('3021', TAN, -4, 4, { level: 11, turn: 1 });
-  b.put('3020', DARK_TAN, -2, 5, { level: 11, turn: 1 });
-  b.step('Earth');
-  course(b, 11, overhang(b, 11, SOIL, SLOPES, FLAT, [BROWN, BLACK, 272], GX, GZ), { ...C, E: [2, 72, 71, 0, 3, 14, 15, 272, 226] }, { ...at, kinds: PLATES });
+  b.put('3021', TAN, -3, 1, { level: 11, turn: 1 });
+  b.put('3020', DARK_TAN, -3, 4, { level: 11, turn: 1 });
+  b.put('3021', TAN, -3, 8, { level: 11, turn: 1 });
+  for (const z of [1, 5]) b.put('3710', BLACK, -1, z, { level: 11, turn: 1 });
+  // Sand below as well: the beach is as thick as the earth beside it.
+  b.put('3003', TAN, -2, 1, { level: 8 });
+  for (const z of [5, 6]) b.put('3004', TAN, -2, z, { level: 8 });
+  b.step('Sand up to the grass');
+  for (const z of [3, 5]) b.put('71752', TAN, -2, z, { level: 12 });
+  for (const z of [1, 7]) {
+    b.put('15573', TAN, -1, z, { level: 12, turn: 1 });
+    b.put('3023b', BLACK, -1, z, { level: 13, turn: 1 });
+  }
+  for (const [x, z, turn] of [[-3, 1, 3], [-3, 10, 2]] as const) b.put('25269', TAN, x, z, { level: 12, turn });
+  for (const [x, z] of [[-3, 3], [-3, 6], [-2, 8]] as const) b.put('35464', TAN, x, z, { level: 12 });
+  b.step('Earth and rock');
+  // Seen from the side: earth, a tongue of grass, and the rock that comes through at the bow end.
+  for (const x of [0, 2]) b.put('3003', BROWN, x, 0, { level: 11 });
+  b.put('3004', GREEN, 4, 0, { level: 11, turn: 1 });
+  b.put('2456', GRAY, 5, 0, { level: 11 });
+  // It leans on the rail: this much of the island is seen to rest on the tug.
+  for (const x of [5, 7]) b.put('3004', GRAY, x, 0, { level: 8 });
+  b.put('3710', LIGHT, 4, 0, { level: 7 });
+  b.put('3710', GRAY, 4, 0, { level: 6 });
+  for (const z of [2, 6]) {
+    for (const x of [0, 2, 4, 6, 8]) b.put('3001', LIME, x, z, { level: 11, turn: 1 });
+    b.put('3010', LIME, 10, z, { level: 11, turn: 1 });
+  }
+  b.put('3003', BROWN, 0, 10, { level: 11 });
+  for (const x of [2, 5]) b.put('3002', BROWN, x, 10, { level: 11 });
+  b.put('3003', BROWN, 8, 10, { level: 11 });
   b.step('Grass');
-  // Laid by hand: few green plates, and every one has to reach the earth. Lime ones make lighter edges.
-  b.put('3031', LIME, -1, 0, { level: 12 });
-  b.put('3031', GREEN, 3, 0, { level: 12 });
-  b.put('3031', LIGHT, 7, 0, { level: 12 });
-  b.put('3035', GREEN, 6, 4, { level: 12, turn: 1 });
-  for (const z of [4, 10]) b.put('3795', LIME, 0, z, { level: 12 });
-  b.put('3032', 25, 0, 6, { level: 12 });
-  for (const [x, z, turn] of [[-1, 4, 1], [-1, 8, 1], [10, 4, 1]] as const) b.put('3710', LIME, x, z, { level: 12, turn });
+  // It hangs over the rail of the tug by a stud on both sides.
+  b.put('3031', LIME, -1, -1, { level: 14 });
+  b.put('3031', GREEN, 3, -1, { level: 14 });
+  b.put('3031', LIGHT, 7, -1, { level: 14 });
+  for (const x of [-1, 5]) b.put('3795', LIME, x, 3, { level: 14 });
+  for (const z of [5, 9]) {
+    b.put('3035', GREEN, -1, z, { level: 14 });
+    b.put('3031', GREEN, 7, z, { level: 14 });
+  }
 
   cottage(b, -1, 5);
 
   b.step('The hill');
-  b.put('3298', GREEN, 7, 3, { level: 13 });
-  b.put('3003', LIME, 9, 4, { level: 13 });
-  b.put('3004', LIME, 9, 3, { level: 13 });
-  for (const x of [7, 9]) b.put('3001', 27, x, 6, { level: 13, turn: 1 });
-  for (const x of [7, 8, 9]) b.put('3040b', GREEN, x, 10, { level: 13, turn: 2 });
+  b.put('3298', GREEN, 7, 2, { level: GRASS });
+  b.put('3003', LIME, 9, 3, { level: GRASS });
+  b.put('3004', LIME, 9, 2, { level: GRASS });
+  for (const x of [7, 9]) b.put('3001', 27, x, 5, { level: GRASS, turn: 1 });
+  for (const x of [7, 8, 9]) b.put('3040b', GREEN, x, 9, { level: GRASS, turn: 2 });
   b.step('Rock comes through');
-  b.put('7835', GRAY, 7, 0, { level: 13 });
-  b.put('3039', GRAY, 9, 1, { level: 13 });
-  for (const x of [7, 8]) b.put('11477', GRAY, x, 1, { level: 13 });
+  b.put('7835', GRAY, 7, -1, { level: GRASS });
+  b.put('3039', GRAY, 9, 0, { level: GRASS });
+  for (const x of [7, 8]) b.put('11477', GRAY, x, 0, { level: GRASS });
   b.step('A tree');
-  b.put('3941', BROWN, 8, 7, { level: 16 });
-  b.put('2435', GREEN, 8, 7, { level: 19 });
+  b.put('3941', BROWN, 8, 6, { level: GRASS + 3 });
+  b.put('2435', GREEN, 8, 6, { level: GRASS + 6 });
   b.step('A boardwalk to the beach');
-  for (const x of [1, 2]) b.put('2431', BROWN, x, 1, { level: 13, turn: 1 });
-  for (const z of [1, 2]) b.put('2431', BROWN, -3, z, { level: 13 });
+  for (const x of [1, 2]) b.put('2431', BROWN, x, 1, { level: GRASS, turn: 1 });
+  for (const z of [1, 2]) b.put('2431', BROWN, -3, z, { level: GRASS });
   b.step('Somebody lives here');
-  for (const level of [13, 16]) b.put('3062b', BROWN, 6, 0, { level });
-  b.place('37352', RED, { position: [6.5 * 20, -22 * P, 0.5 * 20], rotation: TURNS[1]! });
-  const gardener = person(b, { x: -1, z: 0, level: 13, turn: 0 }, ['37364', 1], ['76382puj', RED], '3626cp76', ['87991', 19]);
-  const stem = inHand(b, gardener, -1, '24855', GREEN, [0, 18, 0], 'y', SPIN);
+  for (const level of [GRASS, GRASS + 3]) b.put('3062b', BROWN, 6, 0, { level });
+  b.place('37352', RED, { position: [6.5 * 20, -(GRASS + 9) * P, 0.5 * 20], rotation: TURNS[1]! });
+  const gardener = person(b, { x: -1, z: -1, level: GRASS, turn: 0 }, ['37364', 1], ['76382puj', RED], '3626cp76', ['87991', 19]);
+  const stem = inHand(b, gardener, -1, '24855', GREEN, [0, 18, 0], 'y', 240);
   for (const [from, along, tall] of STEMS) {
     const up = scale(along, 1 / Math.hypot(...along));
     const right = scale([up[1], -up[0], 0], 1 / Math.hypot(up[0], up[1]));
@@ -478,14 +408,14 @@ function island(b: Builder): void {
     }));
   }
   b.step('Flowers');
-  for (const [x, z] of [[4, 0], [6, 2]] as const) b.put('24866', GREEN, x, z, { level: 13 });
-  for (const [x, z] of [[4, 2]] as const) b.put('32607', GREEN, x, z, { level: 13 });
-  for (const [x, z] of [[4, 4], [5, 4], [0, 3], [3, 0], [6, 4]] as const) b.put('24866', DARK_PINK, x, z, { level: 13 });
+  for (const [x, z] of [[4, 0], [6, 2]] as const) b.put('24866', GREEN, x, z, { level: GRASS });
+  for (const [x, z] of [[4, 2]] as const) b.put('32607', GREEN, x, z, { level: GRASS });
+  for (const [x, z] of [[4, 4], [5, 4], [0, 3], [3, 0], [6, 4]] as const) b.put('24866', DARK_PINK, x, z, { level: GRASS });
 }
 
 /** The cottage: a red door deep in a stone arch, framed windows with light behind them, and a curved roof that reaches over the walls. */
 function cottage(b: Builder, x: number, z: number): void {
-  const floor = 13;
+  const floor = GRASS;
   const top = floor + 15;
   b.step('The cottage');
   const wood: Palette = { M: 84, Y: YELLOW, G: [84, 191, 5, 321], S: LIGHT, R: RED };
@@ -505,8 +435,10 @@ function cottage(b: Builder, x: number, z: number): void {
   b.put('3020', WHITE, x + 3, z + 1, { level: top + 1, turn: 1 });
   b.put('71771', GRAY, x - 1, z - 1, { level: top + 1, turn: 3 });
   b.put('71771', GRAY, x + 4, z - 1, { level: top + 1, turn: 1 });
-  for (const at of [-1, 5]) b.put('3022', GRAY, x + 3, z + at, { level: top + 1 });
-  for (const at of [3, 4]) b.put('3069b', GRAY, x + at, z - 1, { level: top + 2, turn: 1 });
+  // One curved piece closes the notch between the two at the front, the chimney the one at the back.
+  b.put('3023b', WHITE, x + 3, z, { level: top + 1 });
+  b.put('15068', GRAY, x + 3, z - 1, { level: top + 1 });
+  b.put('3022', GRAY, x + 3, z + 5, { level: top + 1 });
   for (const k of [0, 1]) b.put('98283', 320, x + 3, z + 5, { level: top + 2 + 3 * k });
   b.put('2412b', BLACK, x + 3, z + 5, { level: top + 8 });
   b.put('85984', BLACK, x + 3, z + 6, { level: top + 2, turn: 2 });
@@ -514,16 +446,14 @@ function cottage(b: Builder, x: number, z: number): void {
 
 export default {
   title: 'The Tug That Brought an Island Home',
-  description: 'An island broke loose in the night. The fire brigade\'s tug is bringing it home, and the man who lives on it has not noticed.',
+  description: 'An island broke loose in the night. A tug is bringing it home, and the person who lives on it is out picking flowers and has not noticed.',
   sets: SETS,
   perStep: 8,
   design(b: Builder) {
-    const hinges = hull(b);
+    hull(b);
     house(b);
     foredeck(b);
     b.step('The island goes on board');
     b.assembly('island', 'The island', () => island(b));
-    b.step('The claws close');
-    for (const hinge of hinges) b.join('3171', RED, isClip, hinge, nth(isBar, 0), { turn: CLAW, flip: true });
   },
 } satisfies Design;
