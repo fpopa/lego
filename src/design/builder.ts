@@ -10,6 +10,7 @@ import {
   add, applyTransform, column, compose, dot, IDENTITY, length, multiply, scale, squared, turn,
   type Mat3, type Transform, type Vec3,
 } from '../transform.ts';
+import type { JoinedAt, Live, PutAt } from './live.ts';
 import type { Stock } from './stock.ts';
 
 export const STUD = 20;
@@ -35,6 +36,16 @@ export interface PutOptions {
   readonly on?: Surface;
   readonly id?: string;
   readonly yours?: Named;
+  /** Set by `course`: the cell of its first letter, so that trouble is told by row and letter. */
+  readonly drawing?: { readonly x: number; readonly z: number };
+}
+
+/** What `put` and `join` know of a piece beyond its place. */
+interface How {
+  readonly id?: string | undefined;
+  readonly yours?: Named | undefined;
+  readonly put?: PutAt;
+  readonly joined?: JoinedAt;
 }
 
 /** A torso, legs or a head whose print LDraw lacks: the catalog's number, and what one sees on it, to follow "Yours has". */
@@ -91,11 +102,14 @@ export class Builder {
   readonly #pieces: Placed[] = [];
   /** Studs and where they start, by a rough place, so that looking one up is quick. */
   readonly #studs = new Map<string, { at: Vec3; axis: Vec3; piece: Placed }[]>();
+  readonly #live: Live | undefined;
   #count = 0;
 
-  constructor(library: Library, stock: Stock) {
+  /** With `live`, every piece is checked as it is placed. */
+  constructor(library: Library, stock: Stock, live?: Live) {
     this.#library = library;
     this.#stock = stock;
+    this.#live = live;
   }
 
   get pieces(): readonly Placed[] {
@@ -110,6 +124,12 @@ export class Builder {
     this.#steps.push({ title, add: [] });
   }
 
+  /** For a rough sketch: of what `make` places, nothing is told while the design runs. The checker still finds it. */
+  loosely(make: () => void): void {
+    if (this.#live) this.#live.loosely(make);
+    else make();
+  }
+
   /**
    * What `make` places is built on its own and then goes on as one, in the step that was running.
    * Places are the same as outside, so its pieces can be joined to, and join, what is there.
@@ -121,7 +141,9 @@ export class Builder {
     const outer = this.#steps;
     if (outer.length === 0) this.step(title);
     this.#steps = [];
+    this.#live?.open(key, at !== undefined);
     make();
+    this.#live?.close(at && { position: tidy(at.position), rotation: tidy(at.rotation) });
     this.#assemblies[key] = { title, steps: this.#steps.filter((s) => s.add.length > 0) };
     this.#steps = outer;
     this.#steps.at(-1)!.add.push({ id: key, assembly: key, position: at ? [...tidy(at.position)] : [0, 0, 0], ...(at && { rotation: [...tidy(at.rotation)] }) });
@@ -134,22 +156,37 @@ export class Builder {
   put(part: string, color: number, x: number, z: number, options: PutOptions = {}): Placed {
     const on = options.on ?? GROUND;
     const foot = this.#foot(part, options.turn ?? 0);
-    const corner: Vec3 = [x * STUD - foot.min[0], 0, z * STUD - foot.min[1]];
-    let y: number;
-    if (options.level !== undefined) {
-      y = -options.level * PLATE - foot.bottom;
-    } else {
-      let best = Infinity;
-      for (const hole of foot.holes) {
-        const place = applyTransform(on, [corner[0] + hole[0], 0, corner[2] + hole[2]]);
-        for (const stud of this.#studsAlong(place, on)) best = Math.min(best, stud - hole[1]);
-      }
-      if (best === Infinity) {
-        throw new Error(`${part} at ${x}, ${z}: no stud below it. Name a level to let it hang from what comes later`);
-      }
-      y = best;
+    const y = options.level !== undefined ? -options.level * PLATE - foot.bottom : this.#rest(foot, x, z, on);
+    if (y === undefined) {
+      throw new Error(`${part} at ${x}, ${z}: no stud below it.${this.#nearStuds(foot, x, z, on)} Name a level to let it hang from what comes later`);
     }
-    return this.place(part, color, compose(on, { position: [corner[0], y, corner[2]], rotation: foot.rotation }), options);
+    const at = (p: string, cx: number, cz: number, level: number, turned: number): Transform => {
+      const f = this.#foot(p, turned);
+      return compose(on, { position: [cx * STUD - f.min[0], -level * PLATE - f.bottom, cz * STUD - f.min[1]], rotation: f.rotation });
+    };
+    return this.#add(part, color, compose(on, { position: [x * STUD - foot.min[0], y, z * STUD - foot.min[1]], rotation: foot.rotation }), {
+      ...options,
+      put: { x, z, level: -(y + foot.bottom) / PLATE, turn: options.turn ?? 0, on, ground: on === GROUND, drawing: options.drawing, at },
+    });
+  }
+
+  /** How high a part comes to rest on the studs under it, if there are any. */
+  #rest(foot: Foot, x: number, z: number, on: Surface): number | undefined {
+    let best = Infinity;
+    for (const hole of foot.holes) {
+      const place = applyTransform(on, [x * STUD - foot.min[0] + hole[0], 0, z * STUD - foot.min[1] + hole[2]]);
+      for (const stud of this.#studsAlong(place, on)) best = Math.min(best, stud - hole[1]);
+    }
+    return best === Infinity ? undefined : best;
+  }
+
+  /** Where it would have found some. */
+  #nearStuds(foot: Foot, x: number, z: number, on: Surface): string {
+    const near = [];
+    for (let dx = -6; dx <= 6; dx++) for (let dz = -6; dz <= 6; dz++) near.push([dx, dz] as const);
+    near.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
+    const found = near.find(([dx, dz]) => this.#rest(foot, x + dx, z + dz, on) !== undefined);
+    return found ? ` The nearest are under it at ${x + found[0]}, ${z + found[1]}.` : ' There are none within 6 studs.';
   }
 
   /** Joins a point of a new part to a point of a part that is there: bar in clip, pin in hole, stud in hole. */
@@ -157,17 +194,21 @@ export class Builder {
     const mine = this.#pick(part, own);
     const other = this.#pick(to.part, theirs);
     const target: Transform = compose(to, { position: other.position, rotation: other.rotation });
-    const a = ((options.turn ?? 0) * Math.PI) / 180;
-    const around: Mat3 = [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
     const flip: Mat3 = options.flip ? [1, 0, 0, 0, -1, 0, 0, 0, -1] : IDENTITY;
     // Studs and pins meet their holes at the start; what slides or turns meets in the middle.
     const start = (c: Connection): boolean => c.kind === 'cylinder' && !c.slides;
     const along = (c: Connection): number => (start(mine) && start(other) ? 0 : connectionLength(c) / 2);
-    // The directions of a part's connections are rounded in the library, such as those of a hand.
-    const rotation = squared(multiply(multiply(multiply(target.rotation, around), flip), transpose(mine.rotation)));
-    const meet = add(target.position, turn(target.rotation, [0, -along(other) - (options.slide ?? 0), 0]));
-    const point = add(mine.position, scale(mine.axis, along(mine)));
-    return this.place(part, color, { rotation, position: add(meet, scale(turn(rotation, point), -1)) }, options);
+    const at = (degrees: number, slide: number): Transform => {
+      const a = (degrees * Math.PI) / 180;
+      const around: Mat3 = [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
+      // The directions of a part's connections are rounded in the library, such as those of a hand.
+      const rotation = squared(multiply(multiply(multiply(target.rotation, around), flip), transpose(mine.rotation)));
+      const meet = add(target.position, turn(target.rotation, [0, -along(other) - slide, 0]));
+      const point = add(mine.position, scale(mine.axis, along(mine)));
+      return { rotation, position: add(meet, scale(turn(rotation, point), -1)) };
+    };
+    const joined = { turn: options.turn ?? 0, slide: options.slide ?? 0, at };
+    return this.#add(part, color, at(joined.turn, joined.slide), { ...options, joined });
   }
 
   /** The side of a part that a stud points out of. Cell 0, 0 is that stud's; `z` runs up when the side is upright. */
@@ -187,6 +228,10 @@ export class Builder {
 
   /** The way out of both: a place worked out by the caller. For shapes that nobody described. */
   place(part: string, color: number, at: Transform, { id, yours }: { readonly id?: string | undefined; readonly yours?: Named | undefined } = {}): Placed {
+    return this.#add(part, color, at, { id, yours });
+  }
+
+  #add(part: string, color: number, at: Transform, { id, yours, put, joined }: How): Placed {
     if (this.#steps.length === 0) this.step('Start');
     const placed: Placed = { id: id ?? `p${++this.#count}`, part, color, position: tidy(at.position), rotation: tidy(at.rotation) };
     this.#pieces.push(placed);
@@ -203,6 +248,7 @@ export class Builder {
       const k = cell(at);
       this.#studs.set(k, [...(this.#studs.get(k) ?? []), { at, axis: turn(placed.rotation, c.axis), piece: placed }]);
     });
+    this.#live?.placed({ ...placed, step: this.#steps.at(-1)!.title, counted: !real, put, joined });
     return placed;
   }
 
@@ -263,12 +309,19 @@ export class Builder {
 
   #pick(part: string, pick: Pick): Connection {
     const found = this.#points(part).find(pick);
-    if (!found) throw new Error(`${part} has no such connection point`);
+    if (!found) throw new Error(`${part} has no such connection point. It has ${this.#pointsOf(part)}`);
     return found;
   }
 
+  #pointsOf(part: string): string {
+    const kinds = { isStud, isStudHole, isClip, isBar, isBarHole };
+    const points = this.#points(part);
+    const counts = Object.entries(kinds).map(([name, pick]) => [points.filter(pick).length, name] as const).filter(([n]) => n > 0);
+    return `${points.length} in all${counts.length > 0 ? `: ${counts.map(([n, name]) => `${n} ${name}`).join(', ')}` : ''}`;
+  }
+
   /** The cells a part covers once turned: its stud holes and the studs on its top. */
-  #foot(part: string, quarters: number): { min: [number, number]; bottom: number; holes: Vec3[]; rotation: Mat3 } {
+  #foot(part: string, quarters: number): Foot {
     const rotation = QUARTERS[((quarters % 4) + 4) % 4]!;
     const holes: Vec3[] = [];
     const cells: Vec3[] = [];
@@ -286,6 +339,13 @@ export class Builder {
       min: [Math.min(...cells.map((c) => c[0])) - STUD / 2, Math.min(...cells.map((c) => c[2])) - STUD / 2],
     };
   }
+}
+
+interface Foot {
+  readonly min: readonly [number, number];
+  readonly bottom: number;
+  readonly holes: readonly Vec3[];
+  readonly rotation: Mat3;
 }
 
 const cell = (v: Vec3): string => v.map((n) => Math.round(n)).join(' ');

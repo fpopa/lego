@@ -1,6 +1,6 @@
 # Writing a design
 
-A design is code that places parts, in [`designs/`](../designs). `npm run design -- designs/whale.ts` runs it, writes `designs/whale.json` next to it, and reports pieces, colors against stock, and what the checker says on all five rules (`--rules collision,connection` for a quick look). It exits with 1 when a piece is not in the boxes or a rule does not pass. Tests run several designs again and compare, so commit the `.json` that belongs to the code. For a design from your own sets: [make-your-own.md](make-your-own.md).
+A design is code that places parts, in [`designs/`](../designs). `npm run design -- designs/whale.ts` runs it, writes `designs/whale.json` next to it, and reports pieces, colors against stock, [what is wrong with a line of the design](#what-it-tells-you), and what the checker says on all five rules (`--rules collision,connection` for a quick look). It exits with 1 when a piece is not in the boxes or a rule does not pass. Tests run several designs again and compare, so commit the `.json` that belongs to the code. For a design from your own sets: [make-your-own.md](make-your-own.md).
 
 The smallest design that works, for a set that you have. Save it as `designs/tower.ts`:
 
@@ -50,10 +50,33 @@ Things that are easy to miss:
 
 Limits:
 
-- `put` does not look for obstacles, and `course` prefers a good bond but does not promise one. The checker finds both; read its report after every change.
+- `put` does not go around obstacles, and `course` prefers a good bond but does not promise one. The report names what runs into something; read it after every change.
 - `course` gives the same bricks for the same drawing and stock. A change low in a design can change the bricks above it.
 - `perStep` in a design splits longer steps ([`pace.ts`](../src/design/pace.ts)), from the bottom up, each piece after one it joins; the last step may have two more. `along` names, for the title of a step, a line that its pieces follow instead, such as around a frame: a wide wall then locks as it grows, rather than lying loose until its second layer. Only within a step you wrote: start a new `b.step` where the order matters, such as before a part that is pushed in from below.
 - A sub-assembly is placed once. For copies, call it again with another key.
+
+## What it tells you
+
+Every piece is checked as it is placed. The report begins with what is to be mended, in the order of placing, so that the first line is the most likely cause of the others:
+
+```
+2 things to mend, in the order of placing:
+  designs/tower.ts:12, from 31, step "Walls": "p9" (3001 in 4 at x 3, z 0, level 0) overlaps "p2" (3001 in 4 at x 0, z 0, level 0), from designs/tower.ts:11, by 4.23 LDU, at x 3, z 0 to 1. It fits at x 4, z 0, level 0, or at x 3, z 0, level 3. Or a 3003 at x 4, z 0, level 0 (4 left).
+  designs/tower.ts:20, step "Roof": The boxes have only 8 of 3002 (Brick 2 x 3) in color 0 (Black), and the design uses 9. Left in color 0 (Black): 4 of 3004; left of 3002: 4 in color 1 (Blue).
+```
+
+- **The line** is that of the design. "12, from 31" is line 12, in a function that line 31 called. The other rules name it too.
+- **Where** is said as you write it: `x`, `z` and `level` on the same surface, `turn` and `slide` for what was joined, and for a `course` the row and the letter of the drawing, counted from 1.
+- **What fits** was tried: there the piece runs into nothing that was there when it was placed, and is joined. What comes later in the design was not looked at.
+- **What touches nothing** is told once the design has run, because a piece may hang from one that comes later.
+- Of one line at most three things are told, and fourteen in all.
+- A design that stops, such as for a `put` with no stud below it, says the line, the nearest place that has studs, and what was wrong before that. It writes no build file.
+
+These are the checker's rules and its code ([`live.ts`](../src/design/live.ts)), and its word is the last one: a design with nothing to mend passes `collision`, `connection` and `inventory`. It costs next to no time, since the checker uses what was worked out while placing: 840 pieces take about four seconds with both.
+
+**For a sketch**, look past it on purpose: `b.loosely(() => { ... })` for some pieces, or `--sketch` for the whole run. The rules below still fail, and the report counts what was passed over.
+
+In code, `new Live(library, stock)` goes to `runDesign` as its last argument; `troubles` is what is certain so far, `settle(report.rules)` all of it.
 
 ## Before you start, and before you show it
 

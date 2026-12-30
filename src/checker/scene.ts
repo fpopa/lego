@@ -43,23 +43,36 @@ const NEAR = 1.5;
 export class Scene {
   readonly pieces: readonly Piece[];
   readonly pairs: readonly Pair[];
+  readonly #library: Library;
   readonly #known: Memory;
   readonly #footprints = new Map<number, Footprint>();
 
   constructor(parts: readonly PlacedPart[], library: Library, memory = new Memory()) {
+    this.#library = library;
     this.#known = memory;
-    const { shapes } = this.#known;
-    this.pieces = parts.map((part, index) => {
-      let shape = shapes.get(part.part);
-      if (!shape) shapes.set(part.part, (shape = new Shape(new Solid(library.geometry(part.part)))));
-      const connections = library.connections(part.part).map((c) => {
-        const connection = placeConnection(c, part);
-        return { connection, box: connectionBox(connection) };
-      });
-      const topOnly = library.note(part.part)?.is === 'top only';
-      return { ...part, index, shape, connections, topOnly, box: placedBounds(shape.solid.min, shape.solid.max, part) };
-    });
+    this.pieces = parts.map((part, index) => this.#piece(part, index));
     this.pairs = nearPairs(this.pieces, NEAR).map(([a, b]) => ({ a, b, mates: findMates(a, b) }));
+  }
+
+  /** One piece more, for a build that is being written, and the pairs it makes with what is there. */
+  add(part: PlacedPart): { piece: Piece; pairs: Pair[] } {
+    const piece = this.#piece(part, this.pieces.length);
+    const pairs = this.pieces.filter((a) => boxesMeet(piece.box, a.box, NEAR)).map((a) => ({ a, b: piece, mates: findMates(a, piece) }));
+    (this.pieces as Piece[]).push(piece);
+    (this.pairs as Pair[]).push(...pairs);
+    return { piece, pairs };
+  }
+
+  #piece(part: PlacedPart, index: number): Piece {
+    const { shapes } = this.#known;
+    let shape = shapes.get(part.part);
+    if (!shape) shapes.set(part.part, (shape = new Shape(new Solid(this.#library.geometry(part.part)))));
+    const connections = this.#library.connections(part.part).map((c) => {
+      const connection = placeConnection(c, part);
+      return { connection, box: connectionBox(connection) };
+    });
+    const topOnly = this.#library.note(part.part)?.is === 'top only';
+    return { ...part, index, shape, connections, topOnly, box: placedBounds(shape.solid.min, shape.solid.max, part) };
   }
 
   /** The space two pieces share, in the frame of `a`. */
@@ -84,11 +97,20 @@ export class Scene {
         box: shift(box),
       })),
     };
+    return this.#fits(there, tolerance, this.pieces.filter((p) => p.index !== piece.index));
+  }
+
+  /** The same for a part that is not in the build, among some pieces of it. */
+  wouldFit(part: PlacedPart, tolerance: number, among: readonly Piece[]): { free: boolean; joins?: Piece } {
+    return this.#fits(this.#piece(part, -1), tolerance, among);
+  }
+
+  #fits(there: Piece, tolerance: number, others: readonly Piece[]): { free: boolean; joins?: Piece } {
     let joins: Piece | undefined;
-    for (const other of this.pieces) {
-      if (other.index === piece.index || !boxesMeet(there.box, other.box, NEAR)) continue;
+    for (const other of others) {
+      if (!boxesMeet(there.box, other.box, NEAR)) continue;
       const joined = findMates(there, other).length > 0;
-      if (this.overlapsAfter(move, other, piece, joined ? 2 * tolerance : tolerance)) return { free: false };
+      if (this.#remember('first', other, there, there, joined ? 2 * tolerance : tolerance)) return { free: false };
       if (joined) joins ??= other;
     }
     return { free: true, ...(joins && { joins }) };
