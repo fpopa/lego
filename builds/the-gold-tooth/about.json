@@ -1,0 +1,47 @@
+{
+  "story": "One tooth in the crocodile's mouth is of gold, and the crocodile is asleep. So a burglar takes a crowbar and a sack, and tiptoes in. Now walk around to the other side.",
+  "page": "#f2b8c6",
+  "side": {
+    "angle": -36,
+    "height": 15
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": -212,
+        "height": 22
+      },
+      "caption": "From the other side: that eye is open."
+    },
+    {
+      "side": {
+        "angle": -24,
+        "height": 16
+      },
+      "caption": "What the burglar came for. It is twice as tall as the other teeth.",
+      "leaveOut": [
+        "head"
+      ]
+    },
+    {
+      "side": {
+        "angle": -72,
+        "height": 8
+      },
+      "caption": "The way in. The nostrils are the holes in the backs of two bricks."
+    },
+    {
+      "side": {
+        "angle": 110,
+        "height": 35
+      },
+      "caption": "One row of red scales, from the neck to the tip of the tail."
+    }
+  ],
+  "techniques": [
+    "The head turns on two hinges that click, and the mouth shuts.",
+    "The snout is narrow where the gold tooth is, so that the tooth stands outside when the mouth is shut.",
+    "The arms run through the body in one piece, and a leaf with three points is each foot."
+  ],
+  "afterwards": "Take the burglar out before you shut the mouth. Or do not."
+}
