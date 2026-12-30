@@ -57,7 +57,8 @@ function hull(b: Builder): void {
   // Three parts from stern to bow. The bricks of each reach over the seam to the plates of the last, so that nothing lies loose for long.
   const inside = deck('G').map((r, z) => (z > 2 && z < 7 ? r.slice(0, 11) + row(8, '.') + r.slice(19) : r)).map((r) => r.slice(0, 19) + r.slice(19).replaceAll('G', 'K'));
   // Two bricks by hand tie the plate in the point of the bow.
-  const bricks = [row(24, 'R'), ...inside.map((r, z) => 'R' + (z > 2 && z < 7 ? r.slice(0, 21) : r)), row(24, 'R')];
+  const side = row(STRAP, 'R') + '.' + row(23 - STRAP, 'R');
+  const bricks = [side, ...inside.map((r, z) => 'R' + (z > 2 && z < 7 ? r.slice(0, 21) : z === 7 ? r.slice(0, 22) : r)), side];
   const plates = deck('g').slice(1, 9).map((r, z) => '..' + r.slice(1, z > 1 && z < 6 ? 25 : undefined));
   const part = (rows: readonly string[], from: number, to: number): string[] => rows.map((r) => [...r].map((c, x) => (x >= from && x < to ? c : '.')).join(''));
   const free = [b.stock.hold('3010', RED, 8), b.stock.hold('3004', RED, 6), b.stock.hold('3005', RED, 4)];
@@ -66,6 +67,7 @@ function hull(b: Builder): void {
   b.put('3832', BLACK, 0, 10, { level: 0 });
   for (const z of [2, 6]) b.put('3020', BLACK, 0, z, { level: 0, turn: 1 });
   course(b, 0, part(plates, 0, 10), C, { kinds: PLATES, z: 2 });
+  for (const z of [0, 11]) b.put('4070', WHITE, STRAP, z, { level: 1, turn: z === 0 ? 0 : 2 });
   course(b, 1, part(bricks, 0, 8), C);
   b.step('Midships');
   b.put('91988', BLACK, 10, 10, { level: 0 });
@@ -77,14 +79,15 @@ function hull(b: Builder): void {
   course(b, 0, part(plates, 18, 40), C, { kinds: PLATES, z: 2 });
   b.put('3020', BLACK, 27, 4, { level: 0, turn: 1 });
   for (const z of [4, 6]) b.put('2456', RED, 22, z, { level: 1 });
+  b.put('3010', BLACK, 23, 8, { level: 1 });
   course(b, 1, part(bricks, 16, 40), C);
   for (const f of free) f();
   b.put('3010', RED, 28, 4, { level: 1, turn: 1 });
   b.step('A white band');
   for (const z of [0, 11]) course(b, 4, [row(24, 'W')], C, { kinds: PLATES, z });
   // The stern has a smooth lip: the island reaches over it.
-  for (const z of [1, 7]) b.put('2431', LIGHT, 0, z, { level: 4, turn: 1 });
-  b.put('3069b', LIGHT, 0, 5, { level: 4, turn: 1 });
+  for (const z of [1, 7, 9]) b.put('3069b', WHITE, 0, z, { level: 4, turn: 1 });
+  b.put('2431', WHITE, 0, 3, { level: 4, turn: 1 });
   b.put('3710', WHITE, 28, 4, { level: 4, turn: 1 });
 
   b.step('Deck');
@@ -168,82 +171,77 @@ function house(b: Builder): void {
   const walls = (level: number, side: string, front: string): void => {
     course(b, level, [side, front[1]! + row(8, '.') + front[2]!, 'W' + row(8, '.') + 'W', 'W' + row(8, '.') + 'W', front[1]! + row(8, '.') + front[2]!, side], C, { x: x0, z: z0 });
   };
-  // A black door on each side: a knob on the door, and a window in it.
+  // A black door on each side, with a knob and a window in it, and one long window.
   const sides = [[3, 0], [8, 2]] as const;
   walls(5, 'W..WWWWWWW', 'WWWW');
   for (const [z] of sides) b.put('3004', BLACK, x0 + 1, z, { level: 5 });
-  walls(8, 'W..WWW.W.W', 'WW.W');
+  walls(8, 'W..WWWWWWW', 'WWWW');
   for (const [z, turn] of sides) {
     b.put('3005', BLACK, x0 + 1, z, { level: 8 });
     b.put('6141', 14, 0, 0, { on: b.surface(b.put('87087', BLACK, x0 + 2, z, { level: 8, turn }), outward), level: 0 });
   }
-  for (const [z, turn] of [[3, 0], [8, 2]] as const) for (const x of [6, 8]) {
-    const hole = b.put('87087', WHITE, x0 + x, z, { level: 8, turn });
-    b.put('98138', YELLOW, 0, 0, { on: b.surface(hole, outward) });
-  }
-  for (const z of [4, 7]) b.put('98138', BLUE, 0, 0, { on: b.surface(b.put('4070', WHITE, 20, z, { level: 8, turn: 1 }), outward) });
-  walls(11, 'W..WWWWWWW', 'WWWW');
-  for (const [z] of sides) b.put('3065', BLUE, x0 + 1, z, { level: 11 });
-  // Laid by hand: each piece has to reach a wall, and there is one red plate of 1 x 2.
-  for (const z of [3, 5, 7]) b.put('3020', RED, 11, z, { level: 14 });
-  b.put('3022', RED, 15, 3, { level: 14 });
-  b.put('3020', RED, 15, 5, { level: 14, turn: 1 });
-  b.put('3023b', RED, 17, 3, { level: 14 });
-  b.put('3069b', RED, 19, 3, { level: 14 });
-  b.put('3710', RED, 17, 8, { level: 14 });
-  b.put('3710', RED, 20, 4, { level: 14, turn: 1 });
+  walls(11, 'W..WK..' + '..K', 'WWWW');
+  for (const [z] of sides) for (const x of [1, 5, 7]) b.put('3065', BLUE, x0 + x, z, { level: 11 });
+  // Laid by hand: each piece has to reach a wall, and the captain needs a hole.
+  b.put('3034', RED, 11, 3, { level: 14 });
+  b.put('3022', RED, 19, 3, { level: 14 });
+  for (const z of [5, 7]) b.put('3020', RED, 11, z, { level: 14 });
+  b.put('3020', RED, 15, 7, { level: 14 });
+  b.put('3020', RED, 19, 5, { level: 14, turn: 1 });
 
   b.step('Wheelhouse');
-  // The captain stands on a pillar inside, and looks out over the bow.
-  for (const level of [1, 4, 7, 10]) b.put('3003', 191, 17, 5, { level });
-  const ring = (level: number, side: string, back: string, front: string): void => {
-    course(b, level, [side, ...[0, 1, 2, 3].map((i) => back[i]! + '....' + front[i]!), side], C, { x: 15, z: 3 });
+  // It stands a stud back from the front of the deckhouse. The captain is on a pillar inside, and looks out over the bow.
+  for (const level of [1, 4, 7, 10]) b.put('3003', 191, 16, 5, { level });
+  const ring = (level: number, side: string, back: string): void => {
+    course(b, level, [side, ...[0, 1, 2, 3].map((i) => back[i]! + '....W'), side], C, { x: 14, z: 3 });
   };
-  ring(15, 'WWWWWW', 'WWWW', 'WWWW');
-  ring(18, 'WW.WWW', 'WWWW', '.WW.');
+  ring(15, 'WWWWWW', 'W..W');
+  b.put('3004', BLACK, 14, 5, { level: 15, turn: 1 });
+  ring(18, 'WW.WWW', 'W..W');
+  b.put('3065', BLUE, 14, 5, { level: 18, turn: 1 });
   for (const [z, color] of [[3, 34], [8, 36]] as const) {
     // Green to starboard and red to port, one each.
-    const lamp = b.put('87087', WHITE, 17, z, { level: 18, turn: z === 3 ? 0 : 2 });
+    const lamp = b.put('87087', WHITE, 16, z, { level: 18, turn: z === 3 ? 0 : 2 });
     b.put('98138', color, 0, 0, { on: b.surface(lamp, outward), level: 0 });
   }
-  for (const z of [4, 7]) b.put('98138', BLUE, 0, 0, { on: b.surface(b.put('4070', WHITE, 20, z, { level: 18, turn: 1 }), outward) });
-  person(b, { x: 17, z: 5, level: 13, turn: 1 }, ['73200bp71', BLACK], ['76382', WHITE, { part: '973c27h01pr4202', look: 'blue overalls' }], '3626cp72', ['2514', LIGHT]);
+  person(b, { x: 16, z: 5, level: 13, turn: 1 }, ['73200bp71', BLACK], ['76382', WHITE, { part: '973c27h01pr4202', look: 'blue overalls' }], '3626cp72', ['2514', LIGHT]);
   b.step('Boat deck');
-  for (const [x, z] of [[11, 3], [11, 7], [13, 7], [13, 5]] as const) b.put('3068b', BLACK, x, z, { level: 15 });
-  b.put('3022', BLACK, 13, 3, { level: 15 });
+  b.put('3022', BLACK, 12, 3, { level: 15 });
+  b.put('2412b', BLACK, 12, 5, { level: 15 });
+  b.put('2412b', BLACK, 12, 8, { level: 15 });
+  b.step('Railings');
+  b.put('3633', BLACK, 11, 3, { level: 15, turn: 1 });
+  b.put('3633', BLACK, 20, 4, { level: 15, turn: 1 });
+  b.put('54200', BLACK, 20, 3, { level: 15, turn: 2 });
+  b.put('54200', BLACK, 20, 8, { level: 15 });
   b.step('Funnel');
-  b.put('92947', BLACK, 11, 5, { level: 15 });
-  b.put('3941', WHITE, 11, 5, { level: 18 });
-  b.put('92947', BLACK, 11, 5, { level: 21 });
-  b.put('15535p07', BLACK, 11, 5, { level: 24 });
+  b.put('92947', BLACK, 12, 6, { level: 15 });
+  b.put('3941', WHITE, 12, 6, { level: 18 });
+  b.put('92947', BLACK, 12, 6, { level: 21 });
+  b.put('15535p07', BLACK, 12, 6, { level: 24 });
   sailor(b);
   b.step('Bridge windows');
-  for (const [x, turn] of [[19, 1], [15, 3]] as const) {
+  for (const [x, turn] of [[18, 1], [14, 3]] as const) {
     const frame = b.put('13760', BLACK, x, 3, { level: 21, turn });
     b.place('13756', CLEAR, frame);
   }
   // The side windows stand open, with a smooth sill: the captain can be seen.
-  for (const z of [3, 8]) b.put('3069b', GRAY, 17, z, { level: 21 });
+  for (const z of [3, 8]) b.put('3069b', GRAY, 16, z, { level: 21 });
   b.step('Its white roof');
-  b.put('3032', WHITE, 16, 3, { level: 27, turn: 1 });
-  for (const x of [15, 17, 19]) b.put('3034', WHITE, x, 2, { level: 28, turn: 1 });
-  b.put('3032', WHITE, 15, 4, { level: 29 });
-  for (const z of [2, 8]) {
-    for (const x of [15, 19]) for (const turn of [0, 2]) b.put('35787', WHITE, x, z, { level: 29, turn });
-    for (const x of [17, 18]) b.put('3069b', WHITE, x, z, { level: 29, turn: 1 });
-  }
-  // Curved from a ridge to the bow and to the stern; the ridge carries the mast and the searchlight.
-  for (const x of [16, 17, 18]) b.put('3710', WHITE, x, 4, { level: 30, turn: 1 });
-  b.put('3710', WHITE, 17, 4, { level: 31, turn: 1 });
-  for (const z of [4, 6]) {
-    b.put('15573', LIGHT, 17, z, { level: 32, turn: 1 });
-    for (const [x, turn] of [[18, 1], [14, 3]] as const) b.put('24309', WHITE, x, z, { level: 30, turn });
-  }
-  const middle = (z: number) => ({ position: [17 * 20, 0, (z + 0.5) * 20] as const, rotation: TURNS[0]! });
-  b.put('3957b', WHITE, 0, 0, { on: middle(6), level: 33 });
-  const lamp = b.put('87087', BLACK, 0, 0, { on: middle(4), level: 33, turn: 1 });
+  // One curve from side to side. Its ridge carries the mast and the searchlight.
+  b.put('3032', WHITE, 15, 3, { level: 27, turn: 1 });
+  for (const x of [15, 17]) b.put('3034', WHITE, x, 2, { level: 28, turn: 1 });
+  for (const z of [4, 7]) b.put('3710', WHITE, 15, z, { level: 29 });
+  b.step('Curved from side to side');
+  for (const x of [15, 17]) for (const [z, turn] of [[2, 0], [7, 2]] as const) b.put('24309', WHITE, x, z, { level: 29, turn });
+  b.put('3001', WHITE, 15, 5, { level: 29 });
+  for (const x of [15, 17]) b.put('3069b', WHITE, x, 5, { level: 32, turn: 1 });
+  for (const x of [16, 18]) b.put('15573', WHITE, x, 5, { level: 32, turn: 1 });
+  const middle = (x: number) => ({ position: [x * 20, 0, 5.5 * 20] as const, rotation: TURNS[0]! });
+  b.put('3957b', WHITE, 0, 0, { on: middle(16), level: 33 });
+  const lamp = b.put('87087', BLACK, 0, 0, { on: middle(18), level: 33, turn: 1 });
   b.put('98138', CLEAR, 0, 0, { on: b.surface(lamp, outward) });
-  b.put('54200', BLACK, 0, 0, { on: middle(4), level: 36, turn: 1 });
+  b.put('54200', BLACK, 0, 0, { on: middle(18), level: 36, turn: 1 });
 }
 
 const cross = (a: Vec3, c: Vec3): Vec3 => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
@@ -298,10 +296,24 @@ function person(b: Builder, at: { x: number; z: number; level: number; turn: num
   return body;
 }
 
+/** Studs apart from the stern at which the straps run. */
+const STRAP = 5;
+
+/** A strap up each side, on a stud of the hull and one of the rock: it has to come off before the island does. */
+function straps(b: Builder): void {
+  b.step('Strapped down');
+  for (const side of [-1, 1] as const) {
+    const rotation: Mat3 = [0, 0, -side, 1, 0, 0, 0, -side, 0];
+    const at = (out: number, up: number): Vec3 => [(STRAP + 0.5) * 20, -up, side < 0 ? -out : 240 + out];
+    b.place('3710', BLACK, { position: at(8, 48), rotation });
+    b.place('2412b', SILVER, { position: at(16, 48), rotation });
+  }
+}
+
 /** The one on board who has noticed. */
 function sailor(b: Builder): void {
   b.step('Somebody looks astern');
-  const him = person(b, { x: 13, z: 2, level: 16, turn: 3 }, ['73200b-f1', BLACK], ['76382', 368, { part: '973c14h04pr5982', look: 'a safety vest' }], '3626cp79', ['3833', WHITE]);
+  const him = person(b, { x: 12, z: 2, level: 16, turn: 3 }, ['73200b-f1', BLACK], ['76382', 368, { part: '973c14h04pr5982', look: 'a safety vest' }], '3626cp79', ['3833', WHITE]);
   inHand(b, him, 1, '30162', LIGHT, [-6, 0, -0.5], 'z', 90);
 }
 
@@ -319,20 +331,27 @@ function island(b: Builder): void {
   wedges(0, 0);
   wedges(6, 2);
   for (const x of [0, 6]) b.put('3001', LIME, x, 4, { level: 8, turn: 1 });
+  b.step('Layers of rock');
+  // Plates, dark and light: the rock is cut through where the island tore loose.
+  for (const z of [0, 10]) for (const level of [8, 9, 10]) {
+    if (level !== 9) b.put('3020', GRAY, 1, z, { level });
+    else if (z === 0) b.put('3020', LIGHT, 1, z, { level });
+    else { b.put('3710', LIGHT, 1, 11, { level }); b.put('3710', LIME, 1, 10, { level }); }
+  }
   b.step('More rock');
+  for (const z of [0, 11]) {
+    b.put('3004', GRAY, 6, z, { level: 8 });
+    b.put('87087', BLACK, STRAP, z, { level: 8, turn: z === 0 ? 0 : 2 });
+  }
+  for (const z of [1, 10]) b.put('3010', GRAY, 5, z, { level: 8 });
   b.put('3002', 4, 0, 2, { level: 8 });
   b.put('3001', LIME, 3, 2, { level: 8 });
-  b.put('3002', 4, 1, 8, { level: 8 });
+  b.put('3001', BLACK, 0, 8, { level: 8 });
   b.put('3001', LIME, 4, 8, { level: 8 });
-  b.put('3009', LIGHT, 0, 1, { level: 8 });
-  b.put('3004', GRAY, 0, 10, { level: 8 });
-  b.put('3010', LIME, 4, 10, { level: 8 });
-  b.put('2877', GRAY, 1, 0, { level: 8 });
-  b.put('2877', GRAY, 1, 11, { level: 8, turn: 2 });
-  for (const z of [0, 11]) b.put('3010', GRAY, 5, z, { level: 8 });
   b.step('A beach');
   // Sand from the middle of the stern around the corner. Its slopes run back into the rock.
   b.put('3020', DARK_TAN, -1, 0, { level: 11 });
+  b.put('3062b', LIGHT, 0, 1, { level: 8 });
   b.put('3021', TAN, -2, 2, { level: 11 });
   for (const z of [2, 3]) b.put('3665b', LIGHT, -2, z, { level: 8, turn: 3 });
   b.put('3023b', TAN, 1, 2, { level: 11 });
@@ -342,40 +361,55 @@ function island(b: Builder): void {
   for (const z of [4, 6]) {
     b.put('3003', BROWN, -1, z, { level: 11 });
     b.put('3747b', TAN, -3, z, { level: 8, turn: 3 });
-    b.put('2877', GRAY, -1, z, { level: 5, turn: 3 });
   }
+  for (const level of [7, 6, 5]) b.put('3710', level === 6 ? LIGHT : GRAY, -1, 4, { level, turn: 1 });
   for (const [x, z] of [[-2, 4], [-2, 6], [-3, 5]] as const) b.put('15573', TAN, x, z, { level: 11, turn: 1 });
   for (const [z, turn] of [[4, 3], [7, 2]] as const) b.put('25269', TAN, -3, z, { level: 11, turn });
   b.step('Earth');
   // One layer of it all around; at the sides it slopes in under the edge of the lawn.
   b.put('3003', BROWN, 1, 4, { level: 11 });
   b.put('3003', BROWN, 3, 3, { level: 11 });
-  b.put('2877', GRAY, 0, 8, { level: 8, turn: 3 });
+  b.put('3004', LIGHT, 0, 10, { level: 8, turn: 1 });
   b.put('3002', BROWN, -1, 8, { level: 11, turn: 1 });
   for (const [x, z] of [[5, 3], [1, 6]] as const) b.put('3003', LIME, x, z, { level: 11 });
-  for (const [x, z] of [[7, 3], [3, 5], [7, 5], [3, 7]] as const) b.put('3001', LIME, x, z, { level: 11 });
+  for (const z of [5, 7]) b.put('3001', LIME, 3, z, { level: 11 });
   b.step('The edge, starboard');
-  b.put('2877', GRAY, 3, 0, { level: 8 });
   b.put('3003', BROWN, 3, -1, { level: 11 });
   b.put('3003', LIME, 3, 1, { level: 11 });
-  b.put('4871', BROWN, 5, -1, { level: 11 });
+  b.put('3002', BROWN, 5, -1, { level: 11, turn: 1 });
+  b.put('3004', LIME, 5, 2, { level: 11 });
   b.put('7835', GRAY, 7, 0, { level: 11 });
-  b.put('3001', GREEN, 7, 1, { level: 11 });
-  b.put('3031', GREEN, 7, 1, { level: 14 });
   b.step('The edge, port');
-  b.put('2877', GRAY, 3, 11, { level: 8, turn: 2 });
   b.put('3003', BROWN, 1, 11, { level: 11 });
+  b.put('49307', GRAY, 0, 11, { level: 11 });
   b.put('3003', LIME, 1, 9, { level: 11 });
   for (const x of [3, 5]) b.put('4871', BROWN, x, 9, { level: 11 });
   b.put('7835', GRAY, 7, 11, { level: 11, turn: 2 });
-  b.step('Under the hill');
-  for (const x of [7, 9]) b.put('4871', BROWN, x, 7, { level: 11 });
-  b.put('3031', GREEN, 7, 7, { level: 14 });
   b.put('3004', LIME, 1, 8, { level: 11 });
+  b.step('Rock and earth at the end');
+  b.put('2456', GRAY, 9, 1, { level: 8, turn: 1 });
+  b.put('3021', BROWN, 7, 1, { level: 11, turn: 1 });
+  b.put('3795', BROWN, 9, 1, { level: 11, turn: 1 });
+  b.put('2450', BROWN, 8, 1, { level: 12, turn: 2 });
+  b.step('Layers of earth');
+  b.put('3003', LIGHT, 9, 7, { level: 8 });
+  b.put('3004', BLACK, 9, 9, { level: 8 });
+  b.put('3021', BROWN, 9, 7, { level: 11, turn: 1 });
+  for (const z of [4, 7]) b.put('3021', BROWN, 9, z, { level: 12, turn: 1 });
+  b.put('3795', BROWN, 9, 4, { level: 13, turn: 1 });
+  b.step('The last of the earth');
+  for (const x of [7, 9]) b.put('3021', BROWN, x, 1, { level: 13, turn: 1 });
+  b.step('Under the hill');
+  b.put('3004', LIME, 7, 4, { level: 11 });
+  b.put('3003', LIME, 7, 5, { level: 11 });
+  b.put('3004', LIGHT, 9, 10, { level: 11 });
+  b.put('4871', BROWN, 7, 7, { level: 11 });
+  for (const z of [3, 7]) b.put('3031', GREEN, 7, z, { level: 14 });
   b.step('Grass');
-  b.put('3031', GREEN, 3, -1, { level: 14 });
+  for (const x of [3, 5]) b.put('3022', LIME, x, -1, { level: 14 });
+  b.put('3034', GREEN, 3, 1, { level: 14 });
   b.put('3795', LIME, 1, 11, { level: 14 });
-  for (const [x, z] of [[-1, 4], [3, 3], [3, 4], [7, 5], [7, 6]] as const) b.put('3710', LIME, x, z, { level: 14 });
+  for (const [x, z] of [[-1, 4], [3, 3], [3, 4]] as const) b.put('3710', LIME, x, z, { level: 14 });
   b.put('3035', GREEN, -1, 5, { level: 14 });
   b.put('3034', GREEN, -1, 9, { level: 14 });
 
@@ -383,7 +417,7 @@ function island(b: Builder): void {
 
   b.step('The hill');
   for (const x of [7, 9]) b.put('3298', GREEN, x, 2, { level: GRASS });
-  for (const x of [7, 9]) b.put('3001', 27, x, 5, { level: GRASS, turn: 1 });
+  for (const x of [7, 9]) b.put('3001', GREEN, x, 5, { level: GRASS, turn: 1 });
   for (const x of [7, 8, 9]) b.put('3040b', GREEN, x, 9, { level: GRASS, turn: 2 });
   b.step('A tree');
   b.put('3941', BROWN, 8, 6, { level: GRASS + 3 });
@@ -462,5 +496,6 @@ export default {
     foredeck(b);
     b.step('The island goes on board');
     b.assembly('island', 'The island', () => island(b));
+    straps(b);
   },
 } satisfies Design;
