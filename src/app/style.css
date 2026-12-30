@@ -31,7 +31,9 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #view:active { cursor: grabbing; }
-body[data-mode='loading'] > :not(#message) { visibility: hidden; }
+body[data-mode='loading'] > :not(#message, noscript) { visibility: hidden; }
+/* On the site: it covers the message, which would wait for ever. */
+.no-script { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 12px; padding: 24px; background: #e6e9ee; font-size: 18px; }
 
 header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--gap) 0; pointer-events: none; }
 header > * { pointer-events: auto; }

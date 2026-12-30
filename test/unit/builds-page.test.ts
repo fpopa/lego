@@ -64,7 +64,7 @@ it('names the sets that would give the missing pieces', () => {
   const many = { off: [], more: [bridge!, tower!, boat!, train!], nowhere: 0 };
   expect(says(many)).toContain('They are in Bridge (100), Tower (200) and two more sets, which you do not have.');
   expect(text(buildPage({ ...short, supply: many }, owned))).toContain('Boat (300) and Train (400)');
-  expect(says({ off: [], more: [], nowhere: 2 })).toContain('None of the sets we know for this build has them.');
+  expect(says({ off: [], more: [], nowhere: 2 })).toContain('We do not know which set has them.');
 });
 
 it('says so when no build can be built, and points to the guide', () => {

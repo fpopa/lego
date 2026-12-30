@@ -126,7 +126,7 @@ function where({ off, more, nowhere }: SupplyOnPage, missing: number, most = Inf
     fresh.length > 0 && html`${names(fresh, name)}, which you do not have`,
     again.length > 0 && html`${names(again, (s) => html`${it(s.boxes, 'another box', `${counted(s.boxes, 'more box', 'more boxes')}`)} of ${s.name}`)}`,
   ].filter((p) => p !== false);
-  if (places.length === 0) return html`None of the sets we know for this build has ${it(missing, 'it', 'them')}.`;
+  if (places.length === 0) return html`We do not know which set has ${it(missing, 'it', 'them')}.`;
   return html`${nowhere > 0 ? `All but ${figures(nowhere)}` : it(missing, 'It', 'They')} ${it(missing - nowhere, 'is', 'are')} in ${places.map((p, i) => [i > 0 && '; and in ', p])}.`;
 }
 
@@ -259,7 +259,7 @@ function acts(b: BuildOnPage, dismissed = false): Html {
   if (missing.length > 0) return html`<div class="acts"><a class="pale" href="${to}#missing">${short(missing)}</a>${look}${away}</div>`;
   // Whoever is on the first step has not started, and whoever is on the last is done.
   const under = step !== undefined && step > 1 && step < steps;
-  return html`<p class="ready">You have all ${figures(pieces)} pieces.</p>
+  return html`<p class="ready">You have ${pieces === 1 ? 'its one piece' : `all ${figures(pieces)} pieces`}.</p>
     <div class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}${away}</div>`;
 }
 

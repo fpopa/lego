@@ -1,0 +1,78 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Stairs into the air",
+  "description": "Bricks that step out until they tip over. Made to fail the stability rule.",
+  "steps": [
+    {
+      "add": [
+        {
+          "id": "foot",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "out-1",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            40,
+            -24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "out-2",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            80,
+            -48,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "out-3",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            120,
+            -72,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "out-4",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            160,
+            -96,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

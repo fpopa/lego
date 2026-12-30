@@ -3,7 +3,10 @@
  * The written description, with units and axes, is docs/build-format.md. Keep the two in step.
  */
 import { z } from 'zod';
-import { compose, IDENTITY, isRotation, ORIGIN, type Mat3, type Transform, type Vec3 } from '../transform.ts';
+import { isRotation } from '../transform.ts';
+import { isAssembly } from './flatten.ts';
+
+export { flattenBuild, isAssembly, type PlacedPart } from './flatten.ts';
 
 /** LDraw's two placeholder colors mean "whatever the user of this part chose". A build has to choose. */
 const PLACEHOLDER_COLORS = [16, 24];
@@ -91,10 +94,6 @@ export type ParseResult =
   | { readonly ok: true; readonly build: Build }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
-export function isAssembly(p: Placement): p is AssemblyPlacement {
-  return 'assembly' in p;
-}
-
 /** Checks parsed JSON against the format. Everything found is reported, not just the first problem. */
 export function parseBuild(json: unknown): ParseResult {
   const parsed = buildSchema.safeParse(json);
@@ -132,44 +131,6 @@ export function checkPieces(build: Build, catalog: PieceCatalog): Problem[] {
     }
   }
   return problems;
-}
-
-/** One physical piece, placed in the build's own frame. */
-export interface PlacedPart extends Transform {
-  /** Ids from the build down to the part, joined by "/": "wheel-left/tire". Unique in the build. */
-  readonly path: string;
-  readonly part: string;
-  readonly color: number;
-  /** The real piece to take, where it is not quite what is drawn. */
-  readonly yours?: Yours;
-  /** Step index at each level, outermost first; compare them left to right for the building order. */
-  readonly steps: readonly number[];
-}
-
-/**
- * Every piece of the build with sub-assemblies resolved, in the order the steps place them. Given
- * other steps, such as those of one assembly, it places only their pieces, in the frame they are in.
- */
-export function flattenBuild(build: Build, steps: readonly Step[] = build.steps): PlacedPart[] {
-  const out: PlacedPart[] = [];
-  const visit = (list: readonly Step[], frame: Transform, path: string, at: readonly number[]): void => {
-    list.forEach((s, i) => {
-      for (const p of s.add) {
-        const own = { position: p.position as Vec3, rotation: (p.rotation as Mat3 | undefined) ?? IDENTITY };
-        const placed = compose(frame, own);
-        const here = path === '' ? p.id : `${path}/${p.id}`;
-        if (isAssembly(p)) {
-          const assembly = build.assemblies?.[p.assembly];
-          if (!assembly) throw new Error(`No assembly "${p.assembly}": run parseBuild first`);
-          visit(assembly.steps, placed, here, [...at, i]);
-        } else {
-          out.push({ path: here, part: p.part, color: p.color, ...(p.yours && { yours: p.yours }), steps: [...at, i], ...placed });
-        }
-      }
-    });
-  };
-  visit(steps, ORIGIN, '', []);
-  return out;
 }
 
 function stepLists(build: Build): [readonly Step[], string][] {

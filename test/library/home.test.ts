@@ -1,5 +1,5 @@
 /** The home as a user has it: served, and opened in Chrome, with a list of sets of its own. */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -139,6 +139,29 @@ it('switches the pieces of a set off and on, and says what that does to the buil
     const own = { Origin: address, Host: new URL(address).host };
     expect(await send(own, 'set=60411-1&use=perhaps')).toBe(400);
     expect(await send(own, 'set=10281-1&use=no')).toBe(400);
+  } finally {
+    rmSync(join(folder, 'builds'), { recursive: true });
+  }
+});
+
+it('shows a build whose report is from before it named the boxes, such as an old preview', async () => {
+  shelve('small', 'Small Thing', '60411-1');
+  try {
+    const report = join(folder, 'builds', 'small', 'report.json');
+    const { sets: _, ...old } = JSON.parse(readFileSync(report, 'utf8')) as Record<string, unknown>;
+    writeFileSync(report, JSON.stringify(old));
+    const { page } = await open('/');
+    const waits = (): Promise<string> => page.$eval('.rows li p', (e) => e.textContent!);
+    expect(await waits()).toBe('1 piece short of 1. We do not know which set has it.');
+    // Your own sets are looked through all the same.
+    mySets.put('60411-1', 1, false);
+    await page.reload();
+    expect(await waits()).toMatch(/^1 piece short of 1\. It is in .+, which is switched off\.$/);
+    mySets.switch('60411-1', true);
+    await page.reload();
+    expect(await page.$eval('.spread .ready', (e) => e.textContent)).toBe('You have its one piece.');
+    await page.goto(`${address}/builds/small`);
+    expect(await page.$eval('h1', (e) => e.textContent)).toBe('Small Thing');
   } finally {
     rmSync(join(folder, 'builds'), { recursive: true });
   }

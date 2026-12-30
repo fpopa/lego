@@ -66,7 +66,7 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
 | `build.json` | A copy of the build file, byte for byte |
 | `about.json` | What its designer says about it. Taken from the preview, or made, when it is missing; then yours to edit |
 | `cover.jpg`, `picture-1.jpg`, ... | 2000 x 1500, on the color of the page |
-| `report.json` | The verdict of each rule, the day, the SHA-256 of the build file, and `sets`: boxes of yours that together have every piece, for those who have others |
+| `report.json` | The verdict of each rule, the day, the SHA-256 of the build file, and `sets`: boxes of yours that together have every piece, for those who have others. Without `sets`, as in reports from before it was kept, the build is shown all the same; only sets of yours that are switched off can then be named for missing pieces |
 
 `about.json`:
 
@@ -81,7 +81,9 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
     "leaveOut": ["island"]                     // optional: ids of sub-assemblies, to look inside
   }],
   "techniques": ["The tail is built sideways."],  // optional, three at most
-  "afterwards": "Turn the lamp."                  // optional: what to do with it when it is built
+  "afterwards": "Turn the lamp.",                 // optional: what to do with it when it is built
+  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Only the showcase page says it
+  "website": false                                // optional: keeps it off the showcase page. It stays here and in the app
 }
 ```
 
