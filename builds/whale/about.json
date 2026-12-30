@@ -1,0 +1,33 @@
+{
+  "story": "The whale that once sank ships now carries a lighthouse on its back, to bring them home. Its keepers live in its belly: lift the island off to look in.",
+  "short": "The whale that once sank ships now carries a lighthouse, to bring them home.",
+  "page": "#f3d08a",
+  "side": { "angle": 24, "height": 12 },
+  "pictures": [
+    {
+      "side": { "angle": 8, "height": 78 },
+      "caption": "Lift the island off, and there is the keepers' home, with a pizza on the table.",
+      "leaveOut": ["island"]
+    },
+    {
+      "side": { "angle": -25, "height": 18 },
+      "caption": "The island by itself: a light, a garden, and a keeper who looks out for ships.",
+      "leaveOut": ["sea", "body", "boat"]
+    },
+    {
+      "side": { "angle": 124, "height": 13 },
+      "caption": "Face to face. The snout is two curved slopes, hung on sideways."
+    },
+    {
+      "side": { "angle": -34, "height": 24 },
+      "caption": "From behind: the tail rises out of the water, and a wave runs up each flank."
+    }
+  ],
+  "techniques": [
+    "The belly climbs to the tail on three wedges that stand on their heads, each a step higher than the one before.",
+    "The teeth hold up the head, and the chin goes on from below.",
+    "Four studs hold the island, on a smooth rim, so that it lifts off again."
+  ],
+  "afterwards": "Take the lighthouse by its foot and lift the island off: below it is the keepers' home. To move the whale, hold it by its base, not by its body or its flippers. The checks look at it standing still, and say nothing about lifting it.",
+  "judged": 3.1
+}

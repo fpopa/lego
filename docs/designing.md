@@ -94,6 +94,6 @@ It looks from the front, the back, both sides, above and the two corners of the 
 
 ## Before you start, and before you show it
 
-- **Choose the main color by the shapes you own in it, not only by the count.** The 14 sets behind the builds in this repo hold 453 white pieces, but most are plain bricks, and few are curves, tiles or round corners: that ended [a whale](whale.md). List the curved and smooth parts first (`npm run inventory`), decide what they cover, and make the build small enough for them to be most of what is seen. Remove a plain wall rather than decorate it.
+- **Choose the main color by the shapes you own in it, not only by the count.** The 14 sets behind the builds in this repo hold 453 white pieces, but most are plain bricks, and few are curves, tiles or round corners: that is what holds [the whale](whale.md) back. List the curved and smooth parts first (`npm run inventory`), decide what they cover, and make the build small enough for them to be most of what is seen. Remove a plain wall rather than decorate it.
 - **Look at close-ups, not only at the main view.** Render the face and every joint large: `npm run render -- <file> --angle=50,18 --size 2400x1800`, and the same from behind and above. `--look` finds most exposed studs and longer slots. Small notches and a stray color show only in close-ups.
 - Score it yourself on close-ups before anybody else has to.

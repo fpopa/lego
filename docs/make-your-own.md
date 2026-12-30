@@ -10,7 +10,7 @@ From an empty folder to a new build in the app, for sets that nobody here has. Y
 
 - **You need an AI agent** that can run commands, write files and look at pictures. Everything here was made with [Claude Code](https://claude.com/claude-code). Others may do as well; nobody has tried. The agent is the only part that can cost money.
 - **It is not quick.** See [How long it takes](#how-long-it-takes-and-what-it-costs).
-- **Not every try ends well.** The first large build of this project passed every check and still looked wrong, and [was set aside](whale.md).
+- **Passing is not the same as looking good.** The first large build of this project, [the whale](whale.md), passed every check, and its judge still named much to mend.
 
 ## 1. Get it running
 
@@ -107,7 +107,7 @@ Optional, and worth it for a build that you want to show. An agent that has work
 
 Ask two judges, each on its own. Here, two judges of the same build were never more than about an eighth of a point apart. Give the designer their reports, not only the scores, and let it mend the first two or three things. After that, more rounds bring less and less.
 
-Our own bar is 4.0 of 5 on average with nothing below 3. The six large builds in this repo came to between 3.41 and 3.97: still short of it.
+Our own bar is 4.0 of 5 on average with nothing below 3. The seven large builds in this repo came to between 3.1 and 3.97: still short of it.
 
 ## 6. Put it into the app
 

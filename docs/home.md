@@ -54,8 +54,8 @@ A file that cannot be read is never taken for an empty list: the page says what 
 ## Adding a build
 
 ```sh
-npm run add-build -- designs/whale.json --name white-whale            # writes builds/white-whale/
-npm run add-build -- designs/whale.json --name white-whale --preview  # writes out/builds/white-whale/ instead
+npm run add-build -- designs/whale.json --name whale            # writes builds/whale/
+npm run add-build -- designs/whale.json --name whale --preview  # writes out/builds/whale/ instead
 npm run app -- --builds out/builds                                    # to look at a preview
 ```
 
@@ -83,7 +83,7 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
   }],
   "techniques": ["The tail is built sideways."],  // optional, three at most
   "afterwards": "Turn the lamp.",                 // optional: what to do with it when it is built
-  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Only the showcase page says it
+  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Kept for the record: neither the app nor the showcase page says it
   "changedSinceJudged": true,                     // optional, with "judged": changed after that score, and not judged again
   "website": false                                // optional: keeps it off the showcase page. It stays here and in the app
 }
