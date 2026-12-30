@@ -1,7 +1,7 @@
 import type { Design } from '../src/design/design.ts';
 import { course, PLATES, type Palette } from '../src/design/courses.ts';
 import { facing, isBar, isClip, isStud, isStudHole, nth, type Builder, type Pick, type Placed, type Surface } from '../src/design/builder.ts';
-import { type Mat3, type Vec3 } from '../src/transform.ts';
+import { IDENTITY, multiply, type Mat3, type Vec3 } from '../src/transform.ts';
 import { SETS } from './sets.ts';
 
 const P = 8;
@@ -12,7 +12,10 @@ const front: Pick = facing(isStud, [0, 0, -1]);
 /** How far the pin of the wheel stands out of its bearing. */
 const PIN = 20;
 const WHEEL = 6;
-const UPSIDE_DOWN: Mat3 = [1, 0, 0, 0, -1, 0, 0, 0, -1];
+/** Stands the needle's bar on end: its plate on top, the plate's studs to the right. */
+const HANGING: Mat3 = [0, -1, 0, 0, 0, 1, -1, 0, 0];
+/** Studs to the right, and the part's own x along a direction in the plane that is left, given as y and z. */
+const facingRight = (y: number, z: number): Mat3 => [0, -1, 0, y, 0, -z, z, 0, y];
 /** Turns a wheel's axle from front to back into left to right. */
 const ACROSS: Mat3 = [0, 0, 1, 0, 1, 0, -1, 0, 0];
 /** The end of a flower's stem, and the hole for it. */
@@ -66,68 +69,163 @@ function pillar(b: Builder): void {
     b.put('3001', WHITE, X, Z + z, { level: TABLE + 22 });
     b.put('76959', WHITE, X + 4, Z + z, { level: TABLE + 22, turn: 1 });
   }
-  b.put('2431', WHITE, X + 2, Z, { level: ARM });
-
 }
 
-/** The arm with its head, built in the hand and set onto the pillar. */
+/** The middle of the hand wheel's shaft: between the two middle rows of studs, in the holes of its three bearings. */
+const SHAFT = { y: -(ARM + 1) * 8 - 14, z: (Z + 2) * 20 };
+/** The needle's line, one stud behind the middle of the head: there the clips can hold it. */
+const [NEEDLE_X, NEEDLE_Z] = [NEEDLE * 20, SHAFT.z + 10];
+/** The crank: its pin is a stud of a round plate, off the middle by half a stud each way; the link is three studs long, two between its ends. */
+const CRANK = { radius: Math.hypot(10, 10), link: 40, plate: 110 };
+/** How far the hand wheel has turned since the needle was at its lowest, in degrees. */
+const TURNED = 0;
+
+/**
+ * Where the crank, the link and the needle are when the wheel has turned by an angle, from the needle's lowest place.
+ * `pin` is the crank's, `top` the link's upper end, `spin` where the shaft's upper side has gone, all as [y, z].
+ */
+function linkage(turned: number): { pin: readonly [number, number]; top: readonly [number, number]; spin: readonly [number, number] } {
+  const lowest = Math.PI - Math.asin((NEEDLE_Z - SHAFT.z) / (CRANK.link - CRANK.radius));
+  const a = lowest + turned;
+  const pin = [SHAFT.y - CRANK.radius * Math.cos(a), SHAFT.z - CRANK.radius * Math.sin(a)] as const;
+  // The round plate's own sides lie an eighth of a turn from its pin.
+  const spin = [-Math.cos(a - Math.PI / 4), -Math.sin(a - Math.PI / 4)] as const;
+  return { pin, top: [pin[0] - Math.sqrt(CRANK.link ** 2 - (NEEDLE_Z - pin[1]) ** 2), NEEDLE_Z], spin };
+}
+
+/** The arm, built in the hand: a shaft runs through it, from the hand wheel to the crank over the needle. */
 function arm(b: Builder): void {
   const lay = (level: number, r: readonly string[], kinds?: typeof PLATES): void => { course(b, level, r, C, { x: X, z: Z, ...(kinds && { kinds }) }); };
+  const T = (n: number): string => 'T'.repeat(n);
   b.step('The arm');
-  lay(ARM, ['..............WWWWWW', ...rows(3, '..' + 'W'.repeat(18))], PLATES);
-  lay(ARM + 1, ['', '.' + 'x'.repeat(18), '.' + 'x'.repeat(18), '..' + 'T'.repeat(12)], PLATES);
-  b.step('The bearing of the wheel');
-  b.put('3020', WHITE, X, Z, { level: ARM, turn: 1 });
-  const bearing = b.put('3700', GRAY, X, Z + 1, { level: ARM + 1, turn: 1 });
-  lay(ARM + 1, ['WW', '', '', 'WW']);
+  for (const [part, x, z] of [['3034', 0, 0], ['3034', 8, 0], ['3022', 0, 2], ['3034', 2, 2], ['3795', 10, 2]] as const) b.put(part, WHITE, X + x, Z + z, { level: ARM });
+  b.step('Two bearings');
+  for (const x of [X, X + 12]) b.put('3700', GRAY, x, Z + 1, { level: ARM + 1, turn: 1 });
+  b.step('The walls');
+  lay(ARM + 1, ['WW............WW', '', '', 'WW............WW']);
+  const panel = [2, 4].map((x) => b.put('99207', TURQUOISE, X + x, Z, { level: ARM + 1 }));
+  lay(ARM + 1, ['......' + T(8), '', '', '..' + T(12)], PLATES);
+  lay(ARM + 2, ['..' + T(12), '', '', '..' + T(12)]);
+  b.step('The head');
+  b.assembly('head', 'The head and its needle', () => head(b));
+  b.step('A third bearing');
+  b.put('3700', GRAY, X + 15, Z + 1, { level: ARM + 1, turn: 1 });
+  const { spin: [sy, sz] } = linkage(TURNED * Math.PI / 180);
+  const turned: Mat3 = [1, 0, 0, 0, sy, -sz, 0, sz, sy];
+  const along = (part: string, color: number, middle: number, rotation: Mat3): void => { b.place(part, color, { position: [middle, SHAFT.y, SHAFT.z], rotation: multiply(turned, rotation) }); };
+  b.step('The shaft, from the needle to the wheel');
+  along('3706', BLACK, 292, IDENTITY);
+  along('42195', BLACK, 222, ACROSS);
+  along('4519', YELLOW, 182, IDENTITY);
+  b.step('Its other end');
+  along('42195', BLACK, 142, ACROSS);
+  along('32062', BLACK, 112, IDENTITY);
+  // Its thick middle turns between the studs of the floor.
+  along('32034', BLACK, 80, ACROSS);
+  along('32073', YELLOW, 20, IDENTITY);
+  b.step('The hand wheel');
+  along('55423', BLACK, 4, ACROSS);
+  along('3713', BLACK, -8.5, ACROSS);
 
-  b.step('The inside of the arm');
-  lay(ARM + 2, ['', '.' + 'x'.repeat(18), '.' + 'x'.repeat(18), '..' + 'T'.repeat(12)], PLATES);
-  lay(ARM + 3, ['', '.x', '.x'], PLATES);
-  const holders = [2, 6, 10].map((x) => b.put('30414', WHITE, X + x, Z + 1, { level: ARM + 3 }));
-  lay(ARM + 3, ['', '..............XXXXX', '..' + 'X'.repeat(17), '..' + 'T'.repeat(12)]);
-  // Around the head the bricks are below and the plates above.
-  lay(ARM + 1, ['..............WWWWWW', '...................W', '...................W', '..............WWWWWW']);
-  for (const level of [ARM + 4, ARM + 5]) lay(level, ['..............WWWWWW', '...................W', '...................W', '..............WWWWWW'], PLATES);
-
-  b.step('The front');
-  const panel = b.surface(holders[0]!, nth(front, 0));
-  for (let x = 0; x < 12; x += 3) b.put('3021', TURQUOISE, x, -1, { on: panel, level: 0 });
+  b.step('A lid on the shaft');
+  for (const level of [ARM + 4, ARM + 5]) b.put('3020', WHITE, X + 14, Z, { level, turn: 1 });
+  lay(ARM + 5, rows(4, '..' + 'W'.repeat(12)), BIG);
   b.step('Which stitch would you like?');
-  for (const z of [-1, 0]) for (const x of [4, 8]) b.put('2431', TURQUOISE, x, z, { on: panel, level: 1 });
-  ['98138p2o', '98138p2n', '98138p2k', '98138p2i'].forEach((part, x) => b.put(part, WHITE, x, 0, { on: panel, level: 1 }));
-  ['98138p2j', '98138p2l', '98138p2i', '98138p2n'].forEach((part, x) => b.put(part, WHITE, x, -1, { on: panel, level: 1 }));
+  const buttons = b.surface(panel[0]!, nth(front, 0));
+  [['98138p2o', '98138p2n', '98138p2k', '98138p2i'], ['98138p2j', '98138p2l', '98138p2i', '98138p2n']].forEach((row, i) => {
+    row.forEach((part, x) => b.put(part, WHITE, x - 1, 1 - i, { on: buttons, level: 0 }));
+  });
 
   b.step('The round top');
   b.put('88930', WHITE, X, Z, { level: ARM + 4, turn: 3 });
-  for (const x of [X + 4, X + 17]) b.put('3710', WHITE, x, Z, { level: ARM + 6, turn: 1 });
-  for (const z of [0, 2]) {
-    b.put('24309', WHITE, X + 2, Z + z, { level: ARM + 6, turn: 3 });
-    b.put('24309', WHITE, X + 17, Z + z, { level: ARM + 6, turn: 1 });
-  }
+  b.put('3710', WHITE, X + 4, Z, { level: ARM + 6, turn: 1 });
+  for (const z of [0, 2]) b.put('24309', WHITE, X + 2, Z + z, { level: ARM + 6, turn: 3 });
   // The reel stands on a round brick, whose hole holds its axle.
   b.put('3941', WHITE, EDGE + 8, Z + 1, { level: ARM + 6 });
+  b.put('37352', WHITE, EDGE + 8, Z, { level: ARM + 6 });
+  b.put('37352', WHITE, EDGE + 8, Z + 3, { level: ARM + 6, turn: 2 });
   for (let x = EDGE; x < EDGE + 8; x += 2) {
     b.put('6215', WHITE, x, Z, { level: ARM + 6, turn: 3 });
     b.put('37352', WHITE, x, Z + 3, { level: ARM + 6, turn: 2 });
   }
+  // It reaches over the crank and closes the head on this side.
   b.put('3003', WHITE, EDGE + 10, Z + 1, { level: ARM + 6 });
-  for (const x of [8, 10]) {
-    b.put('37352', WHITE, EDGE + x, Z, { level: ARM + 6 });
-    b.put('37352', WHITE, EDGE + x, Z + 3, { level: ARM + 6, turn: 2 });
-  }
-
-  b.step('The head');
-  b.assembly('head', 'The head', () => head(b));
-  b.step('A band along the top, and an eye for the thread');
+  for (const z of [0, 3]) b.put('3005', WHITE, EDGE + 10, Z + z, { level: ARM + 6 });
+  casing(b);
+  b.step('A band along the top');
   const top = ARM + 9;
-  for (const z of [1, 2]) {
-    b.put('2431', TURQUOISE, EDGE, Z + z, { level: top });
-  }
+  for (const z of [1, 2]) b.put('2431', TURQUOISE, EDGE, Z + z, { level: top });
   b.put('87079', TURQUOISE, EDGE + 4, Z + 1, { level: top });
-  b.put('6805', WHITE, EDGE + 10, Z + 1, { level: top, turn: 1 });
   spool(b, EDGE + 8, Z + 1, top);
-  wheel(b, bearing);
+}
+
+/** Around the crank: thin walls in front and behind, since the link swings wider than two studs. */
+function casing(b: Builder): void {
+  const [x, z] = [X + 16, Z];
+  b.step('Room for the crank');
+  b.put('87544', WHITE, x, z, { level: ARM, turn: 2 });
+  b.put('87544', WHITE, x, z + 3, { level: ARM });
+  const lay = (level: number, r: readonly string[], kinds?: typeof PLATES): void => { course(b, level, r, C, { x, z, ...(kinds && { kinds }) }); };
+  const knob = b.put('11211', WHITE, x + 3, z + 1, { level: ARM, turn: 1 });
+  const vent = b.put('11211', WHITE, x + 2, z + 3, { level: ARM, turn: 2 });
+  lay(ARM, ['..WW']);
+  for (const level of [ARM + 3, ARM + 6]) lay(level, ['..WW', '...W', '...W', '..WW']);
+  b.step('The lid of the head');
+  lay(ARM + 9, ['TTTT', 'T..T', 'T..T', 'TTTT'], PLATES);
+  lay(ARM + 10, ['WWWW', 'W..W', 'W..W', 'WWWW'], PLATES);
+  b.put('45677', WHITE, x, z, { level: ARM + 11, turn: 1 });
+  b.put('4032a', BLACK, 0, 0, { on: b.surface(knob, nth(front, 0)), level: 0 });
+  b.step('A vent behind');
+  const behind = b.surface(vent, nth(front, 0));
+  b.put('3031', WHITE, 0, -1, { on: behind, level: 0 });
+  for (let i = -1; i < 3; i++) for (const k of [0, 2]) b.put('2412b', SILVER, k, i, { on: behind, level: 1 });
+}
+
+/** Below the arm: the needle in its two clips, with the crank on top of it. */
+function head(b: Builder): void {
+  const [x, z, low] = [X + 16, Z, ARM - 8];
+  const lay = (level: number, r: readonly string[], kinds?: typeof PLATES): void => { course(b, level, r, C, { x, z, ...(kinds && { kinds }) }); };
+  const side = (level: number): void => { for (const i of [0, 3]) b.put('3710', WHITE, x + i, z, { level, turn: 1 }); };
+  // A clip on half a stud: the needle comes down in the middle of the road. A tile covers its stud, which fits nothing.
+  const guide = (level: number): void => {
+    b.put('15573', LIGHT, x + 1, z + 3, { level });
+    b.place('60897', LIGHT, { position: [NEEDLE_X, -(level + 2) * 8, NEEDLE_Z + 20], rotation: IDENTITY });
+    b.place('3070b', BLACK, { position: [NEEDLE_X, -(level + 3) * 8, NEEDLE_Z + 20], rotation: IDENTITY });
+  };
+  b.step('The back of the head');
+  b.put('3710', WHITE, x, z + 3, { level: low });
+  for (const i of [0, 3]) b.put('3023b', WHITE, x + i, z + 1, { level: low, turn: 1 });
+  b.put('3010', WHITE, x + 3, z, { level: low + 1, turn: 1 });
+  for (const level of [low + 1, low + 2, low + 3]) b.put('3710', WHITE, x, z, { level, turn: 1 });
+  guide(low + 1);
+  for (const i of [0, 1, 2, 3]) b.put('3665b', WHITE, x - 1, z + i, { level: low + 4, turn: 3 });
+  b.put('2420', WHITE, x + 2, z + 2, { level: low + 4, turn: 2 });
+  b.put('3023b', WHITE, x + 3, z, { level: low + 4, turn: 1 });
+  guide(low + 5);
+  b.put('3010', WHITE, x + 3, z, { level: low + 5, turn: 1 });
+  // Between these the crank has room.
+  for (const i of [0, 3]) b.put('3023b', WHITE, x - 1, z + i, { level: low + 7 });
+  b.put('3023b', BLACK, x - 1, z + 1, { level: low + 7, turn: 1 });
+  b.step('The needle');
+  const { pin, top, spin } = linkage(TURNED * Math.PI / 180);
+  // Its plate stands on end, with the studs away from the crank.
+  b.place('42445', LIGHT, { position: [NEEDLE_X + 4, top[0] + CRANK.plate, NEEDLE_Z], rotation: HANGING });
+  // The link's length runs from the crank's pin to the needle. A round plate on either side keeps it clear of the other studs.
+  const link = facingRight((top[0] - pin[0]) / CRANK.link, (top[1] - pin[1]) / CRANK.link);
+  const at = (part: string, color: number, side: number, [y, z]: readonly [number, number], rotation: Mat3): void => { b.place(part, color, { position: [NEEDLE_X + side, y, z], rotation }); };
+  at('6141', LIGHT, -4, top, link);
+  at('77850', BLACK, -12, [(pin[0] + top[0]) / 2, (pin[1] + top[1]) / 2], link);
+  at('6141', LIGHT, -20, pin, link);
+  at('4032a', LIGHT, -28, [SHAFT.y, SHAFT.z], facingRight(...spin));
+  b.step('The front of the head');
+  b.put('3710', WHITE, x, z, { level: low });
+  b.put('3004', WHITE, x + 1, z, { level: low + 1 });
+  const holder = b.put('11211', WHITE, x + 1, z, { level: low + 4 });
+  b.put('3023b', BLACK, x + 1, z, { level: low + 7 });
+  b.step('Its round front');
+  const nose = b.put('93604', WHITE, -1, 0, { on: b.surface(holder, nth(front, 0)), level: 0 });
+  // It counts the stitches.
+  b.join('3069bpcd', LIGHT, nth(isStudHole, 0), nose, nth(isStud, 0), { turn: -90 });
 }
 
 /** White thread between two wide rims, all on one axle that stands in the arm. */
@@ -145,55 +243,16 @@ function spool(b: Builder, x: number, z: number, level: number): void {
   up('55423', BLACK, 59, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
 }
 
-/** It turns on a pin without friction. */
-function wheel(b: Builder, bearing: Placed): void {
-  b.step('The hand wheel');
-  const pin = b.join('65249', WHITE, isPin, bearing, isPinHole, { slide: PIN });
-  const [px, py, pz] = pin.position;
-  b.place('55423', BLACK, { position: [px - WHEEL, py, pz], rotation: ACROSS });
-  b.place('3713', BLACK, { position: [px - WHEEL - 12.5, py, pz], rotation: ACROSS });
-}
-
-/** Below the arm. The needle and the foot stand on the road, and their tips go into it. */
-function head(b: Builder): void {
-  const [x, z] = [X + 16, Z];
-  const lay = (level: number, r: readonly string[], kinds?: typeof PLATES): void => { course(b, level, r, C, { x, z, ...(kinds && { kinds }) }); };
-  b.step('The head');
-  for (const i of [0, 3]) b.put('3710', WHITE, x + i, z, { level: TABLE + 19, turn: 1 });
-  for (const i of [0, 2]) b.put('3022', WHITE, x + 1, z + i, { level: TABLE + 19 });
-  for (const level of [TABLE + 20, TABLE + 21]) b.put('3031', WHITE, x, z, { level });
-  for (const i of [0, 1, 2, 3]) b.put('3665b', WHITE, x - 1, z + i, { level: TABLE + 22, turn: 3 });
-  const holder = b.put('11211', WHITE, x + 1, z, { level: TABLE + 22 });
-  lay(TABLE + 22, ['...W', '.XXW', '.XXW', '...W']);
-  const back = b.put('11211', WHITE, x + 1, z + 3, { level: TABLE + 22, turn: 2 });
-  b.step('Where the needle and the foot go in');
-  b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 18 });
-  for (const i of [2, 3]) b.put('3023b', WHITE, x + 1, z + i, { level: TABLE + 18 });
-  b.put('3022', WHITE, x + 1, z + 2, { level: TABLE + 17 });
-  b.put('4032a', BLACK, x + 1, z + 2, { level: TABLE + 16 });
-  b.put('4032a', BLACK, x + 1, z, { level: TABLE + 17 });
-  b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 16 });
-  b.step('Its round front');
-  const face = b.surface(holder, nth(front, 0));
-  const nose = b.put('93604', WHITE, -1, 0, { on: face, level: 0 });
-  // It counts the stitches.
-  b.put('14769p06', LIGHT, 0, 0, { on: b.surface(back, nth(front, 0)), level: 0 });
-  b.join('3069bpcd', LIGHT, nth(isStudHole, 0), nose, nth(isStud, 0), { turn: -90 });
-}
-
-/** The needle comes out of a smooth plate in the road, the foot lies around it. */
+/** The foot lies on the road, around the place where the needle comes down. */
 function foot(b: Builder): void {
-  b.step('The needle');
-  b.put('98549', LIGHT, NEEDLE - 1, Z, { level: TABLE + 1 });
   b.step('The foot');
-  b.put('2420', BLACK, NEEDLE - 2, Z + 1, { level: TABLE + 2, turn: 3 });
-  b.put('2420', BLACK, NEEDLE, Z + 1, { level: TABLE + 2, turn: 2 });
-  const ankle = b.put('87580', BLACK, NEEDLE - 1, Z + 2, { level: TABLE + 3 });
+  b.put('2420', BLACK, NEEDLE - 2, Z + 2, { level: TABLE + 2, turn: 3 });
+  b.put('2420', BLACK, NEEDLE, Z + 2, { level: TABLE + 2, turn: 2 });
+  b.put('87580', BLACK, NEEDLE - 1, Z + 3, { level: TABLE + 3 });
   for (const x of [NEEDLE - 2, NEEDLE + 1]) {
-    b.put('85861', BLACK, x, Z + 2, { level: TABLE + 3 });
-    b.put('11477', BLACK, x, Z + 1, { level: TABLE + 3 });
+    b.put('85861', BLACK, x, Z + 3, { level: TABLE + 3 });
+    b.put('11477', BLACK, x, Z + 2, { level: TABLE + 3 });
   }
-  b.join('3957b', WHITE, isStudHole, ankle, nth(isStud, 0));
 }
 
 /** The table: 29 studs wide and 24 deep. */
@@ -316,8 +375,8 @@ function road(b: Builder): void {
   for (const x of [0, 6]) b.put('3068b', GRAY, ROAD + x, Z, { level: flat });
   for (const x of [2, 5]) b.put('3069b', GRAY, ROAD + x, Z, { level: flat, turn: 1 });
   // The only studs in the road, for the foot.
-  b.put('3710', GRAY, ROAD + 2, 16, { level: flat });
-  for (const z of [17, 18]) for (const x of [2, 4]) b.put('3069b', GRAY, ROAD + x, z, { level: flat });
+  b.put('3710', GRAY, ROAD + 2, 17, { level: flat });
+  for (const z of [16, 18]) for (const x of [2, 4]) b.put('3069b', GRAY, ROAD + x, z, { level: flat });
   // Beside the tongues of the two curved pieces.
   for (const x of [0, 6]) for (const z of [4, 19]) {
     b.put('3023b', BLACK, ROAD + x, z, { level: TABLE });
