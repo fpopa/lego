@@ -6,6 +6,7 @@ import jukebox from '../../designs/jukebox.ts';
 import robot from '../../designs/robot.ts';
 import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
+import toaster from '../../designs/toaster.ts';
 import tooth, { headAt } from '../../designs/tooth.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
@@ -191,7 +192,7 @@ test('along a line, a wide wall goes on piece by piece, each after what it stand
 });
 
 const catalog = openCatalog();
-test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock]] as const)(
+test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -204,7 +205,7 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test.each([['whale', whale], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock]] as const)('the %s passes all five rules', async (_, design) => {
+test.each([['whale', whale], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);
@@ -264,6 +265,24 @@ test('the clock shows every hour, its pendulum swings, and its door opens', asyn
   const door = (degrees: number): Promise<string> => moved(1, (p) => (p.part === '60616b' ? about('y', p.position, -degrees) : undefined));
   for (const degrees of [10, 45, 90]) expect([degrees, await door(degrees)]).toEqual([degrees, 'pass pass']);
   expect(await door(-10)).toBe('fail pass');
+}, 180_000);
+
+test('both slices lift straight out of the toaster, and the one that sleeps can wake up', async () => {
+  const { lines } = countPieces(toaster.sets, catalog, library);
+  const build = runDesign(toaster, library, new Stock(lines));
+  const lifted = async (id: string, by: number): Promise<string> => {
+    const steps = build.steps.map((s) => ({
+      ...s,
+      add: s.add.map((p) => (p.id === id ? { ...p, position: [p.position[0], p.position[1] - by, p.position[2]] as [number, number, number] } : p)),
+    }));
+    return (await checkBuild({ ...build, steps }, library, { rules: ['collision'] })).verdict;
+  };
+  for (const id of ['awake', 'asleep']) for (const by of [2, 4, 8, 20, 40, 80, 120, 200]) expect([id, by, await lifted(id, by)]).toEqual([id, by, 'pass']);
+  // Two more open eyes are in the box.
+  const { asleep, ...others } = build.assemblies!;
+  const steps = asleep!.steps.map((s) => ({ ...s, add: s.add.map((p) => ('part' in p && p.part === '98138p0c' ? { ...p, part: '98138p07' } : p)) }));
+  expect(steps.flatMap((s) => s.add).filter((p) => 'part' in p && p.part === '98138p07')).toHaveLength(2);
+  expect(await five({ ...build, assemblies: { ...others, asleep: { ...asleep!, steps } } }, lines)).toEqual(ALL);
 }, 180_000);
 
 test('the street passes all five rules, also with the hidden house lifted out', async () => {
