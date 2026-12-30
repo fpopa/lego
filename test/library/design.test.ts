@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import canal from '../../designs/canal.ts';
+import clock from '../../designs/clock.ts';
 import jukebox from '../../designs/jukebox.ts';
 import robot from '../../designs/robot.ts';
 import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
+import tooth, { headAt } from '../../designs/tooth.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
@@ -15,9 +17,9 @@ import { course } from '../../src/design/courses.ts';
 import { runDesign } from '../../src/design/design.ts';
 import { pace } from '../../src/design/pace.ts';
 import { Stock } from '../../src/design/stock.ts';
-import { flattenBuild, parseBuild, type Build } from '../../src/format/build.ts';
+import { flattenBuild, parseBuild, type Build, type PartPlacement } from '../../src/format/build.ts';
 import { partShape, renderModel } from '../../src/render/model.ts';
-import { IDENTITY } from '../../src/transform.ts';
+import { add, compose, IDENTITY, scale, turn, type Mat3, type Transform, type Vec3 } from '../../src/transform.ts';
 
 const library = openLibrary();
 const plenty = (...parts: string[]): Stock => new Stock(parts.map((part) => ({ part, color: 4, count: 99 })));
@@ -153,6 +155,18 @@ test('a sub-assembly is built on its own, and goes on in the step that was runni
   expect(() => b.assembly('top', 'Top', () => {})).toThrow('"top" already');
 });
 
+test('a sub-assembly with a frame of its own goes where that frame is', async () => {
+  const b = builder('3001');
+  b.put('3001', 4, 0, 0, { level: 0 });
+  const quarter = { position: [80, 0, 0], rotation: [0, 0, -1, 0, 1, 0, 1, 0, 0] } as const;
+  b.assembly('top', 'Top', () => void b.put('3001', 4, 0, 0, { level: 3 }), quarter);
+  const build = b.build('Test', 'Test');
+  expect(build.steps[0]!.add[1]).toEqual({ id: 'top', assembly: 'top', position: [80, 0, 0], rotation: [0, 0, -1, 0, 1, 0, 1, 0, 0] });
+  // Four studs along z now, across the end of the brick below.
+  expect(flattenBuild(build)[1]!.position).toEqual([60, -48, 40]);
+  expect(await verdicts(b)).toEqual(SOUND);
+});
+
 test('a long step is split from the bottom up, and each piece joins what is there', async () => {
   const b = builder('3001');
   b.step('Tower');
@@ -177,7 +191,7 @@ test('along a line, a wide wall goes on piece by piece, each after what it stand
 });
 
 const catalog = openCatalog();
-test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot]] as const)(
+test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -190,9 +204,66 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test.each([['whale', whale], ['sewing', sewing], ['robot', robot]] as const)('the %s passes all five rules', async (_, design) => {
+test.each([['whale', whale], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
+}, 180_000);
+
+test('the mouth of the crocodile shuts, and opens beyond where it stands, without touching anything', async () => {
+  const build = runDesign(tooth, library, new Stock(countPieces(tooth.sets, catalog, library).lines));
+  const at = async (open: number, burglar: boolean): Promise<string[]> => {
+    const steps = build.steps
+      .map((s) => ({ ...s, add: s.add.filter((p) => burglar || p.id !== 'burglar').map((p) => (p.id === 'head' ? { ...p, ...headAt(open) } : p)) }))
+      .filter((s) => s.add.length > 0);
+    const { burglar: him, ...others } = build.assemblies!;
+    const parsed = parseBuild({ ...build, steps, assemblies: burglar ? { ...others, burglar: him } : others });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems));
+    return (await checkBuild(parsed.build, library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`);
+  };
+  for (let open = 0; open <= 67.5; open += 4.5) expect([open, ...(await at(open, false))]).toEqual([open, ...SOUND]);
+  // The hinge clicks every 22.5 degrees. At the first click the teeth have the burglar.
+  expect([(await at(67.5, true))[0], (await at(45, true))[0], (await at(22.5, true))[0]]).toEqual(['collision: pass', 'collision: pass', 'collision: fail']);
+});
+
+test('the clock shows every hour, its pendulum swings, and its door opens', async () => {
+  const build = runDesign(clock, library, new Stock(countPieces(clock.sets, catalog, library).lines));
+  /** A turn about an axis through `at`: `z` is clockwise from the front, `y` is up and down. */
+  const about = (axis: 'y' | 'z', at: Vec3, degrees: number): Transform => {
+    const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const rotation: Mat3 = axis === 'z' ? [c, -s, 0, s, c, 0, 0, 0, 1] : [c, 0, s, 0, 1, 0, -s, 0, c];
+    return { rotation, position: add(at, scale(turn(rotation, at), -1)) };
+  };
+  const moved = async (count: number, move: (p: PartPlacement) => Transform | undefined): Promise<string> => {
+    let turned = 0;
+    const steps = build.steps.map((step) => ({
+      ...step,
+      add: step.add.map((p) => {
+        const by = 'part' in p ? move(p) : undefined;
+        if (by) turned++;
+        if (!by) return p;
+        const to = compose(by, { position: p.position, rotation: p.rotation ?? IDENTITY });
+        return { ...p, position: [...to.position] as [number, number, number], rotation: [...to.rotation] as NonNullable<typeof p.rotation> };
+      }),
+    }));
+    expect(turned).toBe(count);
+    const { rules: found } = await checkBuild({ ...build, steps }, library, { rules: ['collision', 'connection'] });
+    return found.map((r) => r.verdict).join(' ');
+  };
+  const DIAL: Vec3 = [80, -200, 0];
+  const time = (hour: number, minute: number): Promise<string> =>
+    moved(4, (p) => {
+      if (p.position[2] > -48 || Math.abs(p.position[1] - DIAL[1]) > 60) return undefined;
+      // It is built at five to one.
+      return about('z', DIAL, p.position[2] === -48 ? hour * 30 + minute / 2 - 27.5 : minute * 6 + 30);
+    });
+  for (let hour = 0; hour < 12; hour++) expect([hour, await time(hour, 0)]).toEqual([hour, 'pass pass']);
+  for (const minute of [15, 30, 45]) expect([minute, await time(3, minute)]).toEqual([minute, 'pass pass']);
+  const swing = (degrees: number): Promise<string> =>
+    moved(4, (p) => (['59230', '26047', '4150p02'].includes(p.part) || (p.part === '6141' && p.position[1] > -60) ? about('z', [70, -102, 0], degrees) : undefined));
+  for (const degrees of [-40, -20, 20, 40]) expect([degrees, await swing(degrees)]).toEqual([degrees, 'pass pass']);
+  const door = (degrees: number): Promise<string> => moved(1, (p) => (p.part === '60616b' ? about('y', p.position, -degrees) : undefined));
+  for (const degrees of [10, 45, 90]) expect([degrees, await door(degrees)]).toEqual([degrees, 'pass pass']);
+  expect(await door(-10)).toBe('fail pass');
 }, 180_000);
 
 test('the street passes all five rules, also with the hidden house lifted out', async () => {

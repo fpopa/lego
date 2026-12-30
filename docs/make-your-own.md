@@ -107,7 +107,7 @@ Optional, and worth it for a build that you want to show. An agent that has work
 
 Ask two judges, each on its own. Here, two judges of the same build were never more than about an eighth of a point apart. Give the designer their reports, not only the scores, and let it mend the first two or three things. After that, more rounds bring less and less.
 
-Our own bar is 4.0 of 5 on average with nothing below 3. The three builds in this repo came to 3.94, 3.84 and 3.97: close, and still short of it.
+Our own bar is 4.0 of 5 on average with nothing below 3. The three large builds in this repo came to 3.94, 3.84 and 3.97: close, and still short of it.
 
 ## 6. Put it into the app
 

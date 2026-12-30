@@ -25,13 +25,16 @@ const CODE = ['headless/webp.ts', 'headless/chrome.ts', 'render', 'ldraw'];
 const SOURCE = resolve(import.meta.dirname, '../src');
 
 /** Pixels, the widest last. */
-export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [240, 400, 640], pile: [1440, 2400], pileTall: [780, 1100], small: [360, 720] } as const;
+export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [240, 400, 640, 1280], pile: [1440, 2400], pileTall: [780, 1100], small: [360, 720], piece: [320] } as const;
 /** Of the pictures that show a build. */
 const FINE = 0.78;
 /** Of those with very many small pieces, where nobody looks at a single one. */
 const COARSE = 0.64;
 /** Of the pictures as they are taken. */
 export const SIZES = { opening: [2600, 1500], openingTall: [1170, 1060], share: [1200, 630], photo: [2000, 1500], small: [720, 600] } as const;
+
+/** Single pieces that are made smaller in one go. */
+const TOGETHER = 200;
 
 interface Reach {
   readonly min: Vec3;
@@ -104,6 +107,19 @@ export class SitePictures {
 
   set(set: string): Promise<Buffer[]> {
     return this.#shrunk(this.#home.of(drawable(this.#stock.box(set))), WIDTHS.set, COARSE);
+  }
+
+  /** Of each kind one picture, in the same order. */
+  async pieces(kinds: readonly Pick<Laid, 'part' | 'color'>[]): Promise<Buffer[]> {
+    const pictures = (await Promise.all(kinds.map(({ part, color }) => this.#home.ofPiece(part, color)))).map((file) => readFileSync(file));
+    const small: Buffer[] = [];
+    // Many at a time: starting the browser takes longer than a picture.
+    for (let i = 0; i < pictures.length; i += TOGETHER) {
+      const some = pictures.slice(i, i + TOGETHER);
+      const digests = some.map((picture) => createHash('sha256').update(picture).digest('hex'));
+      small.push(...(await this.#kept([digests, WIDTHS.piece, FINE], some.length, 1, () => toWebp(some.map((picture) => ({ picture, widths: WIDTHS.piece, quality: FINE }))))).flat());
+    }
+    return small;
   }
 
   /** One that is in the build's folder. */

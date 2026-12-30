@@ -4,7 +4,7 @@ import type { RuleName } from '../src/checker/report.ts';
 import type { About } from '../src/home/about.ts';
 import { picturesOf } from '../src/home/about.ts';
 import type { ColorShare } from '../src/home/builds-page.ts';
-import { amount, capital, counted, figures, html, type Content, type Html } from '../src/home/html.ts';
+import { amount, capital, counted, figures, html, listed, type Content, type Html } from '../src/home/html.ts';
 import { PICTURE } from '../src/home/layout.ts';
 import { TABLES } from '../src/home/pictures.ts';
 import { NAME } from '../src/home/shell.ts';
@@ -18,11 +18,23 @@ export interface SiteBuild {
   /** In the order of the rainbow. */
   readonly colors: readonly ColorShare[];
   readonly steps: number;
+  /** All of it is in the sets that were there first. */
+  readonly first: boolean;
   /** The boxes to open. */
   readonly boxes: readonly { readonly name: string; readonly set: string; readonly boxes: number }[];
   readonly checked: string;
   /** Pages of the booklet, each with a picture of the build as it is then. */
   readonly growth: readonly { readonly page: number; readonly pieces: number }[];
+}
+
+export interface SiteSet extends SetInfo {
+  readonly boxes: number;
+  /** In one box. */
+  readonly pieces: number;
+  /** It came in versions with different pieces. `pieces` are those in all of them. */
+  readonly versions: boolean;
+  /** Added when the first builds were done. */
+  readonly later: boolean;
 }
 
 /** A small build that breaks a rule. */
@@ -40,7 +52,9 @@ export interface Site {
   readonly repo: string;
   /** The files of the style, with a name that changes with what is in them. */
   readonly style: string;
-  readonly sets: readonly (SetInfo & { readonly boxes: number; readonly pieces: number })[];
+  /** The script of the switches. Without it there are no pages of the sets either. */
+  readonly script?: string;
+  readonly sets: readonly SiteSet[];
   readonly pieces: number;
   readonly colors: number;
   /** The one that opens the page comes first. */
@@ -61,9 +75,11 @@ interface Page {
   /** Below `root`. */
   readonly path?: string;
   readonly color: string;
+  /** Has the switches of the sets. */
+  readonly script?: boolean;
 }
 
-function page(site: Site, { title, description, path, color }: Page, main: Content): Html {
+export function page(site: Site, { title, description, path, color, script = false }: Page, main: Content): Html {
   const { root, address, style, repo, authors } = site;
   return html`<!doctype html>
 <html lang="en">
@@ -82,10 +98,11 @@ ${path !== undefined && html`<link rel="canonical" href="${address}${path}">
 <meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" href="${ICON}">
 <link rel="stylesheet" href="${root}${style}">
-</head>
-<body style="--page: ${color}">
+${script && site.script !== undefined && html`<script type="module" src="${root}${site.script}"></script>
+`}</head>
+<body data-root="${root}" style="--page: ${color}">
 <a class="skip" href="#main">To the content</a>
-<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}#how">How it works</a><a href="${root}#yours">Use it</a></nav>
+<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}#sets">Sets</a><a href="${root}#how">How it works</a><a href="${root}#yours">Use it</a></nav>
 <main id="main">${main}</main>
 <footer>
   <div>
@@ -107,7 +124,7 @@ ${path !== undefined && html`<link rel="canonical" href="${address}${path}">
 }
 
 /** What a picture is on the page. `sizes` as in HTML. */
-function image(site: Site, name: string, widths: readonly number[], [width, height]: readonly [number, number], alt: string, sizes: string, { late = true, kind }: { late?: boolean; kind?: string } = {}): Html {
+export function image(site: Site, name: string, widths: readonly number[], [width, height]: readonly [number, number], alt: string, sizes: string, { late = true, kind }: { late?: boolean; kind?: string } = {}): Html {
   return html`<img ${kind !== undefined && html`class="${kind}"`} src="${file(site, name, widths[0]!)}" srcset="${srcset(site, name, widths)}" sizes="${sizes}" width="${width}" height="${height}" alt="${alt}" ${late ? html`loading="lazy" decoding="async"` : html`fetchpriority="high"`}>`;
 }
 
@@ -119,12 +136,11 @@ function srcset(site: Site, name: string, widths: readonly number[]): string {
   return widths.map((w) => `${file(site, name, w)} ${w}w`).join(', ');
 }
 
-const PHONE = '(max-width: 760px)';
+export const PHONE = '(max-width: 760px)';
 
 export function indexPage(site: Site): Html {
-  const { builds, sets, pieces } = site;
+  const { builds, sets, pieces, script } = site;
   const [first] = builds as [SiteBuild];
-  const boxes = sets.reduce((sum, s) => sum + s.boxes, 0);
   return page(
     site,
     {
@@ -132,6 +148,7 @@ export function indexPage(site: Site): Html {
       description: `AI agents design something new from exactly the pieces in your LEGO sets, a program checks that it can be built, and you get instructions for every step.`,
       path: '',
       color: first.about.page,
+      script: true,
     },
     html`<section class="opening-scene">
   <picture>
@@ -147,13 +164,18 @@ export function indexPage(site: Site): Html {
   <p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(pieces, 'piece')}. The rest is behind it.</p>
 </section>
 
+<div class="choose">
 <section class="boxes-open" id="sets">
   <header><h2>${capital(counted(sets.length, 'set'))}, out of their boxes</h2>
-  <p class="lead">The ${counted(site.builds.length, 'build')} on this page are made from these LEGO sets, ${counted(boxes, 'box', 'boxes')} in all. Each picture shows what is in a box, laid out by color.</p></header>
-  <ul>${sets.map((s) => html`<li>${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3><p>${s.set.replace(/-1$/, '')}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p></li>`)}</ul>
+  <p class="lead">Each picture shows what is in a box, laid out by color.${script !== undefined && ' Tap one to see every piece in it.'}</p>
+  ${script !== undefined && html`<p class="lead with-switches" hidden>Rather not take a set apart? Switch it off, and see what can still be built.</p>`}
+  ${firstLine(site)}</header>
+  <ul>${sets.map((s) => boxOpen(site, s))}</ul>
 </section>
 
 ${pile(site)}
+${script !== undefined && html`<div class="board unseen"><p role="status"></p><button type="button" class="plain">Use all</button></div>`}
+</div>
 
 <section class="shelf" id="builds" aria-label="The builds">${builds.map((b, i) => spread(site, b, i === 0 || (i % 2 === 1 && i === builds.length - 1)))}</section>
 
@@ -176,6 +198,30 @@ ${yours(site)}`,
   );
 }
 
+/** The number on the box. */
+export function numberOf(set: string): string {
+  return set.replace(/-1$/, '');
+}
+
+function boxOpen(site: Site, s: SiteSet): Html {
+  const inside = html`${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3>`;
+  return html`<li>${site.script === undefined ? inside : html`<a href="${site.root}sets/${numberOf(s.set)}/">${inside}</a>`}<p>${numberOf(s.set)}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p>${site.script !== undefined && switchFor(s, 'Use')}</li>`;
+}
+
+/** Shown by the script, without which it could do nothing. */
+export function switchFor({ set, name }: SiteSet, text: string): Html {
+  return html`<button type="button" class="switch" role="switch" aria-checked="true" value="${set}" hidden>${text}<span class="unseen"> ${name}</span></button>`;
+}
+
+/** Which builds go without the sets that were added later. */
+function firstLine({ builds, sets }: Site): Html | false {
+  const later = sets.filter((s) => s.later).length;
+  const first = builds.filter((b) => b.first);
+  if (later === 0 || first.length === 0) return false;
+  const names = listed(first.map((b) => `“${b.title}”`));
+  return html`<p class="needs">${names} ${first.length === 1 ? 'is' : 'are'} made from the first ${counted(sets.length - later, 'set')} alone. The last ${counted(later, 'set')} came later.</p>`;
+}
+
 /** Every piece on one table. A choice, and only what that build takes stays in color. */
 function pile(site: Site): Html {
   const { builds, pieces, colors } = site;
@@ -184,11 +230,11 @@ function pile(site: Site): Html {
       ${image(site, 'pile', WIDTHS.pile, [TABLES.wide.width, TABLES.wide.height], alt, '100vw')}
     </picture>`;
   return html`<section class="pile" id="pieces">
-  <header><h2>${figures(pieces)} pieces <span class="whole">in ${amount(colors, 'color')}</span></h2>
+  <header><h2><span data-pieces>${figures(pieces)}</span> pieces <span class="whole" data-off="of ${figures(pieces)}">in ${amount(colors, 'color')}</span></h2>
   <p class="lead">All of them on one table. Pick a build to see which ones it takes.</p></header>
   <fieldset><legend class="unseen">Show the pieces of</legend>
     <label><input type="radio" name="takes" value="all" checked><span>Everything</span></label>
-    ${builds.map((b) => html`<label style="--own: ${b.about.page}"><input type="radio" name="takes" value="${b.name}"><span>${b.title} <small>${figures(b.pieces)}</small></span></label>`)}
+    ${builds.map((b) => html`<label style="--own: ${b.about.page}"><input type="radio" name="takes" value="${b.name}"><span>${b.title} <small>${figures(b.pieces)}</small>${site.script !== undefined && html`<small class="short" data-lacks="${b.name}" data-short hidden></small>`}</span></label>`)}
   </fieldset>
   <div class="table">
     ${table('All pieces of the sets on one table, in rows by color')}
@@ -222,10 +268,11 @@ function acts(site: Site, { name, steps }: SiteBuild): Html {
   return html`<div class="acts"><a class="go" href="${to}#1">Build it in ${steps} steps</a><a class="outline" href="${to}#3d">Look around in 3D</a></div>`;
 }
 
-function share(site: Site, { pieces, colors }: SiteBuild): Html {
+function share(site: Site, { name, pieces, colors }: SiteBuild): Html {
   return html`<div class="share">
     <div class="strip" aria-hidden="true">${colors.map(({ value, count }) => html`<i style="background: ${value}; flex-grow: ${count}"></i>`)}</div>
     <p>${figures(pieces)} of the ${amount(site.pieces, 'piece')}</p>
+    ${site.script !== undefined && html`<p class="short" data-lacks="${name}" hidden></p>`}
   </div>`;
 }
 
@@ -273,8 +320,8 @@ const AIM = 4;
 function judgedLine(builds: readonly SiteBuild[]): Html | false {
   const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged }])).sort((a, b) => b.score - a.score);
   if (judged.length === 0) return false;
-  const scores = new Intl.ListFormat('en-US').format(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
-  const start = judged.every(({ score }) => score < AIM) ? 'Those shown on this page fall short of the aim too, if by less' : 'Of those shown on this page';
+  const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
+  const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this page that were judged' : 'Those shown on this page'} fall short of the aim too, if by less` : 'Of those shown on this page';
   const rest = builds.length - judged.length;
   return html`<p>${start}: judges gave ${scores}.${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
 }

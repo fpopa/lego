@@ -1,0 +1,44 @@
+{
+  "story": "The cuckoo has gone travelling, so a frog does the hours. It has a balcony, a lily pad, and a pizza for a pendulum. The cuckoo's room is around the back. Somebody should look at what is in there.",
+  "page": "#bfdde4",
+  "side": {
+    "angle": -22,
+    "height": 10
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": 172,
+        "height": 10
+      },
+      "caption": "The cuckoo's room: a map with a red cross, a telescope, and an egg."
+    },
+    {
+      "side": {
+        "angle": -8,
+        "height": 28
+      },
+      "caption": "The new cuckoo, on its lily pad."
+    },
+    {
+      "side": {
+        "angle": -80,
+        "height": 8
+      },
+      "caption": "A window on each side, and the two hands in front of the dial."
+    },
+    {
+      "side": {
+        "angle": 145,
+        "height": 32
+      },
+      "caption": "Each half of the roof hangs on one clip, at the back."
+    }
+  ],
+  "techniques": [
+    "Four plates stand upright on the side studs of four bricks. The whole dial is built on them, facing you.",
+    "Both hands turn on one stud, so the clock shows any hour. The pendulum hangs from a clip, and swings.",
+    "Each half of the roof grips a hinge with one clip. That is how it can have any slope."
+  ],
+  "afterwards": "Set the hands to your next meal. One o'clock is a cookie."
+}
