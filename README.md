@@ -186,6 +186,10 @@ Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a 
 
 [Leave a message in the issues](https://github.com/fpopa/lego/issues): that you like a build, a question, an idea, or a mistake you found. The person behind this is [Filip Popa](https://filippopa.com).
 
+## Made with Shotcaller
+
+One lead agent planned, checked and asked; 13 builders did the work, at most three at a time. It took about 24 hours, 13 questions and 31 short messages from me, up to the finished website. [Shotcaller](https://shotcaller.dev) runs teams of coding agents like this one.
+
 ## Thanks, and licenses
 
 This would not exist without the work of others: the shapes of the [LDraw Parts Library](https://www.ldraw.org), the connections of the [LDCad Shadow Library](https://github.com/RolandMelkert/LDCadShadowLibrary) by Roland Melkert and contributors, and the set lists of [Rebrickable](https://rebrickable.com), through [rb.db](https://github.com/ojuuji/rb.db). What each is used for, and its terms, is in [ATTRIBUTION.md](ATTRIBUTION.md).
