@@ -1,0 +1,44 @@
+{
+  "story": "The toaster has gone off. One slice is wide awake. The other has pulled up the sheet and asks for five more minutes.",
+  "page": "#d9ccf0",
+  "side": {
+    "angle": -24,
+    "height": 14
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": 0,
+        "height": 8
+      },
+      "caption": "Good morning. And good night."
+    },
+    {
+      "side": {
+        "angle": -20,
+        "height": 42
+      },
+      "caption": "Each slice stands on its own in a slot, and lifts out."
+    },
+    {
+      "side": {
+        "angle": 150,
+        "height": 18
+      },
+      "caption": "From behind: the back of somebody who got up on time."
+    },
+    {
+      "side": {
+        "angle": 62,
+        "height": 16
+      },
+      "caption": "A red lever on the side, and a knob in front that turns."
+    }
+  ],
+  "techniques": [
+    "Both faces sit on a brick with four studs on its side. The two in the middle are the nose.",
+    "The awake slice stands on a block three bricks high. The sleeper stands on the bottom.",
+    "Two bricks for the lever and one for the knob have studs on their sides."
+  ],
+  "afterwards": "There are two more open eyes in the box. When the five minutes are over, change the sleeper's eyes."
+}
