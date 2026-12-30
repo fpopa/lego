@@ -2,11 +2,14 @@
 @import '@fontsource-variable/figtree/wght.css';
 
 :root {
+  /* The same as INK in about.ts, which checks that the pages are light enough for it. */
   --ink: #16222c;
   --quiet: #4b5a66;
   --line: #c3cbd1;
   /* The same as TABLE in set-pictures.ts, which the pictures are made on. */
   --table: #eff1f2;
+  /* A build's page has a color of its own. */
+  --page: var(--table);
   --side: 56px;
   color-scheme: light;
   font: 17px/1.5 'Figtree Variable', system-ui, sans-serif;
@@ -26,7 +29,7 @@ button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: 0.35; cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-nav { display: flex; align-items: center; gap: 8px; padding: 22px var(--side); }
+nav { display: flex; align-items: center; gap: 8px; padding: 22px var(--side); background: var(--page); }
 nav a { padding: 10px 14px; text-decoration: none; font-weight: 600; }
 nav a:last-child { margin-right: -14px; }
 nav .name { margin: 0 auto 0 -14px; font: 24px/1.2 'Young Serif', Georgia, serif; }
@@ -34,6 +37,11 @@ nav [aria-current] { text-decoration: underline; text-decoration-thickness: 2.5p
 
 .lead { margin-top: 18px; font-size: 20px; max-width: 34em; }
 .go { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 26px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.outline, .pale { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 26px; font-weight: 600; text-decoration: none; }
+.outline { border: 2px solid var(--ink); }
+.pale { background: #fff; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+.acts .plain { margin-left: 8px; }
 .plain { padding: 10px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 section { padding: 48px var(--side) 96px; }
@@ -77,6 +85,54 @@ summary::after { content: ''; width: 7px; height: 7px; border: solid; border-wid
 .boxes button:not(.plain) { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 22px; font-size: 20px; line-height: 1; }
 .boxes .plain { min-height: 44px; margin-left: 8px; }
 
+/* The builds: every one a page of its own color, the model as large as the page lets it. */
+.spreads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.spread { position: relative; display: grid; background: var(--page); overflow: hidden; }
+.spread a:not([class]) { text-decoration: none; }
+.spread a:not([class]):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.spread .words { position: relative; z-index: 1; }
+/* A picture ends in the color of the page. JPEG can be off by a hair, so its edge is let go too. */
+.build { mask: linear-gradient(to right, #0000, #000 4%, #000 96%, #0000), linear-gradient(#0000, #000 4%, #000 96%, #0000); mask-composite: intersect; }
+.spread .lead { max-width: 24em; }
+/* The first one, one with nothing beside it, and the page of a build: words to the left, the model to the right. */
+@media (min-width: 761px) {
+  .spread:is(:first-child, .alone, :nth-child(even):last-child) { grid-column: 1 / -1; grid-template: 1fr auto / minmax(0, 40fr) minmax(0, 60fr); align-items: center; min-height: calc(100dvh - 92px); padding: 0 0 36px var(--side); }
+  .spread:is(:first-child, .alone, :nth-child(even):last-child) .words { padding-bottom: 24px; }
+  .spread:is(:first-child, .alone, :nth-child(even):last-child) .build { grid-area: 1 / 2 / 3 / 3; width: calc(100% + 9vw); max-height: calc(100dvh - 100px); margin-left: -9vw; object-fit: contain; }
+  .spread:not(:first-child, .alone, :nth-child(even):last-child) { grid-template-rows: auto 1fr auto; padding: 56px var(--side) 36px; }
+}
+.spread h2 { font-size: clamp(32px, 3.6vw, 50px); }
+.spread .share { align-self: end; }
+.strip { display: flex; height: 12px; max-width: 400px; border-radius: 6px; overflow: hidden; }
+.strip i { flex: 1 1 0; }
+.share p { margin-top: 12px; font-weight: 600; }
+
+.opening { padding-bottom: 24px; }
+.opening h1 { max-width: 15em; }
+.opening .find { margin-top: 36px; }
+.picture.wide { max-width: 1680px; margin: 0 auto; }
+
+.views { display: grid; gap: 40px; padding-top: 0; background: var(--page); }
+.views figure { margin: 0; display: grid; grid-template-columns: minmax(0, 68fr) minmax(0, 32fr); align-items: center; gap: 40px; }
+.views figure:nth-child(even) { grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); }
+.views figure:nth-child(even) figcaption { order: -1; }
+.views figcaption { font: 28px/1.25 'Young Serif', Georgia, serif; text-wrap: balance; }
+
+.facts, .missing { padding-block: 80px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 96px; }
+.facts h2, .missing h2 { font-size: 32px; margin-bottom: 20px; }
+.facts :is(p, ul) + h2 { margin-top: 48px; }
+.facts ul { list-style: none; }
+.facts li { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.facts li span { margin-left: auto; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.facts i { flex: none; width: 26px; height: 26px; border-radius: 13px; box-shadow: inset 0 0 0 1px #16222c33; }
+.facts .checked { margin-top: 48px; color: var(--quiet); }
+
+.missing { background: var(--page); scroll-margin-top: 0; }
+.missing ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 24px 40px; margin-top: 28px; }
+.missing li { display: flex; align-items: center; gap: 18px; }
+.missing img { width: 120px; flex: none; }
+
 .message p { margin-top: 24px; }
 footer { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); font-size: 14px; color: var(--quiet); }
 
@@ -87,6 +143,18 @@ footer { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); font
   :root { --side: 20px; }
   nav { padding-block: 12px; }
   section { padding: 24px var(--side) 64px; }
+  .spreads { grid-template-columns: minmax(0, 1fr); }
+  .spread { padding: 32px var(--side); }
+  .spread:first-child { padding-top: 20px; }
+  .spread .build { width: calc(100% + 2 * var(--side)); margin-inline: calc(-1 * var(--side)); }
+  .views figure:nth-child(n) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .views figure:nth-child(n) figcaption { order: 0; font-size: 22px; }
+  .views .build { width: calc(100% + 2 * var(--side)); max-width: none; margin-inline: calc(-1 * var(--side)); }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts, .missing { padding-block: 48px; }
+  .missing ul { grid-template-columns: minmax(0, 1fr); }
+  .opening + .picture { overflow: hidden; }
+  .opening + .picture img { width: 190%; margin-left: -45%; }
   .sets header { flex-direction: column; align-items: stretch; }
   .find input { flex: 1; width: 0; }
   .lead { font-size: 18px; }

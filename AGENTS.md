@@ -18,8 +18,9 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 |---|---|
 | `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
 | `npm run test:unit` | Only the tests that need no download |
-| `npm run app` | Opens the home, with the sets you own. Described in `docs/home.md` |
+| `npm run app` | Opens the home, with the builds and the sets you own. Described in `docs/home.md` |
 | `npm run app -- <build.json>` | Opens the build in the browser, in 3D and step by step. Described in `docs/app.md` |
+| `npm run add-build -- <build.json> --name <name>` | Checks a finished build and puts it into the home; `--preview` writes to `out/` only. Described in `docs/home.md` |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
@@ -36,7 +37,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/data/` | The download, opening the library from disk, and part shapes kept ready for the app |
-| `src/home/` | The home: your list of sets, the pages as HTML, pictures of sets, and the rule for which builds may appear. Node only. Described in `docs/home.md` |
+| `src/home/` | The home: your list of sets, the pages as HTML, pictures of sets, adding a build, and the rule for which builds may appear. Node only. Described in `docs/home.md` |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/app/` | What runs in the browser: the page of a build (steps, camera, parts box), and the style and small script of the home |
 | `src/server/` | Serves the home, or the page of one build, with Vite |
@@ -45,6 +46,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
 | `test/library/` | The same code on the real part library |
+| `builds/` | The finished builds, one folder each, written by `npm run add-build`. Only `about.json` is edited by hand |
 | `examples/` | Build files. Tests check that all are valid |
 
 `src/format`, `src/ldraw`, `src/checker`, `src/render`, `src/app` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/home`, `src/server`, `src/headless` and `src/cli`.

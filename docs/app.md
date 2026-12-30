@@ -13,7 +13,7 @@ One page shows one build, in two ways. It runs on this computer only. When the b
 - **Instructions**: one step at a time. Arrow keys, the buttons or the slider move between steps; Home and End go to the ends. The model can be turned on every step.
 - **3D view**: the finished build. Drag turns, the wheel or two fingers zoom, the right button or two fingers pan, a double click or `0` resets. Arrow keys turn, `+` and `-` zoom.
 
-The address holds the place (`#7`, `#3d`), so a reload stays there.
+The address holds the place (`#7`, `#3d`), so a reload stays there. Opened from the home, the page also has a way back, and the home remembers the step.
 
 ![The 3D view](images/app-3d.jpg)
 

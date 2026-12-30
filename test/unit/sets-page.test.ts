@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { counted, html } from '../../src/home/html.ts';
-import { setsPage, type ShownSet } from '../../src/home/pages.ts';
+import { setsPage, type ShownSet } from '../../src/home/sets-page.ts';
 
 describe('html', () => {
   it('escapes what is put in, also in lists, but not what html made', () => {

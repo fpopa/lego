@@ -10,7 +10,7 @@ So far: a home for the sets you own, the pieces of any set, the file format for 
 npm install
 npm run data                              # downloads the part library, about 140 MB, 630 MB unpacked
 npm run data:sets                         # downloads the catalog of sets, 53 MB, 226 MB unpacked
-npm run app                               # opens the home: tell it which sets you own
+npm run app                               # opens the home: your sets, and what to build from them
 npm run inventory -- 60411:2 40904        # the pieces of two boxes of one set and one of another
 npm run part -- 3001                      # what the library knows about a part
 npm run validate -- examples/gate.json    # checks a build file

@@ -8,20 +8,22 @@ import type { Vec3 } from '../transform.ts';
 import { flattenBuild, type PlacedPart } from '../format/build.ts';
 import { bookletPages, piecesOn, type Item, type Page } from './booklet.ts';
 import { chooseView, orbitAround, PAGE_VIEWS, pagesToFit, sightScore, type Orbit } from './camera.ts';
-import { loadData, loadWays, type AppData } from './data.ts';
+import { loadData, loadWays, savePlace, type AppData } from './data.ts';
 import { colorName, lengthOf, sizeOf } from './labels.ts';
 import { arrowLengthFor, comesFromBehind, cornersOfMoves, movesOn } from './moves.ts';
 import { Stage, type Showing } from './stage.ts';
 import { Thumbs } from './thumbs.ts';
 
 /** The same as --box in style.css. */
-const PARTS_BOX = '#e3ecf4';
+const PARTS_BOX = '#e2e7ea';
 /** Behind a sub-assembly, so that it is clear that this is not the build itself. */
 const ASIDE: Backdrop = { middle: '#f3efe3', rim: '#ddd5c2' };
 const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+/** Whether the home shows this build, and not `npm run app` a single file. */
+const IN_HOME = location.pathname.startsWith('/builds/');
 /** Until the real picture is there: a missing one would be laid out as text, and move the rest when it comes. */
 const EMPTY = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
 /** Of the width of the window. */
@@ -61,7 +63,8 @@ function start(data: AppData): Stage {
   const whole = flattenBuild(build);
   const wholeCorners = whole.flatMap((p) => pieceCorners(p, data.parts));
 
-  let page = 0;
+  /** From where the user stopped, when the 3D view comes first. */
+  let page = Math.min(pages.length, Number(document.body.dataset['place'] ?? 1)) - 1;
   let mode: 'steps' | '3d' = 'steps';
 
   // --- where the camera goes ---
@@ -170,7 +173,7 @@ function start(data: AppData): Stage {
   // --- the page ---
   const area = (): Area => {
     const [width, height] = [innerWidth, innerHeight];
-    const top = $('title').parentElement!.getBoundingClientRect().bottom + 8;
+    const top = document.querySelector('header')!.getBoundingClientRect().bottom + 8;
     if (mode === '3d') return { x: 0, y: top, width, height: height - top - 40 };
     const bottom = document.querySelector('nav')!.getBoundingClientRect().top - 8;
     const box = $('page').getBoundingClientRect();
@@ -188,6 +191,7 @@ function start(data: AppData): Stage {
     li.title = color === undefined ? kind : `${kind}, ${color}`;
     const image = document.createElement('img');
     image.src = EMPTY;
+    image.classList.add('waiting');
     image.alt = li.title;
     const add = (to: HTMLElement, tag: string, className: string, text: string): HTMLElement => {
       const e = document.createElement(tag);
@@ -214,7 +218,10 @@ function start(data: AppData): Stage {
     image.style.setProperty('--width', `${Math.round((size * width) / longer)}px`);
     image.style.setProperty('--height', `${Math.round((size * height) / longer)}px`);
     thumbs.of(item).then(
-      (url) => (image.src = url),
+      (url) => {
+        image.src = url;
+        image.classList.remove('waiting');
+      },
       (error: unknown) => console.error(error),
     );
     return li;
@@ -256,6 +263,8 @@ function start(data: AppData): Stage {
     for (const item of pages[page + 1]?.items ?? []) void thumbs.of(item).catch(() => {});
   };
 
+  /** The page that the home knows of. */
+  let saved: number | undefined;
   /** Whether the page is seen from its other side, as the reader asked. */
   let turned = false;
   let shown: { mode: string; scene: number; page?: number } | undefined;
@@ -277,6 +286,7 @@ function start(data: AppData): Stage {
     stage.backdrop = p.assembly ? ASIDE : STUDIO_BACKDROP;
     // Where everything is new, marking it says nothing.
     if (shown?.page !== page) turned = false;
+    if (IN_HOME && saved !== page) savePlace((saved = page) + 1, pages.length);
     const { other, ...own } = viewOf(page);
     const side = turned && other ? other : own;
     const showing: Showing = { itemOf, moves, through: side.hidden, outlines: p.step > 0 };
@@ -312,6 +322,7 @@ function start(data: AppData): Stage {
   };
 
   $('title').textContent = document.title = build.title;
+  $('leave').hidden = !IN_HOME;
   $('authors').textContent = `${data.authors.join(', ')}.`;
   $<HTMLInputElement>('progress').max = String(pages.length);
   $('back').onclick = () => go(page - 1);
