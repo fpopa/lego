@@ -7,7 +7,7 @@ import type { Build, Placement, Step, Yours } from '../format/build.ts';
 import { connectionLength, type Connection } from '../ldraw/connections.ts';
 import type { Library } from '../ldraw/library.ts';
 import {
-  add, applyTransform, column, compose, dot, IDENTITY, length, multiply, scale, turn,
+  add, applyTransform, column, compose, dot, IDENTITY, length, multiply, scale, squared, turn,
   type Mat3, type Transform, type Vec3,
 } from '../transform.ts';
 import type { Stock } from './stock.ts';
@@ -161,7 +161,8 @@ export class Builder {
     // Studs and pins meet their holes at the start; what slides or turns meets in the middle.
     const start = (c: Connection): boolean => c.kind === 'cylinder' && !c.slides;
     const along = (c: Connection): number => (start(mine) && start(other) ? 0 : connectionLength(c) / 2);
-    const rotation = multiply(multiply(multiply(target.rotation, around), flip), transpose(mine.rotation));
+    // The directions of a part's connections are rounded in the library, such as those of a hand.
+    const rotation = squared(multiply(multiply(multiply(target.rotation, around), flip), transpose(mine.rotation)));
     const meet = add(target.position, turn(target.rotation, [0, -along(other) - (options.slide ?? 0), 0]));
     const point = add(mine.position, scale(mine.axis, along(mine)));
     return this.place(part, color, { rotation, position: add(meet, scale(turn(rotation, point), -1)) }, options);

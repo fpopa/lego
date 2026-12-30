@@ -88,3 +88,12 @@ export function isRotation(m: Mat3, tolerance = 1e-4): boolean {
     determinant(m) > 0
   );
 }
+
+/** The nearest rotation, near enough, for one put together from numbers that were rounded in a file. */
+export function squared(m: Mat3): Mat3 {
+  const unit = (v: Vec3): Vec3 => scale(v, 1 / length(v));
+  const x = unit(column(m, 0));
+  const y = unit(add(column(m, 1), scale(x, -dot(x, column(m, 1)))));
+  const z: Vec3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+}
