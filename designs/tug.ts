@@ -10,7 +10,7 @@ const SLOPE = 3;
 const CANNON = 1;
 const SILVER = 179;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
-const [TAN, DARK_TAN, TURQUOISE, LIME] = [19, 28, 3, 27];
+const [TAN, TURQUOISE, LIME] = [19, 3, 27];
 const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
 /** `G` is for what nobody sees. */
 const C: Palette = { K: BLACK, R: RED, W: WHITE, D: GRAY, B: BROWN, G: [321, 191, 5, 27, 84], g: [2, 71, 72, 3, 70, 14], L: 27, E: [70, 0, 72] };
