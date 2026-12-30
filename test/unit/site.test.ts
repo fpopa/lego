@@ -140,6 +140,13 @@ it.each(Object.entries(pages))('has on the page "%s" what the licenses and the t
   expect(title).not.toMatch(/lego/i);
 });
 
+it.each(Object.entries(pages))('says on the page "%s" who is behind it, and how to reach them', (_, text) => {
+  expect(text).toContain('<a href="#contact">Contact</a></nav>');
+  const [, contact] = /<div class="contact" id="contact">([^]*?)<\/div>/.exec(text)!;
+  expect([...contact!.matchAll(/href="([^"]*)"/g)].map((m) => m[1])).toEqual(['https://example.com/code/issues', 'https://filippopa.com']);
+  expect(text).not.toMatch(/mailto:|<form/);
+});
+
 it('says on the first page what is not proven, and who it is not by', () => {
   expect(pages.index).toContain('Nobody has built these with real bricks yet');
   expect(pages.index.indexOf('not affiliated with the LEGO Group')).toBeLessThan(pages.index.indexOf('id="sets"'));
