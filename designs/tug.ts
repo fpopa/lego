@@ -323,11 +323,13 @@ function island(b: Builder): void {
   b.put('3001', 5, 1, 5, { level: 8 });
   b.put('3001', 5, 5, 5, { level: 8 });
   b.put('2456', BLACK, 9, 3, { level: 8, turn: 1 });
-  for (const x of [1, 3, 5, 7]) for (const z of x < 5 ? [1, 7] : [7]) b.put('4871', BROWN, x, z, { level: 8 });
-  // Towards the bow the front is rock from top to bottom.
+  for (const x of [1, 3, 5, 7]) b.put('4871', BROWN, x, 7, { level: 8 });
+  // The front is a solid wall: earth at the stern, rock towards the bow.
+  b.put('3005', TAN, 0, 1, { level: 8 });
+  for (const x of [1, 3]) b.put('3003', BROWN, x, 1, { level: 8 });
   for (const x of [5, 7, 9]) b.put('2877', GRAY, x, 1, { level: 8 });
-  b.put('3001', LIME, 5, 2, { level: 8 });
-  b.put('3010', LIME, 5, 4, { level: 8 });
+  b.put('3010', LIME, 5, 2, { level: 8 });
+  for (const x of [1, 5]) b.put('3001', LIME, x, 3, { level: 8 });
   for (const z of [3, 7]) {
     b.put('3747b', TAN, -3, z, { level: 8, turn: 3 });
     b.put('3004', BLACK, 0, z, { level: 8, turn: 1 });
@@ -355,6 +357,7 @@ function island(b: Builder): void {
   b.put('2456', GRAY, 5, 0, { level: 11 });
   // It leans on the rail: this much of the island is seen to rest on the tug.
   for (const x of [5, 7]) b.put('3004', GRAY, x, 0, { level: 8 });
+  b.put('3005', GREEN, 4, 0, { level: 8 });
   b.put('3710', LIGHT, 4, 0, { level: 7 });
   b.put('3710', GRAY, 4, 0, { level: 6 });
   for (const z of [2, 6]) {

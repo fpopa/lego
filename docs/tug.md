@@ -4,7 +4,7 @@
 
 An island broke loose in the night. A tug is bringing it home, and the person who lives on it is out picking flowers and has not noticed.
 
-555 pieces of 95 kinds, 98 steps, three sub-assemblies. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/tug.ts`; `npm run app -- designs/tug.json --open` shows the steps.
+558 pieces of 95 kinds, 99 steps, three sub-assemblies. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/tug.ts`; `npm run app -- designs/tug.json --open` shows the steps.
 
 ## What is on it
 
@@ -29,7 +29,7 @@ An island broke loose in the night. A tug is bringing it home, and the person wh
 - The slanting walls of the bow run three studs across and four along, so that both ends land on studs. Each is built on its own and set in from the side; the rail then holds it.
 - The hull is built from stern to bow in three parts, whose bricks reach over the seams. No piece lies loose for more than one step.
 - The tire has no wheel in it: its lip sits in the waist of a round brick.
-- The rock lies on the deck in flat layers. Towards the bow it rises from the rail to the lawn; towards the stern, slopes upside down carry the earth and the beach.
+- The rock lies on the deck in flat layers. Towards the bow it rises from the rail to the lawn; towards the stern it carries earth and a beach. Slopes, upside down, hold the edge on the far side.
 - The roof of the cottage is two large curved pieces back to back. A small one closes the notch between them at the front, the chimney the one at the back.
 
 ## Weak points
@@ -37,4 +37,4 @@ An island broke loose in the night. A tug is bringing it home, and the person wh
 - People who see it without the story know at once that somebody's home is on its back, on a piece of land. How that land is held is less clear: nothing ties it down.
 - The windows of the cottage are bricks, whose studs show inside.
 - The torsos of the captain and the sailor are drawn plain; the real ones have a print.
-- Studs show on the grass and the beach, on purpose, and along the foot of the rock at the stern.
+- Studs show on the grass and the beach, on purpose.
