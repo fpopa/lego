@@ -1,32 +1,32 @@
 {
-  "build": "d516848bd6e3edcc41d556e20d47c351bcc4b3ee640924d503930f136abae517",
+  "build": "cd1d716246346ff43d15461d77e660b9784be346875a56abe7406b68532cc188",
   "pictures": "773723e8ccd3a6c89293138d95e0574f9127985e3fca30357b11385c20cb87cf",
   "checked": "2026-12-30",
   "rules": [
     {
       "rule": "collision",
       "verdict": "pass",
-      "summary": "781 pieces, 3366 pairs close enough to touch"
+      "summary": "797 pieces, 3460 pairs close enough to touch"
     },
     {
       "rule": "connection",
       "verdict": "pass",
-      "summary": "781 pieces in 1 group: 1074 pairs joined by described connections, 0 by shape, 0 undecided; 0 pieces have no described connections"
+      "summary": "797 pieces in 1 group: 1109 pairs joined by described connections, 0 by shape, 0 undecided; 0 pieces have no described connections"
     },
     {
       "rule": "stability",
       "verdict": "pass",
-      "summary": "781 pieces, about 945.02 g; 150 stages of building looked at"
+      "summary": "797 pieces, about 951.19 g; 153 stages of building looked at"
     },
     {
       "rule": "order",
       "verdict": "pass",
-      "summary": "150 steps, 6 assemblies built on their own"
+      "summary": "153 steps, 6 assemblies built on their own"
     },
     {
       "rule": "inventory",
       "verdict": "pass",
-      "summary": "781 pieces of 187 kinds needed, 0 missing; 11 may look different from the picture"
+      "summary": "797 pieces of 185 kinds needed, 0 missing; 11 may look different from the picture"
     }
   ],
   "sets": [
@@ -63,15 +63,11 @@
       "boxes": 2
     },
     {
-      "set": "60491-1",
-      "boxes": 1
-    },
-    {
       "set": "60447-1",
       "boxes": 1
     },
     {
-      "set": "40904-1",
+      "set": "60491-1",
       "boxes": 1
     },
     {
@@ -79,15 +75,19 @@
       "boxes": 1
     },
     {
+      "set": "40904-1",
+      "boxes": 1
+    },
+    {
       "set": "60455-1",
       "boxes": 1
     },
     {
-      "set": "11206-1",
+      "set": "60442-1",
       "boxes": 1
     },
     {
-      "set": "60442-1",
+      "set": "11206-1",
       "boxes": 1
     }
   ]
