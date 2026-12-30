@@ -1,0 +1,32 @@
+{
+  "story": "There are monsters under the bed. Four of them hold it up, and the fifth keeps the lamp on, because they are all afraid of what is up there.",
+  "page": "#c9c3e6",
+  "side": { "angle": 24, "height": 14 },
+  "pictures": [
+    {
+      "side": { "angle": -20, "height": 28 },
+      "caption": "Lift the bed off, and there they stand with their arms up. The blue one has been given the lamp to hold.",
+      "leaveOut": ["bed"]
+    },
+    {
+      "side": { "angle": 152, "height": 18 },
+      "caption": "At the back one has fallen asleep on duty, and the one with all the teeth is close to it."
+    },
+    {
+      "side": { "angle": -35, "height": 42 },
+      "caption": "Take off the quilt: somebody was so afraid down there that they came up here to hide.",
+      "leaveOut": ["quilt"]
+    },
+    {
+      "side": { "angle": -8, "height": 8 },
+      "caption": "A lantern, two slippers and a cookie. It is not so bad down here."
+    }
+  ],
+  "techniques": [
+    "The monsters are built first. Their fists are the legs of the bed.",
+    "The bed is built on the table and goes down onto the fists in one piece.",
+    "The quilt is a piece of its own, with room under it for somebody."
+  ],
+  "afterwards": "Lift the bed off with both hands to see who carries it, and take off the quilt to see who does not.",
+  "judged": 3.41
+}
