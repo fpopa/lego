@@ -10,7 +10,7 @@ const SLOPE = 3;
 const CANNON = 1;
 const SILVER = 179;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
-const [TAN, DARK_TAN, TURQUOISE, LIME] = [19, 28, 3, 27];
+const [TAN, TURQUOISE, LIME] = [19, 3, 27];
 const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
 /** `G` is for what nobody sees. */
 const C: Palette = { K: BLACK, R: RED, W: WHITE, D: GRAY, B: BROWN, G: [321, 191, 5, 27, 84], g: [2, 71, 72, 3, 70, 14], L: 27, E: [70, 0, 72] };
@@ -320,6 +320,10 @@ function sailor(b: Builder): void {
 /** The level things stand at on the island. */
 const GRASS = 15;
 
+/** The sea around the island. */
+const SEA = 321;
+const WATER = 43;
+
 function island(b: Builder): void {
   // Four curved wedges stand on the deck: their points clear the rail by a hair, so that the rock seems to rise from it.
   b.step('Rock');
@@ -334,7 +338,8 @@ function island(b: Builder): void {
   b.step('Layers of rock');
   // Plates, dark and light: the rock is cut through where the island tore loose.
   for (const z of [0, 10]) for (const level of [8, 9, 10]) {
-    if (level !== 9) b.put('3020', GRAY, 1, z, { level });
+    if (z === 0 && level === 10) b.put('3710', LIGHT, 1, 1, { level });
+    else if (level !== 9) b.put('3020', GRAY, 1, z, { level });
     else if (z === 0) b.put('3020', LIGHT, 1, z, { level });
     else { b.put('3710', LIGHT, 1, 11, { level }); b.put('3710', LIME, 1, 10, { level }); }
   }
@@ -348,10 +353,16 @@ function island(b: Builder): void {
   b.put('3001', LIME, 3, 2, { level: 8 });
   b.put('3001', BLACK, 0, 8, { level: 8 });
   b.put('3001', LIME, 4, 8, { level: 8 });
+  b.step('A strip of sea');
+  // It came along with the island. At the corner it hangs from the sand, which reaches over it.
+  for (const x of [1, 2]) b.put('3023b', SEA, x, -1, { level: 10, turn: 1 });
+  b.put('3023b', SEA, 3, 0, { level: 10 });
   b.step('A beach');
-  // Sand from the middle of the stern around the corner. Its slopes run back into the rock.
-  b.put('3020', DARK_TAN, -1, 0, { level: 11 });
+  b.put('3021', TAN, -1, 0, { level: 11 });
+  b.put('15573', TAN, 2, 0, { level: 11, turn: 1 });
   b.put('3062b', LIGHT, 0, 1, { level: 8 });
+  for (const x of [-1, 0]) b.put('3023b', SEA, x, -1, { level: 10, turn: 1 });
+  b.step('Sand around the corner');
   b.put('3021', TAN, -2, 2, { level: 11 });
   for (const z of [2, 3]) b.put('3665b', LIGHT, -2, z, { level: 8, turn: 3 });
   b.put('3023b', TAN, 1, 2, { level: 11 });
@@ -368,17 +379,19 @@ function island(b: Builder): void {
   b.step('Earth');
   // One layer of it all around; at the sides it slopes in under the edge of the lawn.
   b.put('3003', BROWN, 1, 4, { level: 11 });
-  b.put('3003', BROWN, 3, 3, { level: 11 });
+  b.put('3003', LIME, 3, 3, { level: 11 });
   b.put('3004', LIGHT, 0, 10, { level: 8, turn: 1 });
   b.put('3002', BROWN, -1, 8, { level: 11, turn: 1 });
   for (const [x, z] of [[5, 3], [1, 6]] as const) b.put('3003', LIME, x, z, { level: 11 });
   for (const z of [5, 7]) b.put('3001', LIME, 3, z, { level: 11 });
   b.step('The edge, starboard');
-  b.put('3003', BROWN, 3, -1, { level: 11 });
-  b.put('3003', LIME, 3, 1, { level: 11 });
-  b.put('3002', BROWN, 5, -1, { level: 11, turn: 1 });
-  b.put('3004', LIME, 5, 2, { level: 11 });
+  for (const x of [3, 5]) b.put('3003', BROWN, x, 1, { level: 11 });
   b.put('7835', GRAY, 7, 0, { level: 11 });
+  b.step('The shore');
+  for (const x of [3, 5]) b.put('3021', SEA, x, -2, { level: 11, turn: 1 });
+  b.put('51739', TAN, 3, -1, { level: 12 });
+  for (const x of [3, 5]) b.put('98138', WATER, x, -2, { level: 12 });
+  for (const x of [4, 6]) b.put('54200', WATER, x, -2, { level: 12, turn: 2 });
   b.step('The edge, port');
   b.put('3003', BROWN, 1, 11, { level: 11 });
   b.put('49307', GRAY, 0, 11, { level: 11 });
@@ -402,11 +415,11 @@ function island(b: Builder): void {
   b.step('Under the hill');
   b.put('3004', LIME, 7, 4, { level: 11 });
   b.put('3003', LIME, 7, 5, { level: 11 });
-  b.put('3004', LIGHT, 9, 10, { level: 11 });
+  b.put('3004', LIGHT, 9, 10, { level: 8 });
+  b.put('3004', BLACK, 9, 10, { level: 11 });
   b.put('4871', BROWN, 7, 7, { level: 11 });
   for (const z of [3, 7]) b.put('3031', GREEN, 7, z, { level: 14 });
   b.step('Grass');
-  for (const x of [3, 5]) b.put('3022', LIME, x, -1, { level: 14 });
   b.put('3034', GREEN, 3, 1, { level: 14 });
   b.put('3795', LIME, 1, 11, { level: 14 });
   for (const [x, z] of [[-1, 4], [3, 3], [3, 4]] as const) b.put('3710', LIME, x, z, { level: 14 });
@@ -425,8 +438,8 @@ function island(b: Builder): void {
   b.step('A boardwalk to the beach');
   for (const x of [1, 2]) b.put('2431', BROWN, x, 1, { level: GRASS, turn: 1 });
   b.step('Somebody lives here');
-  for (const level of [GRASS, GRASS + 3]) b.put('3062b', BROWN, 6, 0, { level });
-  b.place('37352', RED, { position: [6.5 * 20, -(GRASS + 9) * P, 0.5 * 20], rotation: TURNS[1]! });
+  for (const level of [GRASS, GRASS + 3]) b.put('3062b', BROWN, 6, 1, { level });
+  b.place('37352', RED, { position: [6.5 * 20, -(GRASS + 9) * P, 1.5 * 20], rotation: TURNS[1]! });
   const gardener = person(b, { x: -1, z: 0, level: 12, turn: 0 }, ['37364', 1], ['76382puj', RED], '3626cp76', ['87991', 19]);
   const stem = inHand(b, gardener, -1, '24855', GREEN, [0, 18, 0], 'y', 240);
   for (const [from, along, tall] of STEMS) {
@@ -439,9 +452,8 @@ function island(b: Builder): void {
     }));
   }
   b.step('Flowers');
-  for (const [x, z] of [[4, 0], [6, 2]] as const) b.put('24866', GREEN, x, z, { level: GRASS });
-  for (const [x, z] of [[4, 2]] as const) b.put('32607', GREEN, x, z, { level: GRASS });
-  for (const [x, z] of [[4, 4], [5, 4], [3, 1], [3, -1], [6, 4]] as const) b.put('24866', DARK_PINK, x, z, { level: GRASS });
+  for (const [x, z] of [[5, 1], [6, 2], [4, 3]] as const) b.put('24866', GREEN, x, z, { level: GRASS });
+  for (const [x, z] of [[4, 4], [5, 4], [3, 1], [4, 1], [6, 4]] as const) b.put('24866', DARK_PINK, x, z, { level: GRASS });
 }
 
 /** The cottage: a red door deep in a stone arch, framed windows with light behind them, and a curved roof that reaches over the walls. */
