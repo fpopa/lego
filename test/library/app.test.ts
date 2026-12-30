@@ -68,6 +68,14 @@ it('pages through the cottage, with its sub-assemblies, to the 3D view', async (
   expect(errors).toEqual([]);
 });
 
+it('says which piece to take when it looks different from the picture', async () => {
+  const add = [{ id: 'torso', part: '76382', color: 15, yours: { part: 'torso-pr1', look: 'a rain coat', hands: 14 }, position: [0, 0, 0] }];
+  const { page, errors } = await open(await serve(write('worn.json', { format: 'brick-build', version: 1, title: 'Worn', description: '', steps: [{ add }] })));
+  expect(await page.$$eval('#items li', (all) => all.map((e) => (e as HTMLElement).innerText.split('\n').filter(Boolean)))).toEqual([['1×', 'White', 'Yours has a rain coat']]);
+  await page.waitForFunction(() => [...document.querySelectorAll('#items img')].every((i) => (i as HTMLImageElement).naturalWidth > 0));
+  expect(errors).toEqual([]);
+});
+
 it('turns the camera for a piece that the build hides, and only then', async () => {
   const wall = [0, 1, 2].map((i) => ({ id: `wall-${i}`, part: '3001', color: 4, position: [0, -24 * i, 0] }));
   const steps = [

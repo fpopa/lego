@@ -11,6 +11,7 @@ Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design
 | Anything else | `b.join(part, color, ownPoint, piece, itsPoint, { turn, slide, flip })` for a bar in a clip, a pin, a hinge |
 | A whole layer | `course(b, level, drawing, palette)`: a string per row, a letter per color. It picks bricks (or `kinds: PLATES`) that are in stock and tie the pieces below together. A letter with several colors takes what is there: for what nobody sees |
 | A sub-assembly | `b.assembly(key, title, () => { ... })`: what is placed inside is built on its own and goes on as one, in the running step. Places stay the same as outside |
+| Somebody to wear what LDraw lacks | `b.place('76382', WHITE, at, { yours: { part: '973c27h01pr4202', look: 'blue overalls' } })`, also in `put` and `join`: a torso, legs or a head that `npm run inventory` lists as similar, by its number there. The picture shows it plain, with its arms and hands in their colors, and the steps say "Yours has blue overalls" |
 | For later | `b.stock.hold(part, color, n)` keeps pieces back until the function it returns is called |
 
 Limits:

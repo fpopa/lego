@@ -13,7 +13,9 @@ import { course } from '../../src/design/courses.ts';
 import { runDesign } from '../../src/design/design.ts';
 import { pace } from '../../src/design/pace.ts';
 import { Stock } from '../../src/design/stock.ts';
-import type { Build } from '../../src/format/build.ts';
+import { flattenBuild, parseBuild, type Build } from '../../src/format/build.ts';
+import { partShape, renderModel } from '../../src/render/model.ts';
+import { IDENTITY } from '../../src/transform.ts';
 
 const library = openLibrary();
 const plenty = (...parts: string[]): Stock => new Stock(parts.map((part) => ({ part, color: 4, count: 99 })));
@@ -56,6 +58,30 @@ test('joins a bar to a clip, a stud to a hole, and a plume to a hollow stud', as
   const ring = b.put('85861', 4, 0, 0);
   b.join('64647', 4, isBar, ring, isBarHole, { flip: true, slide: 4 });
   expect(await verdicts(b)).toEqual(SOUND);
+});
+
+test('a figure wears what looks different, when the design says so', async () => {
+  const from = [{ part: 'torso-pr1', name: 'Torso, Rain Coat Print, White Arms, Yellow Hands', match: 'assembly', count: 1, hands: 14 }];
+  const lines = [{ part: '76382', color: 15, count: 0, from }, { part: '3001', color: 4, count: 0, from: [{ ...from[0]!, part: 'brick-pr1' }] }];
+  const b = new Builder(library, new Stock(lines));
+  const at = { position: [0, 0, 0], rotation: IDENTITY } as const;
+  const yours = { part: 'torso-pr1', look: 'a rain coat' };
+  b.place('76382', 15, at, { yours });
+  expect(b.stock.missing()).toEqual([]);
+  expect(() => b.place('76382', 15, at, { yours })).toThrow(/No torso-pr1 left .*1x torso-pr1/);
+  expect(() => b.place('3001', 4, at, { yours: { ...yours, part: 'brick-pr1' } })).toThrow('not a torso, legs or a head');
+
+  const build = b.build('Test', 'Test');
+  expect(build.steps[0]!.add[0]).toMatchObject({ yours: { ...yours, hands: 14 } });
+  expect(parseBuild(build).ok).toBe(true);
+  expect((await checkBuild(build, library, { rules: ['inventory'], inventory: lines })).rules[0]).toMatchObject({ verdict: 'pass', accepted: [{ pieces: ['p1'] }] });
+
+  // The hands are drawn in their own color, and nothing else is.
+  const { parts } = renderModel(flattenBuild(build), library);
+  expect(Object.keys(parts)).toEqual(['76382@@14']);
+  const colors = (id: string): number[] => [...new Set(partShape(id, library).meshes.map((m) => m.color))].sort((p, q) => p - q);
+  expect(colors('76382')).toEqual([16]);
+  expect(colors('76382@@14')).toEqual([14, 16]);
 });
 
 test('a course fills its drawing, and joints do not lie above each other', async () => {

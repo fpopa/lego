@@ -112,7 +112,9 @@ Directions tried: along the piece's own joints, and the 26 of a cube's faces, ed
 
 ## Inventory
 
-Takes a list of `{ part, color, count }`, or the file of `npm run inventory`, of which only `count` is used ([inventory.md](inventory.md)). Ids are compared by `library.canonical`. For each part and color that is short it says how many, which pieces use it, and in which other colors the same part is left over.
+Takes a list of `{ part, color, count }`, or the file of `npm run inventory`, of which `count` is used ([inventory.md](inventory.md)). Ids are compared by `library.canonical`. For each part and color that is short it says how many, which pieces use it, and in which other colors the same part is left over.
+
+A torso, legs or a head that looks different from what is drawn passes only when the build names the real piece ([`yours`](build-format.md)) and the list has it under `from`. It is `accepted`, with its name in the catalog, and the summary says how many there are.
 
 ## When not to trust it
 

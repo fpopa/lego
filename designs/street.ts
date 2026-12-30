@@ -1,6 +1,6 @@
 import type { Design } from '../src/design/design.ts';
 import { course, PLATES, type Palette } from '../src/design/courses.ts';
-import { facing, isBar, isBarHole, isClip, isStud, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
+import { facing, isBar, isBarHole, isClip, isStud, nth, type Builder, type Named, type Pick, type Placed } from '../src/design/builder.ts';
 import type { Transform } from '../src/transform.ts';
 import { SETS } from './sets.ts';
 
@@ -116,6 +116,13 @@ function person(b: Builder, x: number, z: number, level: number, coat: readonly 
   const head = b.put(face, YELLOW, x, z, { level, turn });
   if (hat[0] === '6141') b.put('6141', hat[1], x, z, { level: level + 3 });
   else b.place(hat[0], hat[1], head);
+}
+
+/** A whole minifigure, from its legs up. */
+function figure(b: Builder, legs: Placed, { torso: [body, color, yours], face, hat }: { torso: readonly [part: string, color: number, yours?: Named]; face: string; hat: readonly [part: string, color: number] }): void {
+  const above = (up: number): Transform => ({ position: [legs.position[0], legs.position[1] - up, legs.position[2]], rotation: legs.rotation });
+  b.place(body, color, above(32), { yours });
+  b.place(hat[0], hat[1], b.place(face, YELLOW, above(56)));
 }
 
 type Bit = readonly [part: string, color: number, x: number, up: number];
@@ -268,6 +275,8 @@ function five(b: Builder, x: number): void {
     b.put('3021', BROWN, x + rest, z, { level: 0 });
   }
   for (const k of [0, 6]) b.put('3710', WHITE, x + k, 2, { level: 1, turn: 1 });
+  // Ties the front of the floor to the back, and carries the flowers in the window.
+  b.put('3003', 323, x + 3, 1, { level: 1 });
   b.step('The florist');
   for (const k of [2, 4]) b.put('3003', BROWN, x + k, 3, { level: 1 });
   b.put('2431', TURQUOISE, x + 2, 4);
@@ -277,9 +286,10 @@ function five(b: Builder, x: number): void {
   b.put('2412b', SILVER, x + 1, 0, { level: 1 });
   for (const level of [1, 4, 7, 10]) b.put('3005', AZURE, x, 0, { level });
   b.put('60594', TURQUOISE, x + 3, 0, { level: 1 });
-  b.put('3010', BRIGHT_PINK, x + 3, 1, { level: 1 });
+  b.put('3004', 323, x + 5, 1, { level: 1 });
+  for (const k of [2, 5]) b.put('3005', AZURE, x + k, 2, { level: 1 });
   for (const [k, color] of [[3, PINK], [4, 323], [5, GREEN]] as const) b.put('24866', color, x + k, 1);
-  for (const level of [1, 4, 7]) for (const k of [2, 4]) b.put('3004', 272, x + k, 2, { level });
+  for (const level of [4, 7]) for (const k of [2, 4]) b.put('3004', 272, x + k, 2, { level });
   for (const level of [4, 7]) b.put('3005', AZURE, x + 6, 1, { level });
   b.step('Awning');
   b.put('3020', WHITE, x + 3, -1, { level: 10 });
@@ -490,9 +500,9 @@ function quay(b: Builder): void {
   b.put('2431', DARK, 0, -4, { level: 0, turn: 1 });
   b.step('Where the painter will stand');
   for (const x of [24, 26, 28]) b.put('3001', BLACK, x, -4, { level: -3, turn: 1 });
-  b.put('3022', DARK, 25, -4, { level: 0 });
-  b.put('33909', DARK, 27, -4, { level: 0 });
-  b.put('87079', DARK, 25, -2, { level: 0 });
+  b.put('3020', DARK, 25, -4, { level: 0, turn: 1 });
+  b.put('33909', DARK, 27, -4, { level: 0, turn: 2 });
+  for (const z of [-2, -1]) b.put('3069b', DARK, 27, z, { level: 0 });
   b.step('The other corner');
   b.put('3001', BLACK, 30, -4, { level: -3, turn: 1 });
   b.put('2431', DARK, 31, -4, { level: 0, turn: 1 });
@@ -526,11 +536,12 @@ function life(b: Builder): void {
   b.put('2431', GRAY, 10, -5, { level: -1 });
   b.put('2431', GRAY, 10, -6, { level: -2 });
   b.step('The painter');
-  person(b, 25, -3, 1, [['3062b', BLUE], ['59900', WHITE]], '3626cp76', ['6141', RED]);
-  b.put('3004', TAN, 25, -4, { level: 1 });
+  figure(b, b.put('73200b-f1', BLUE, 25, -2, { level: 1, yours: { part: '970c28' } }), {
+    torso: ['76382', WHITE, { part: '973c27h01pr4202', look: 'blue overalls' }], face: '3626cp76', hat: ['62711', 308],
+  });
   for (const [x, color] of [[25, 36], [26, FIRE]] as const) b.put('6141', color, x, -4);
-  b.put('3004', TAN, 27, -3, { level: 1 });
-  const canvas = b.surface(b.put('11211', TAN, 27, -3, { level: 4 }), near);
+  b.put('3004', TAN, 27, -4, { level: 1 });
+  const canvas = b.surface(b.put('11211', TAN, 27, -4, { level: 4 }), near);
   b.put('35787', ORANGE, 0, 0, { on: canvas });
   b.put('35787', TURQUOISE, 0, 0, { on: canvas, turn: 2 });
   b.step('Waves');
@@ -541,11 +552,9 @@ function life(b: Builder): void {
   for (const [x, z] of [[4, -10], [11, -8], [25, -10], [30, -10]] as const) b.put('98138', 43, x, z, { level: -2 });
   b.step('Rowing boat');
   b.put('43713', DARK, 16, -10, { level: -2, turn: 1 });
-  const legs = b.put('73200bp71', BLACK, 17, -9, { level: -1 });
-  const at = (up: number): Transform => ({ position: [legs.position[0], legs.position[1] - up, legs.position[2]], rotation: legs.rotation });
-  b.step('A firefighter with tulips');
-  b.place('76382p9r', BLACK, at(32));
-  b.place('87991', TAN, b.place('3626cp79', YELLOW, at(56)));
+  const legs = b.put('73200b-f1', 379, 17, -9, { level: -1, yours: { part: '970c24' } });
+  b.step('Tulips for the shop');
+  figure(b, legs, { torso: ['76382puj', RED], face: '3626cp79', hat: ['2514', GRAY] });
   for (const [i, [x, z]] of ([[20, -9], [21, -9], [20, -8], [21, -8]] as const).entries()) b.put('6141', i % 3 ? 36 : FIRE, x, z);
 }
 

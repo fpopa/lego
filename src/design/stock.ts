@@ -1,11 +1,50 @@
+/** A line of an inventory (`countPieces`). */
+export interface StockLine {
+  readonly part: string;
+  readonly color: number;
+  readonly count: number;
+  readonly from?: readonly RealPiece[];
+}
+
+export interface RealPiece {
+  /** The catalog's number. */
+  readonly part: string;
+  readonly name: string;
+  readonly match: string;
+  readonly count: number;
+  readonly arms?: number;
+  readonly hands?: number;
+}
+
 /** The pieces a build may use, and what is left of them. */
 export class Stock {
   readonly #had = new Map<string, number>();
   readonly #used = new Map<string, number>();
+  readonly #real = new Map<string, number>();
 
-  /** Lines of an inventory (`countPieces`). Only `count` is sure to be in the boxes. */
-  constructor(lines: Iterable<{ readonly part: string; readonly color: number; readonly count: number }>) {
-    for (const l of lines) this.#had.set(key(l.part, l.color), (this.#had.get(key(l.part, l.color)) ?? 0) + l.count);
+  readonly #similar = new Map<string, RealPiece[]>();
+
+  /** Of what is not exactly as drawn, only pieces that a design asks for by their own number are used: `real`. */
+  constructor(lines: Iterable<StockLine>) {
+    for (const { part, color, count, from = [] } of lines) {
+      const k = key(part, color);
+      this.#had.set(k, (this.#had.get(k) ?? 0) + count);
+      this.#similar.set(k, [...(this.#similar.get(k) ?? []), ...from.filter((f) => f.match !== 'exact')]);
+    }
+  }
+
+  /** Uses one real piece that this part only resembles. Throws when there is none left. */
+  real(part: string, color: number, number: string): RealPiece {
+    const all = this.#similar.get(key(part, color)) ?? [];
+    const id = `${key(part, color)} ${number}`;
+    const found = all.find((f) => f.part === number);
+    const used = this.#real.get(id) ?? 0;
+    if (!found || used >= found.count) {
+      const there = all.map((f) => `${f.count}x ${f.part}, "${f.name}"`).join('; ');
+      throw new Error(`No ${number} left that looks like ${part} in color ${color}: ${used} used. Pieces like it: ${there || 'none'}`);
+    }
+    this.#real.set(id, used + 1);
+    return found;
   }
 
   left(part: string, color: number): number {

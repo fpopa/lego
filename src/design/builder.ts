@@ -2,7 +2,8 @@
  * Writes a build by joining parts: a part is dropped on the studs of a surface, or one of its
  * connection points is joined to a point of a part that is already there. How to use it: docs/designing.md.
  */
-import type { Build, Placement, Step } from '../format/build.ts';
+import { isFigurePart } from '../checker/inventory.ts';
+import type { Build, Placement, Step, Yours } from '../format/build.ts';
 import { connectionLength, type Connection } from '../ldraw/connections.ts';
 import type { Library } from '../ldraw/library.ts';
 import {
@@ -33,7 +34,11 @@ export interface PutOptions {
   readonly level?: number;
   readonly on?: Surface;
   readonly id?: string;
+  readonly yours?: Named;
 }
+
+/** A torso, legs or a head whose print LDraw lacks: the catalog's number, and what one sees on it, to follow "Yours has". */
+export type Named = Omit<Yours, 'arms' | 'hands'>;
 
 /** Picks a connection of a part, such as `isStud`; the first that fits is taken unless `nth` says otherwise. */
 export type Pick = (c: Connection, i: number) => boolean;
@@ -46,6 +51,7 @@ export interface JoinOptions {
   /** Points the part the other way along the axis. */
   readonly flip?: boolean;
   readonly id?: string;
+  readonly yours?: Named;
 }
 
 export const isStud: Pick = (c) =>
@@ -141,7 +147,7 @@ export class Builder {
       }
       y = best;
     }
-    return this.place(part, color, compose(on, { position: [corner[0], y, corner[2]], rotation: foot.rotation }), options.id);
+    return this.place(part, color, compose(on, { position: [corner[0], y, corner[2]], rotation: foot.rotation }), options);
   }
 
   /** Joins a point of a new part to a point of a part that is there: bar in clip, pin in hole, stud in hole. */
@@ -158,7 +164,7 @@ export class Builder {
     const rotation = multiply(multiply(multiply(target.rotation, around), flip), transpose(mine.rotation));
     const meet = add(target.position, turn(target.rotation, [0, -along(other) - (options.slide ?? 0), 0]));
     const point = add(mine.position, scale(mine.axis, along(mine)));
-    return this.place(part, color, { rotation, position: add(meet, scale(turn(rotation, point), -1)) }, options.id);
+    return this.place(part, color, { rotation, position: add(meet, scale(turn(rotation, point), -1)) }, options);
   }
 
   /** The side of a part that a stud points out of. Cell 0, 0 is that stud's; `z` runs up when the side is upright. */
@@ -177,13 +183,14 @@ export class Builder {
   }
 
   /** The way out of both: a place worked out by the caller. For shapes that nobody described. */
-  place(part: string, color: number, at: Transform, id?: string): Placed {
+  place(part: string, color: number, at: Transform, { id, yours }: { readonly id?: string | undefined; readonly yours?: Named | undefined } = {}): Placed {
     if (this.#steps.length === 0) this.step('Start');
     const placed: Placed = { id: id ?? `p${++this.#count}`, part, color, position: tidy(at.position), rotation: tidy(at.rotation) };
     this.#pieces.push(placed);
-    this.#stock.use(part, color);
+    const real = yours && this.#real(part, color, yours);
+    if (!real) this.#stock.use(part, color);
     this.#steps.at(-1)!.add.push({
-      id: placed.id, part, color, position: [...placed.position],
+      id: placed.id, part, color, ...(real && { yours: real }), position: [...placed.position],
       ...(placed.rotation.some((v, i) => v !== IDENTITY[i]) && { rotation: [...placed.rotation] }),
     });
     this.#points(part).forEach((c, i) => {
@@ -194,6 +201,12 @@ export class Builder {
       this.#studs.set(k, [...(this.#studs.get(k) ?? []), { at, axis: turn(placed.rotation, c.axis), piece: placed }]);
     });
     return placed;
+  }
+
+  #real(part: string, color: number, { part: number, look }: Named): Yours {
+    if (!isFigurePart(this.#library.info(part).name)) throw new Error(`${part} is not a torso, legs or a head: only those may stand for a piece that looks different`);
+    const { arms, hands } = this.#stock.real(part, color, number);
+    return { part: number, ...(look !== undefined && { look }), ...(arms !== undefined && { arms }), ...(hands !== undefined && { hands }) };
   }
 
   /** The part whose stud stands at a cell of a surface, at a level in plates. */

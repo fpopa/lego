@@ -1,6 +1,6 @@
 /** Small pictures of parts and sub-assemblies, for the parts box. Made one at a time, and kept. */
 import { flattenBuild, type Build, type PlacedPart } from '../format/build.ts';
-import { pieceCorners } from '../render/model.ts';
+import { pieceCorners, shapeId } from '../render/model.ts';
 import { buildScene, type PartStore } from '../render/scene.ts';
 import { Studio } from '../render/studio.ts';
 import { axes } from '../render/views.ts';
@@ -42,13 +42,13 @@ export class Thumbs {
 
   #pieces(item: Item): PlacedPart[] {
     return 'part' in item
-      ? [{ path: item.part, part: item.part, color: item.color, steps: [0], position: ORIGIN.position, rotation: IDENTITY }]
+      ? [{ path: item.part, part: item.part, color: item.color, ...(item.yours && { yours: item.yours }), steps: [0], position: ORIGIN.position, rotation: IDENTITY }]
       : flattenBuild(this.#build, this.#build.assemblies![item.assembly]!.steps);
   }
 
   /** The address of the picture. */
   of(item: Item): Promise<string> {
-    const key = 'part' in item ? `${item.part} ${item.color}` : `assembly ${item.assembly}`;
+    const key = 'part' in item ? `${shapeId(item)} ${item.color}` : `assembly ${item.assembly}`;
     let thumb = this.#made.get(key);
     if (!thumb) {
       // Between two, the page gets a frame for itself.

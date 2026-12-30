@@ -1,8 +1,8 @@
 /** The pages of an instruction booklet, worked out from a build. No drawing here. */
-import { flattenBuild, isAssembly, type Build, type PlacedPart, type Placement, type Step } from '../format/build.ts';
+import { flattenBuild, isAssembly, type Build, type PlacedPart, type Placement, type Step, type Yours } from '../format/build.ts';
 
 /** What one page puts on, for the parts box: a part in one color, or a finished sub-assembly. */
-export type Item = ({ readonly part: string; readonly color: number } | { readonly assembly: string }) & {
+export type Item = ({ readonly part: string; readonly color: number; readonly yours?: Yours } | { readonly assembly: string }) & {
   /** For all copies that the page is about. */
   readonly count: number;
 };
@@ -75,9 +75,9 @@ function assembliesIn(step: Step): Map<string, number> {
 function itemsOf(add: readonly Placement[], copies: number): Item[] {
   const items = new Map<string, Item>();
   for (const p of add) {
-    const key = isAssembly(p) ? `assembly ${p.assembly}` : `${p.part} ${p.color}`;
+    const key = isAssembly(p) ? `assembly ${p.assembly}` : `${p.part} ${p.color} ${p.yours?.part ?? ''}`;
     const count = (items.get(key)?.count ?? 0) + copies;
-    items.set(key, isAssembly(p) ? { assembly: p.assembly, count } : { part: p.part, color: p.color, count });
+    items.set(key, isAssembly(p) ? { assembly: p.assembly, count } : { part: p.part, color: p.color, ...(p.yours && { yours: p.yours }), count });
   }
   return [...items.values()];
 }

@@ -118,6 +118,16 @@ it('says which boxes to open, and not one too many', () => {
   expect(stock.boxesFor(needs(first, 2), mine)).toEqual([{ set: '60411-1', boxes: 2 }]);
   expect(stock.boxesFor(needs(second, 1), mine)).toEqual([{ set: '10281-1', boxes: 1 }]);
   expect(stock.boxesFor(needs(second, 2), mine)).toEqual([]);
+
+  // A part of a figure that only looks alike counts when the build names it.
+  const line = stock.box('60509-1').lines.find((l) => l.part === '76382' && l.count === 0)!;
+  const real = line.from[0]!;
+  const worn = (n: number, named = true) =>
+    Array.from({ length: n }, (_, i) => ({ path: `p${i}`, part: line.part, color: line.color, ...(named && { yours: { part: real.part } }) }));
+  const crew = [...mine, { set: '60509-1', boxes: 3 }];
+  expect(stock.boxesFor(worn(real.count + 1), crew)).toEqual([{ set: '60509-1', boxes: 2 }]);
+  expect(stock.boxesFor(worn(3 * real.count + 1), crew)).toEqual([]);
+  expect(stock.boxesFor(worn(1, false), crew)).toEqual([]);
   // Counted again when a box goes.
   expect(stock.shortages(needs(first, 2), mine)).toEqual([]);
   expect(stock.shortages(needs(first, 2), [{ set: '60411-1', boxes: 1 }]).length).toBe(first!.length);
