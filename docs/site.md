@@ -7,6 +7,9 @@ npm run site -- --serve     # and shows it, at http://127.0.0.1:4180
 
 One page that shows what this project is: the sets it started from, the pile of pieces in them, the finished builds with their instructions in 3D, how it works, what is not proven, and how to use it with other sets. It is static files only. This command puts nothing online.
 
+![On a laptop: the opening, the pieces that the tug takes, a build, the five rules](images/site-laptop.jpg)
+![On a phone](images/site-phone.jpg)
+
 ## What is in `site/`
 
 | File | What it is |
