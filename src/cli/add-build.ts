@@ -14,7 +14,8 @@ Checks all five rules, with your sets as the inventory. Only when each one passe
 pictures and writes builds/<name>/. Its about.json is yours to edit; run this again after a change of
 the page's color or the sides, and it takes the pictures anew.
   --preview   writes to ${PREVIEW}/ instead, also when a rule does not pass.
-              Look at it with: npm run app -- --builds ${PREVIEW}`;
+              Look at it with: npm run app -- --builds ${PREVIEW}
+              What its about.json says is taken over when the build is added for good.`;
 
 const { file, name, preview } = readArguments();
 try {
@@ -26,7 +27,7 @@ try {
     name,
     library,
     inventory: new Stock(library, openCatalog()).all(sets).lines,
-    ...(preview ? { shelf: PREVIEW, anyway: true, aboutFrom: join(SHELF, name) } : { shelf: SHELF }),
+    ...(preview ? { shelf: PREVIEW, anyway: true, aboutFrom: join(SHELF, name) } : { shelf: SHELF, aboutFrom: join(PREVIEW, name) }),
   });
   for (const { rule, verdict, summary, findings, accepted } of report.rules) {
     console.log(`${rule}: ${verdict}. ${summary}`);

@@ -1,7 +1,18 @@
+/*
+ * SPDX-License-Identifier: CC-BY-SA-4.0
+ *
+ * This file is not under the MIT license of the rest. It adapts the LDCad Shadow Library by Roland Melkert and
+ * contributors, https://github.com/RolandMelkert/LDCadShadowLibrary, which is under the Creative Commons
+ * Attribution-ShareAlike 4.0 International license, https://creativecommons.org/licenses/by-sa/4.0/, and so is this file.
+ *
+ * Taken over, with changes:
+ * - `trackEnd`, the ends of a train track, from s/53400s03.dat and s/53400s04.dat (Roland Melkert): moved along x.
+ * - the second window of 73878, from s/73878s01.dat (Philippe Hurbain): mirrored.
+ */
 /**
- * Connection points that the LDCad shadow library lacks or has wrong, for the parts of the sets we
- * own. Read after the shadow file of the same name. Worked out from the parts' own drawings in
- * LDraw, not from other connection data. How, and what counts as a hole: docs/connections.md.
+ * Connection points that the LDCad shadow library lacks or has wrong, for the parts of the sets this project was
+ * made with. Read after the shadow file of the same name. All but the two named above were worked out from the parts'
+ * own drawings in LDraw. How, and what counts as a hole: docs/connections.md.
  */
 import type { Vec3 } from '../transform.ts';
 

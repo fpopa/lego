@@ -10,7 +10,7 @@ npm run data
 npm run data:sets
 ```
 
-These fill `data/`, which git ignores: the part library, and the catalog of sets, which is rebuilt daily (`npm run data:sets -- --force` gets the latest). Worktrees can share one download: `export BRICK_DATA_DIR=~/ws/lego/data`.
+These fill `data/`, which git ignores: the part library, and the catalog of sets, which is rebuilt daily (`npm run data:sets -- --force` gets the latest). Worktrees can share one download: `export BRICK_DATA_DIR=<folder>`.
 
 ## Commands
 
@@ -34,7 +34,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | Path | What is in it |
 |---|---|
 | `src/format/build.ts` | The build format: types, validator, `flattenBuild`. Described in `docs/build-format.md` |
-| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
+| `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added, under a license of its own: CC BY-SA 4.0 |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/design/` | Placing parts by joining them: `builder.ts`, and whole layers of bricks in `courses.ts` |
@@ -59,7 +59,7 @@ The app is plain TypeScript and CSS served by Vite, without a framework. The hom
 ## Rules
 
 - **Units and axes are LDraw's everywhere:** LDU, and `-y` is up. Convert only at the edge of something that needs it.
-- The home's list of sets is the user's own, in `~/.brick-builds/`, and so are the dismissed builds and the steps beside it. Tests and trials name another file with `BRICK_SETS_FILE`, so that they never change any of them.
+- The home's list of sets belongs to the person at this computer, in `~/.brick-builds/`, and so do the dismissed builds and the steps beside it. Tests and trials name another file with `BRICK_SETS_FILE`, so that they never change any of them.
 - **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
 - **Do not fetch from rebrickable.com.** It refuses automated readers.
 - After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app` or `src/home`, look at what it changes at 1440 x 900 and at 390 x 844: a step and a sub-assembly, or the home.

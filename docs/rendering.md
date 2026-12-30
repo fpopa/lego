@@ -13,7 +13,7 @@ Pictures go to `out/`. One takes about two seconds on a Mac, a sheet about five;
 
 ## How it works
 
-`src/render/` is three.js code with no knowledge of where it runs. The command runs it in the installed Chrome; the app is meant to use the same files, so what is judged is what the user sees.
+`src/render/` is three.js code with no knowledge of where it runs. The command runs it in the installed Chrome; the app uses the same files, so whoever judges a picture sees what the app shows.
 
 - `renderModel` collects the pieces, their shapes and the colors. It is plain data and can be sent to a browser (`encodeModel`, `decodeModel`).
 - `buildScene` turns that into three.js objects.

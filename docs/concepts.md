@@ -1,10 +1,10 @@
-# Three concepts for the trial build
+# Three concepts for the first build
 
-**The whale was built first and then set aside ([whale.md](whale.md)); the canal street was built in its place ([street.md](street.md)).** What follows is the choice as it was put. `designs/whale.ts` holds the whale that was built, no longer the rough one shown here.
+**The whale was built first and then set aside ([whale.md](whale.md)); the canal street was built in its place ([street.md](street.md)).** What follows is what the designer, an AI agent, wrote when the choice was still open: "I" is the agent. `designs/whale.ts` holds the whale that was built, no longer the rough one shown here.
 
-Rough builds, not finished ones: 262 to 449 real pieces each, all from the `count` stock of the 14 sets, all passing collision and connection. The finished models also pass the stability rule of `lego-2-stability` (eed11cf). In the steps as they are now, the street passes too; in the whale and the jukebox some pieces hang loose until a later step, which the full build has to mend. **Not checked:** building order, and whether a hand can reach. "Of" below is what the boxes hold.
+Rough builds, not finished ones: 262 to 449 real pieces each, all from the `count` stock of the 14 sets, all passing collision and connection. The finished models also pass the stability rule. In the steps as they are now, the street passes too; in the whale and the jukebox some pieces hang loose until a later step, which the full build has to mend. **Not checked:** building order, and whether a hand can reach. "Of" below is what the boxes hold.
 
-My ranking: **1. the whale, 2. the canal street, 3. the jukebox.** The scores are the designer's own guess for the build as it could be when finished, on the plan's scale of 1 to 5; someone else has to judge.
+My ranking: **1. the whale, 2. the canal street, 3. the jukebox.** The scores are the designer's own guess for the build as it could be when finished, on a scale of 1 to 5; someone else has to judge.
 
 | | Whale | Canal street | Jukebox |
 |---|---|---|---|
