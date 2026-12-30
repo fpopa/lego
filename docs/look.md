@@ -22,6 +22,23 @@ Ten reports: two judges each on five versions of three builds, the sewing machin
 
 **The totals say nothing.** The street's gaps went from 13 to 14 and its bare studs from 245 to 243 between the two versions, while the judges stopped naming its slots and its canal. So there is no score, and there should not be one.
 
+## Set against three later builds
+
+The limits were not touched for these, so this is the fairer test: eight reports, two judges each on The Day Shift, The Lodger, and Afraid of the Dark before and after it was reworked. Again the places were written down first.
+
+| Measure | Places judges named | In the first eight of the list | What it missed |
+|---|---:|---:|---|
+| Plain walls | 6 | 5 | The narrow white front columns of The Lodger, the left one fourteenth |
+| Bare studs | 6 | 3 | A row of red studs in the slot under the theater's roof, not listed at all. Two studs at each corner of a headboard: fewer than four are not listed. The wall around The Lodger's roof, listed piece by piece from the twelfth place on |
+| Narrow gaps | 3 | 0 | The holes beside the theater's pediment, the light around its turning sky, the slots at the foot of the quilt |
+
+- **Trust the walls**, and look at every side it names.
+- **Read the whole list of bare studs**, and look at edges and corners yourself. What judges mind is often two studs, or a row that the list cuts up.
+- **Do not lean on the gaps.** On The Day Shift the first eight are folds of the curtain, balusters, a door and flags, which nobody minded. An empty list does not mean that there are no slots.
+- **It sees nothing of what cost Afraid of the Dark most.** Its lowest score, 2.5 from every judge, was for techniques: stacked bricks, bodies that are all alike, nothing on a joint. There is no measure for that.
+
+The sample is small here too: fifteen places, and an agent, the one that designed the three builds, decided which of them the lists name.
+
 ## What was tried and dropped
 
 - **Scattered single colors.** Two ways were tried. Small patches of a color within another marked 195 places in the five versions, mostly trim and window frames, and missed the lime ledge that both judges of the later tug named. Colors seen in only one or two places found that ledge and the first tug's teal window frames, two of the nine things named about color, among 37 that it listed. Whether a color is a leftover or an accent is for the eye.
