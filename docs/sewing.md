@@ -4,7 +4,7 @@
 
 The country is a quilt, and somebody has to sew the roads into it. A sewing machine puts in the white line, stitch by stitch, and a road crew looks after the seam.
 
-658 pieces of 99 kinds, 120 steps, three sub-assemblies: the arm, and the head and its lid in it. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/sewing.ts`; `npm run app -- designs/sewing.json --open` shows the steps.
+659 pieces of 99 kinds, 120 steps, three sub-assemblies: the arm, and the head and its lid in it. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/sewing.ts`; `npm run app -- designs/sewing.json --open` shows the steps.
 
 ## What is on it
 

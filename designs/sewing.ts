@@ -157,7 +157,7 @@ function arm(b: Builder): void {
   const top = ARM + 9;
   for (const z of [1, 2]) b.put('2431', TURQUOISE, EDGE, Z + z, { level: top });
   b.put('87079', TURQUOISE, EDGE + 4, Z + 1, { level: top });
-  for (const z of [0, 2]) b.put('3069b', WHITE, EDGE + 10, Z + z, { level: top, turn: 1 });
+  b.put('2431', WHITE, EDGE + 10, Z, { level: top, turn: 1 });
   spool(b, EDGE + 8, Z + 1, top);
 }
 
@@ -446,10 +446,8 @@ function drape(b: Builder): void {
   pinwheel(b, ahead, 4, 0, [ORANGE, WHITE]);
   roadway(b, ahead, 8, 0, 1);
   pinwheel(b, ahead, 16, 0, [TURQUOISE, ORANGE]);
-  for (const z of [0, 2]) {
-    b.put('3022', YELLOW, 20, z, { on: ahead, level: 1 });
-    b.put('24866', z === 0 ? AQUA : TULIP, 20 + z / 2, z + 1, { on: ahead, level: 2 });
-  }
+  // In rows that go on around the corner.
+  for (const [z, color] of [TURQUOISE, WHITE, WHITE, TURQUOISE].entries()) b.put('3069b', color, 20, z, { on: ahead, level: 1 });
   const behind = b.surface(b.under(ROAD + 7, DEEP - 1, 3)!, nth(front, 0));
   b.put('3035', GRAY, 0, 0, { on: behind, level: 0 });
   for (const x of [0, 2, 4, 6]) b.put('87079', GRAY, x, 0, { on: behind, level: 1, turn: 1 });
@@ -500,7 +498,7 @@ function plants(b: Builder): void {
   const [a, r, up] = [QUILT, ROAD + 8, TABLE + 2];
   b.step('What grows on it');
   for (const x of [0, 2, 4, 6]) for (const z of [9, 12]) b.put('24866', GREEN, a + x, z, { level: up });
-  for (const [x, z, color] of [[a + 1, 21, TULIP], [a + 3, 22, AQUA], [r + 3, 15, TULIP], [r + 3, 21, TULIP]] as const) b.put('24866', color, x, z, { level: up });
+  for (const [x, z, color] of [[a + 1, 21, TULIP], [a + 3, 22, AQUA], [a + 6, 20, AQUA], [a + 5, 15, TULIP], [r + 3, 15, TULIP], [r + 3, 21, TULIP]] as const) b.put('24866', color, x, z, { level: up });
   b.put('2435', GREEN, r + 3, 17, { level: up });
   b.put('2435', GREEN, a + 1, 16, { level: up });
 }
@@ -551,7 +549,7 @@ export default {
   design(b: Builder) {
     const free = [b.stock.hold('3795', WHITE, 6), b.stock.hold('3034', WHITE, 4), b.stock.hold('3032', WHITE, 2), b.stock.hold('3029', WHITE, 1), b.stock.hold('3031', WHITE, 2), b.stock.hold('3710', WHITE, 24), b.stock.hold('3023b', WHITE, 10)];
     const kept = ([['3795', LIME, 2], ['3031', LIME, 2], ['3710', LIME, 7], ['3022', LIME, 2], ['3031', BROWN, 1], ['3795', BROWN, 4], ['3021', BROWN, 8],
-      ['3035', GREEN, 2], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2], ['3022', YELLOW, 2], ['3710', YELLOW, 9], ['3035', AQUA, 1], ['3032', ORANGE, 1], ['11211', YELLOW, 6],
+      ['3035', GREEN, 2], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2], ['3710', YELLOW, 9], ['3035', AQUA, 1], ['3032', ORANGE, 1], ['11211', YELLOW, 6],
       ['3032', LIGHT, 1], ['3020', AQUA, 1]] as const).map(([p, c, n]) => b.stock.hold(p, c, n));
     table(b);
     quilt(b, kept);
