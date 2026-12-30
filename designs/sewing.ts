@@ -142,7 +142,7 @@ function arm(b: Builder): void {
   b.put('3710', WHITE, X + 4, Z, { level: ARM + 6, turn: 1 });
   for (const z of [0, 2]) b.put('24309', WHITE, X + 2, Z + z, { level: ARM + 6, turn: 3 });
   // The reel stands on a round brick, whose hole holds its axle.
-  b.put('3941', WHITE, EDGE + 8, Z + 1, { level: ARM + 6 });
+  b.put('3941', BROWN, EDGE + 8, Z + 1, { level: ARM + 6 });
   b.put('37352', WHITE, EDGE + 8, Z, { level: ARM + 6 });
   b.put('37352', WHITE, EDGE + 8, Z + 3, { level: ARM + 6, turn: 2 });
   for (let x = EDGE; x < EDGE + 8; x += 2) {
@@ -177,7 +177,7 @@ function casing(b: Builder): void {
   lay(ARM + 10, ['WWWW', 'W..W', 'W..W', 'WWWW'], PLATES);
   b.put('45677', WHITE, x, z, { level: ARM + 11, turn: 1 });
   // The lid comes off, to see the crank at work.
-  b.put('2432', BLACK, x, z + 1, { level: ARM + 13, turn: 1 });
+  b.put('3069b', WHITE, x, z + 1, { level: ARM + 13, turn: 1 });
   const dial = b.surface(knob, nth(front, 0));
   b.put('4032a', BLACK, 0, 0, { on: dial, level: 0 });
   b.put('14769', WHITE, 0, 0, { on: dial, level: 1 });
@@ -240,13 +240,12 @@ function spool(b: Builder, x: number, z: number, level: number): void {
   const foot = b.put('4032a', LIGHT, x, z, { level });
   const [px, py, pz] = foot.position;
   const up = (part: string, color: number, height: number, rotation: Mat3): void => { b.place(part, color, { position: [px, py - height, pz], rotation }); };
-  up('32073', LIGHT, 22, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
+  up('32073', LIGHT, 24, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
   // The wheels stand on the studs below them; their flanges are the rims.
   const upright: Mat3 = [1, 0, 0, 0, 0, 1, 0, -1, 0];
   up('55423', BLACK, 14, upright);
-  // Wheels again, with a deep groove each: they look like wound thread.
-  for (const height of [26.5, 46.5]) up('56903', WHITE, height, upright);
-  up('55423', BLACK, 59, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
+  for (const height of [40.5, 64.5]) up('3941', WHITE, height, IDENTITY);
+  up('55423', BLACK, 71, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
 }
 
 /** The foot lies on the road, around the place where the needle comes down. */
@@ -272,8 +271,13 @@ const RIBS = [
 ] as const;
 /** Where the quilt starts, and the road in it. */
 const [QUILT, ROAD] = [7, 15];
+/** A door whose hinge is at its right, opened by so many degrees. */
+const ajar = (degrees: number): Mat3 => {
+  const [c, s] = [Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180)];
+  return [-s, 0, -c, 0, 1, 0, c, 0, -s];
+};
 /** From here to here it hangs over the right side. */
-const SIDE = [2, 10] as const;
+const SIDE = [0, 8] as const;
 const BIG: typeof PLATES = [{ part: '3028', long: 12, deep: 6 }, { part: '3033', long: 10, deep: 6 }, { part: '3958', long: 6, deep: 6 }, { part: '4282', long: 16, deep: 2 }, { part: '91988', long: 14, deep: 2 }, { part: '3832', long: 10, deep: 2 }, ...PLATES];
 
 const FRAME = 'The frame of the table';
@@ -296,24 +300,24 @@ function table(b: Builder): void {
   const onSide = (z: number): boolean => z >= SIDE[0] && z < SIDE[1];
   const inDrape = (x: number, z: number): boolean => (z === 0 && x >= QUILT && x < WIDE - 2) || (z === DEEP - 1 && x >= ROAD && x < ROAD + 8) || (x === WIDE - 1 && onSide(z));
   // It stands on legs; between them the wall is black and one stud further in.
-  const recess = (x: number, z: number): boolean => (x === 0 && z > 1 && z < DEEP - 2) || (z === 0 && x > 1 && x < QUILT - 1)
+  const recess = (x: number, z: number): boolean => (x === 0 && z > 1 && z < DEEP - 2) || (z === 0 && x > 1 && x < 5)
     || (z === DEEP - 1 && ((x > 1 && x < ROAD) || (x > ROAD + 7 && x < WIDE - 2))) || (x === WIDE - 1 && z >= SIDE[1] && z < DEEP - 2);
-  const leg = (x: number, z: number): boolean => (x < 2 || x >= WIDE - 2) && (z < 2 || z >= DEEP - 2);
+  const leg = (x: number, z: number): boolean => (x < 2 || x >= WIDE - 2) && (z < 2 || z >= DEEP - 2) && !(x === WIDE - 1 && onSide(z));
   b.step(FRAME);
   // What hangs from the table is held by the lowest bricks, whose studs point out.
   for (let x = QUILT; x < WIDE - 2; x += 2) b.put('11211', x < 22 ? PINK : RED, x, 0, { level: 0 });
   for (let x = ROAD; x < ROAD + 8; x += 2) b.put('11211', GRAY, x, DEEP - 1, { level: 0, turn: 2 });
   for (let z = SIDE[0]; z < SIDE[1]; z += 2) b.put('11211', YELLOW, WIDE - 1, z, { level: 0, turn: 1 });
-  // And two small drawers.
-  const drawers = [2, 4].map((x) => b.put('11211', RED, x, 1, { level: 3 }));
+  // And a small cupboard, with a door that opens.
+  const cupboard = b.put('92410', RED, 2, 0, { level: 0 });
   // The front corners by hand, so that each leg is locked to both walls beside it.
   const corners = [
-    ['3003', NOUGAT, 0, 0, 0, 0], ['3010', BLACK, 1, 2, 3, 0], ['3005', BLACK, 1, 1, 3, 0], ['3004', NOUGAT, 0, 0, 3, 0], ['3005', NOUGAT, 0, 1, 3, 0], ['3001', NOUGAT, 0, 0, 6, 1],
-    ['3003', NOUGAT, WIDE - 2, 0, 0, 0], ['3001', AZURE, WIDE - 5, 0, 3, 0], ['3004', NOUGAT, WIDE - 1, 0, 3, 1], ['3001', NOUGAT, WIDE - 2, 0, 6, 1],
+    ['3003', NOUGAT, 0, 0, 0, 0], ['3004', BLACK, 1, 1, 3, 1], ['3010', BLACK, 2, 2, 3, 0], ['3004', NOUGAT, 0, 0, 3, 0], ['3005', NOUGAT, 0, 1, 3, 0], ['3001', NOUGAT, 0, 0, 6, 0],
+    ['3004', AZURE, WIDE - 2, 0, 0, 1], ['3001', AZURE, WIDE - 5, 0, 3, 0], ['3004', NOUGAT, WIDE - 1, 0, 3, 1], ['3001', NOUGAT, WIDE - 2, 0, 6, 1],
     // Where the wall steps back beside the cloth.
     ['3001', BLACK, WIDE - 3, SIDE[1] - 2, 3, 1],
   ] as const;
-  const taken = new Set([2, 3, 4, 5].map((x) => `3 ${x} 1`));
+  const taken = new Set([2, 3, 4].flatMap((x) => [0, 3].flatMap((level) => [0, 1].map((z) => `${level} ${x} ${z}`))));
   for (const [part, color, x, z, level, turned] of corners) {
     b.put(part, color, x, z, { level, turn: turned });
     const [long, deep] = ({ 3001: [4, 2], 3003: [2, 2], 3004: [2, 1], 3005: [1, 1], 3010: [4, 1] } as const)[part];
@@ -359,13 +363,9 @@ function table(b: Builder): void {
   for (const z of [0, 8, 18]) b.put('10202', BROWN, 1, z, { level: TABLE });
   for (let z = 0; z < DEEP; z += 4) b.put('2431', BROWN, 0, z, { level: TABLE, turn: 1 });
   b.put('2431', BROWN, 6, Z, { level: TABLE, turn: 1 });
-  b.step('Two drawers');
-  const drawer = b.surface(drawers[0]!, nth(front, 0));
-  b.put('3020', BLACK, 0, -1, { on: drawer, level: 0 });
-  for (const x of [0, 2]) {
-    b.put('3069b', TURQUOISE, x, 0, { on: drawer, level: 1 });
-    b.put('2432', RED, x, -1, { on: drawer, level: 1 });
-  }
+  b.step('A door');
+  const [cx, cy, cz] = cupboard.position;
+  b.place('4533', GRAY, { position: [cx + 24, cy + 4, cz - 17], rotation: ajar(0) });
   b.step('Bobbins and cloth');
   b.put('3795', BROWN, 1, 6, { level: TABLE });
   for (const [x, z, color] of [[1, 6, BLUE], [2, 6, YELLOW], [1, 7, YELLOW], [2, 7, BLUE]] as const) {
@@ -449,11 +449,12 @@ function drape(b: Builder): void {
   b.step('And over the side');
   const beside = b.surface(b.under(WIDE - 1, SIDE[0], 3)!, nth(front, 0));
   for (let x = 0; x < 8; x++) b.put('3710', YELLOW, x, 0, { on: beside, level: 0, turn: 1 });
-  b.step('A field in full sun');
-  for (const x of [0, 3]) for (const z of [0, 2]) b.put('3021', YELLOW, x, z, { on: beside, level: 1 });
-  for (const z of [0, 2]) b.put('3022', YELLOW, 6, z, { on: beside, level: 1 });
-  b.step('With flowers');
-  for (const [x, z, color] of [[1, 2, AQUA], [4, 1, TULIP], [6, 2, AQUA]] as const) b.put('24866', color, x, z, { on: beside, level: 2 });
+  b.step('Smooth strips');
+  for (const x of [0, 4]) for (const z of [0, 3]) b.put('2431', TURQUOISE, x, z, { on: beside, level: 1 });
+  b.put('6636', ORANGE, 2, 1, { on: beside, level: 1 });
+  b.put('3069b', WHITE, 0, 1, { on: beside, level: 1 });
+  b.put('6636', ORANGE, 0, 2, { on: beside, level: 1 });
+  b.put('3069b', WHITE, 6, 2, { on: beside, level: 1 });
   b.step('The edge');
   for (const x of [0, 4]) b.put('88930', GREEN, QUILT + x, 0, { level: TABLE });
   b.put('71771', GRAY, ROAD, 0, { level: TABLE });
@@ -543,7 +544,7 @@ export default {
   design(b: Builder) {
     const free = [b.stock.hold('3795', WHITE, 6), b.stock.hold('3034', WHITE, 4), b.stock.hold('3032', WHITE, 2), b.stock.hold('3029', WHITE, 1), b.stock.hold('3031', WHITE, 2), b.stock.hold('3710', WHITE, 24), b.stock.hold('3023b', WHITE, 10)];
     const kept = ([['3795', LIME, 2], ['3031', LIME, 2], ['3710', LIME, 7], ['3022', LIME, 2], ['3031', BROWN, 1], ['3795', BROWN, 4], ['3021', BROWN, 8],
-      ['3035', GREEN, 2], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2], ['3022', YELLOW, 4], ['3021', YELLOW, 4], ['3710', YELLOW, 9], ['3035', AQUA, 1], ['3032', ORANGE, 1], ['11211', YELLOW, 6], ['11211', RED, 2],
+      ['3035', GREEN, 2], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2], ['3022', YELLOW, 2], ['3710', YELLOW, 9], ['3035', AQUA, 1], ['3032', ORANGE, 1], ['11211', YELLOW, 6],
       ['3032', LIGHT, 1], ['3020', AQUA, 1]] as const).map(([p, c, n]) => b.stock.hold(p, c, n));
     table(b);
     quilt(b, kept);
