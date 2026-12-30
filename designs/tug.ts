@@ -5,10 +5,12 @@ import { add, column, dot, scale, type Mat3, type Vec3 } from '../src/transform.
 import { SETS } from './sets.ts';
 
 const P = 8;
+/** Turns a slope so that it rises to the bow. */
+const SLOPE = 3;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
 const [CLEAR, BLUE, YELLOW, GREEN] = [47, 43, 46, 2];
 /** `G` is for what nobody sees. */
-const C: Palette = { K: BLACK, R: RED, W: WHITE, D: GRAY, B: BROWN, G: [321, 191, 5, 27, 84], g: [2, 71, 72, 3, 70, 14], L: 27, E: [70, 0, 72] };
+const C: Palette = { K: BLACK, R: RED, W: WHITE, D: GRAY, B: BROWN, G: [321, 191, 5, 27, 84], g: [2, 71, 72, 3, 70, 14], L: 27, E: [70, 0, 72, 71] };
 const TURNS: readonly Mat3[] = [[1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, -1, 0, 1, 0, 1, 0, 0], [-1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 0, 1, 0, 1, 0, -1, 0, 0]];
 const outward: Pick = facing(isStud, [0, 0, -1]);
 const row = (n: number, c: string): string => c.repeat(n);
@@ -67,10 +69,11 @@ function hull(b: Builder): void {
     onWall(b, w, '77845', BLACK, w === NEAR ? 0 : 2, 4, 0, 1);
     onWall(b, w, '35480', GRAY, w === NEAR ? 4 : 0, 2, 0, 1);
     onWall(b, w, '3010', RED, 1, 4, 1, 3);
-    for (const at of [0, 2, 4]) onWall(b, w, '35480', LIGHT, at, 2, 4, 1);
+    onWall(b, w, '3710', WHITE, 1, 4, 4, 1);
   }
   course(b, 4, [row(24, 'W'), ...Array.from({ length: 10 }, () => 'W'), row(24, 'W')], C, { kinds: PLATES });
-  b.put('3710', LIGHT, 28, 4, { level: 4, turn: 1 });
+  b.put('3710', WHITE, 28, 4, { level: 4, turn: 1 });
+  for (const [x, z] of POSTS) b.put('6141', BLACK, x, z, { level: 4 });
 
   b.step('Deck');
   course(b, 4, Array.from({ length: 6 }, (_, z) => (z > 0 && z < 5 ? 'gg......gg' : row(10, 'g'))), C, { kinds: PLATES, x: 11, z: 3 });
@@ -87,34 +90,37 @@ function hull(b: Builder): void {
     b.put('6141', BLACK, 24, z === 1 ? 2 : 9, { level: 4 });
   }
   b.put('10202', BROWN, 21, 3, { level: 4 });
-  b.put('2431', BROWN, 27, 4, { level: 4, turn: 1 });
+  // Two bitts for the tow rope in the point of the bow.
+  b.put('3710', GRAY, 27, 4, { level: 4, turn: 1 });
+  for (const z of [4, 7]) { b.put('3062b', BLACK, 27, z, { level: 5 }); b.put('6141', LIGHT, 27, z, { level: 8 }); }
+  b.put('2412b', 179, 27, 5, { level: 5, turn: 1 });
 
   b.step('Bulwark');
   for (const z of [0, 11]) {
     const turn = z === 0 ? 0 : 2;
-    for (const x of [13, 18]) {
-      const holder = b.put('11211', RED, x, z, { level: 5, turn });
-      rubber(b, holder);
-    }
-    course(b, 5, ['RR..RRR..RRRR'], C, { x: 11, z });
+    // One long rubber along the side, eight studs of it.
+    const holders = [12, 15, 18].map((x) => b.put('11211', RED, x, z, { level: 5, turn }));
+    b.put('79756', BLACK, -1, 0, { on: b.surface(holders[1]!, nth(outward, 0)), level: 0 });
+    for (const holder of [holders[0]!, holders[2]!]) rubber(b, holder);
+    course(b, 5, ['R..R..R..RRRR'], C, { x: 11, z });
     b.put('77845', BLACK, 21, z, { level: 8 });
-    b.put('3070b', BLACK, 23, z, { level: 9 });
-    b.put('50950', GRAY, 21, z, { level: 9, turn: 3 });
+    b.put('61409b', BLACK, 22, z, { level: 9, turn: SLOPE });
+    b.put('3070b', BLACK, 21, z, { level: 9 });
     b.put('2431', GRAY, 17, z, { level: 8 });
     for (const x of [11, 13, 15]) b.put('3069b', GRAY, x, z, { level: 8 });
     b.put('3623', BLACK, 8, z, { level: 5 });
-    b.put('3070b', BLACK, 10, z, { level: 6 });
-    b.put('50950', GRAY, 8, z, { level: 6, turn: 3 });
+    b.put('61409b', BLACK, 9, z, { level: 6, turn: SLOPE });
+    b.put('3070b', BLACK, 8, z, { level: 6 });
     for (const x of [0, 4]) b.put('2431', GRAY, x, z, { level: 5 });
   }
   for (let z = 1; z < 11; z += 2) b.put('2412b', BLACK, 0, z, { level: 5, turn: 1 });
   for (const [x, z] of POSTS) b.put('3062b', BLACK, x, z, { level: 5 });
   for (const w of [NEAR, STEM, FAR]) {
-    onWall(b, w, '3005', RED, 1, 1, 5, 3);
-    const holder = onWall(b, w, '11211', RED, 2, 2, 5, 3);
-    onWall(b, w, '3005', RED, 4, 1, 5, 3);
-    if (w === STEM) fender(b, holder, '58090', '17485', BLACK);
-    else rubber(b, holder);
+    if (w === STEM) {
+      onWall(b, w, '3005', RED, 1, 1, 5, 3);
+      fender(b, onWall(b, w, '11211', RED, 2, 2, 5, 3), '58090', '17485', BLACK);
+      onWall(b, w, '3005', RED, 4, 1, 5, 3);
+    } else for (const at of [1, 3]) onWall(b, w, '3004', RED, at, 2, 5, 3);
     // The middle stands a plate higher: a plate with round ends ties the two posts together.
     if (w === STEM) {
       onWall(b, w, '77845', BLACK, 0, 4, 8, 1);
@@ -132,7 +138,7 @@ function hull(b: Builder): void {
   }
 }
 
-function house(b: Builder, roof: string): void {
+function house(b: Builder): void {
   b.step('Deckhouse');
   const [x0, z0] = [11, 3];
   const walls = (level: number, side: string, front: string): void => {
@@ -141,22 +147,27 @@ function house(b: Builder, roof: string): void {
   walls(5, 'W..WWWWWWW', 'WWWW');
   for (const [z, turn] of [[3, 0], [8, 2]] as const) {
     const frame = b.put('11211', WHITE, x0 + 1, z, { level: 5, turn });
-    const face = b.surface(frame, nth(outward, 0));
-    for (const x of [0, 1]) b.put('2431', BROWN, x, 0, { on: face, turn: 1, level: 0 });
+    for (const at of [0, 1]) b.put('2431', BROWN, at, 0, { on: b.surface(frame, nth(outward, 0)), turn: 1, level: 0 });
   }
-  walls(8, 'WWWWW.W.WW', 'WW.W');
-  for (const [z, turn] of [[3, 0], [8, 2]] as const) for (const x of [5, 7]) {
+  walls(8, 'WWW.WW.W.W', 'WW.W');
+  // The door's handle.
+  for (const [z, turn] of [[3, 0], [8, 2]] as const) b.put('26047', BROWN, 0, 0, { on: b.surface(b.put('87087', WHITE, x0 + 3, z, { level: 8, turn }), outward), level: 0 });
+  for (const [z, turn] of [[3, 0], [8, 2]] as const) for (const x of [6, 8]) {
     const hole = b.put('87087', WHITE, x0 + x, z, { level: 8, turn });
     b.put('98138', YELLOW, 0, 0, { on: b.surface(hole, outward) });
   }
-  for (const z of [4, 7]) b.put('98138', BLUE, 0, 0, { on: b.surface(b.put('87087', WHITE, 20, z, { level: 8, turn: 1 }), outward) });
+  for (const z of [4, 7]) b.put('98138', BLUE, 0, 0, { on: b.surface(b.put('4070', WHITE, 20, z, { level: 8, turn: 1 }), outward) });
   walls(11, row(10, 'W'), 'WWWW');
   course(b, 5, Array.from({ length: 4 }, () => 'GGGG'), C, { x: 16, z: 4 });
   for (const level of [8, 9]) course(b, level, Array.from({ length: 4 }, () => 'gggg'), C, { kinds: PLATES, x: 16, z: 4 });
-  b.put('3032', WHITE, x0, z0, { level: 14, turn: 1 });
-  b.put('3795', WHITE, 15, z0, { level: 14, turn: 1 });
-  for (const z of [3, 8]) b.put('3710', WHITE, 17, z, { level: 14 });
-  b.put('3710', WHITE, 20, 4, { level: 14, turn: 1 });
+  // Laid by hand: each piece has to reach a wall, and there is one red plate of 1 x 2.
+  for (const z of [3, 5, 7]) b.put('3020', RED, 11, z, { level: 14 });
+  b.put('3022', RED, 15, 3, { level: 14 });
+  b.put('3020', RED, 15, 5, { level: 14, turn: 1 });
+  b.put('3023b', RED, 17, 3, { level: 14 });
+  b.put('3069b', RED, 19, 3, { level: 14 });
+  b.put('3710', RED, 17, 8, { level: 14 });
+  b.put('3710', RED, 20, 4, { level: 14, turn: 1 });
 
   b.step('Captain');
   const legs = b.put('73200b-f1', BLACK, 18, 5, { level: 10, turn: 1 });
@@ -169,26 +180,28 @@ function house(b: Builder, roof: string): void {
   const [cx, cz] = [(wx + 3) * 20, (wz + 3) * 20];
   for (const [x, z, turn] of [[0, 0, 3], [4, 0, 0], [4, 4, 1], [0, 4, 2]] as const) b.put('87620', WHITE, wx + x, wz + z, { level: 15, turn });
   for (const [z, color] of [[0, 34], [5, 36]] as const) {
-    const lamp = b.put('11211', WHITE, wx + 2, wz + z, { level: 15, turn: z === 0 ? 0 : 2 });
-    for (const at of [0, 1]) b.put('98138', color, at, 0, { on: b.surface(lamp, nth(outward, 0)), level: 0 });
+    // Green to starboard and red to port, one each.
+    const lamp = b.put('4070', WHITE, wx + 2, wz + z, { level: 15, turn: z === 0 ? 0 : 2 });
+    b.put('98138', color, 0, 0, { on: b.surface(lamp, outward), level: 0 });
+    b.put('3005', WHITE, wx + 3, wz + z, { level: 15 });
   }
   for (const x of [0, 5]) b.put('3004', WHITE, wx + x, wz + 2, { level: 15, turn: 1 });
   for (const rotation of TURNS) b.place('73878', BROWN, { position: [cx, -24 * P, cz], rotation });
-  if (roof === 'visor') {
-    for (const z of [0, 2, 4]) b.put('3795', WHITE, wx, wz + z, { level: 24 });
-    b.put('52031', WHITE, wx + 2, wz, { level: 25, turn: 1 });
-  } else {
-    if (roof === 'disc') { b.put('22888', WHITE, wx - 1, wz - 1, { level: 24 }); b.put('22888', WHITE, wx - 1, wz + 3, { level: 24, turn: 2 }); }
-    else b.put('11213', BROWN, wx, wz, { level: 24 });
-    b.put('4032a', LIGHT, wx + 2, wz + 2, { level: 25 }); b.put('4032a', LIGHT, wx + 2, wz + 2, { level: 26 });
-    b.place('44375b', WHITE, { position: [cx, -28 * P, cz], rotation: TURNS[0]! });
-    for (const z of [2, 3]) b.put('98138', CLEAR, 0, 0, { on: b.surface(b.put('4070', WHITE, wx + 3, wz + z, { level: 28, turn: 1 }), outward) });
-    b.put('3069b', WHITE, wx + 3, wz + 2, { level: 31, turn: 1 });
-    b.put('3957b', WHITE, 0, 0, { on: { position: [(wx + 2) * 20, 0, (wz + 2.5) * 20], rotation: TURNS[0]! }, level: 29 });
-    b.put('15573', LIGHT, wx + 2, wz + 2, { level: 28, turn: 1 });
-  }
+  b.put('11213', BROWN, wx, wz, { level: 24 });
+  // A ring of glass closes the slit between the windows and the roof.
+  b.put('3031', WHITE, wx + 1, wz + 1, { level: 25 });
+  for (const [x, z] of [[0, 2], [0, 3], [5, 2], [5, 3], [2, 0], [3, 0], [2, 5], [3, 5]] as const) b.put('98138', BLUE, wx + x, wz + z, { level: 25 });
+  b.put('4032a', LIGHT, wx + 2, wz + 2, { level: 26 });
+  b.place('44375b', WHITE, { position: [cx, -28 * P, cz], rotation: TURNS[0]! });
+  for (const x of [2, 3]) b.put('15573', LIGHT, wx + x, wz + 2, { level: 28, turn: 1 });
+  const middle = (x: number) => ({ position: [(wx + x) * 20, 0, (wz + 2.5) * 20] as const, rotation: TURNS[0]! });
+  b.put('3957b', WHITE, 0, 0, { on: middle(2), level: 29 });
+  const lamp = b.put('87087', BLACK, 0, 0, { on: middle(3), level: 29, turn: 1 });
+  b.put('98138', CLEAR, 0, 0, { on: b.surface(lamp, outward) });
+  b.put('54200', BLACK, 0, 0, { on: middle(3), level: 32, turn: 1 });
   b.step('Boat deck');
-  for (const [x, z] of [[11, 3], [13, 3], [11, 7], [13, 7], [13, 5]] as const) b.put('3068b', BLACK, x, z, { level: 15 });
+  for (const [x, z] of [[11, 3], [11, 7], [13, 7], [13, 5]] as const) b.put('3068b', BLACK, x, z, { level: 15 });
+  b.put('3022', BLACK, 13, 3, { level: 15 });
   b.step('Funnel');
   b.put('92947', BLACK, 11, 5, { level: 15 });
   b.put('3941', WHITE, 11, 5, { level: 18 });
@@ -198,28 +211,28 @@ function house(b: Builder, roof: string): void {
 
 /** The grass, seen from above, on the studs from x = -4 and z = -3: too big for the tug on every side. */
 const GRASS = [
-  '....LLLLL.......',
-  '..LLLLLLLLLL....',
-  '.LLLLLLLLLLLLL..',
+  '......LLLLLL....',
+  '..LLLLLLLLLLLL..',
+  '..LLLLLLLLLLLL..',
+  '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLLL',
-  '.LLLLLLLLLLLLLLL',
-  '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLL.',
   'LLLLLLLLLLLLLLL.',
   'LLLLLLLLLLLLLLL.',
   'LLLLLLLLLLLLLLL.',
+  '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLLL',
   '..LLLLLLLLLLLLLL',
   '..LLLLLLLLLLLLL.',
-  '.LLLLLLLLLLLL...',
-  '..LLLLLLLLLL....',
-  '....LLLLL.......',
+  '..LLLLLLLLLLLL..',
+  '..LLLLLLLLLLLL..',
+  '....LLLLLL......',
 ];
 
 type Kinds = readonly (readonly [part: string, long: number, deep: number])[];
-const FLAT: Kinds = [['3795', 6, 2], ['3020', 4, 2], ['3021', 3, 2], ['3031', 4, 4]];
+const FLAT: Kinds = [['3795', 6, 2], ['3020', 4, 2], ['3021', 3, 2], ['3031', 4, 4], ['3034', 8, 2], ['3022', 2, 2]];
 const TURF: Kinds = [['3003', 2, 2], ['3004', 2, 1], ['3002', 3, 2], ['3010', 4, 1], ['3001', 4, 2]];
 
 /**
@@ -233,7 +246,7 @@ function overhang(b: Builder, level: number, rows: readonly string[], below: rea
   let seed = level;
   const chance = (): number => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8) / 16777216;
   let stuck = '';
-  for (let attempt = 0; attempt < 400; attempt++) {
+  for (let attempt = 0; attempt < 60; attempt++) {
     const left = rows.map((line) => [...line]);
     const open = (x: number, z: number): boolean => (left[z]?.[x] ?? '.') !== '.';
     const used = new Map<string, number>();
@@ -259,12 +272,18 @@ function overhang(b: Builder, level: number, rows: readonly string[], below: rea
         for (const way of plan) b.put(way.part, way.color, way.cells[0]![0] + x0, way.cells[0]![1] + z0, { level, turn: way.turn });
         return left.map((line) => line.join(''));
       }
-      const way = next.ways.sort((a, c) => c.score - a.score)[0];
+      const reachable = (x: number, z: number): boolean => !open(x, z) || firm(x, z) || ways(x, z).length > 0;
+      const way = next.ways.sort((a, c) => c.score - a.score).find((w) => {
+        // Not one that leaves a neighbor with nothing to reach for.
+        for (const [x, z] of w.cells) left[z]![x] = '.';
+        const good = w.cells.every(([x, z]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => reachable(x + dx!, z + dz!)));
+        if (!good) for (const [x, z] of w.cells) left[z]![x] = rows[z]![x]!;
+        return good;
+      });
       if (!way) { stuck = `${next.x + x0}, ${next.z + z0}`; break; }
       plan.push(way);
       const key = `${way.part} ${way.color}`;
       used.set(key, (used.get(key) ?? 0) + 1);
-      for (const [x, z] of way.cells) left[z]![x] = '.';
     }
   }
   throw new Error(`Level ${level}: nothing reaches from the studs to ${stuck}`);
@@ -309,6 +328,16 @@ const EARTH = [
   '................',
 ];
 
+/** The one on board who has noticed. */
+function sailor(b: Builder): void {
+  b.step('The sailor has seen him');
+  const legs = b.put('73200bp71', BLACK, 14, 3, { level: 16, turn: 3 });
+  const above = (y: number) => ({ ...legs, position: [legs.position[0], legs.position[1] - y, legs.position[2]] as const });
+  b.place('76382p9r', BLACK, above(32));
+  b.place('3626cp79', 14, above(56));
+  b.place('3833', WHITE, above(56));
+}
+
 function island(b: Builder): void {
   b.step('Rock');
   course(b, 5, Array.from({ length: 6 }, () => row(10, 'K')), C, { x: 1, z: 3 });
@@ -321,7 +350,7 @@ function island(b: Builder): void {
   for (const x of [3, 5, 7, 9]) for (const z of [2, 6]) b.put('3001', BLACK, x, z, { level: 11, turn: 1 });
   for (const z of [1, 9]) b.put('3003', BLACK, 0, z, { level: 11 });
   b.step('Soil');
-  course(b, 14, overhang(b, 14, SOIL, EARTH, FLAT, [BROWN, BLACK, GRAY], -4, -3), { ...C, g: [2, 72, 71, 0, 70, 3, 14] }, { kinds: PLATES, x: -4, z: -3, tries: 400 });
+  course(b, 14, overhang(b, 14, SOIL, EARTH, FLAT, [BROWN, BLACK, GRAY, LIGHT], -4, -3), { ...C, g: [2, 72, 71, 0, 70, 3, 14] }, { kinds: PLATES, x: -4, z: -3, tries: 400 });
   b.step('Grass');
   course(b, 15, overhang(b, 15, GRASS, SOIL, TURF, [27], -4, -3), C, { x: -4, z: -3, tries: 400 });
   b.step('A tree');
@@ -346,17 +375,27 @@ function island(b: Builder): void {
   b.put('3062b', BROWN, 7, 1, { level: 18 });
   const box = b.put('4345b', LIGHT, 7, 1, { level: 21 });
   b.place('4346', LIGHT, box);
-  for (const [x, z] of [[-2, 3], [9, 9], [1, 10], [5, 12]] as const) b.put('24866', GREEN, x, z, { level: 18 });
-  for (const [x, z] of [[0, 8], [8, 11], [3, 6]] as const) b.put('32607', GREEN, x, z, { level: 18 });
+  b.put('3068b', RED, 7, 1, { level: 27 });
+  // His bucket, with water in it.
+  b.put('3062b', LIGHT, 4, -1, { level: 18 });
+  b.put('98138', BLUE, 4, -1, { level: 21 });
+  b.step('Flowers');
+  for (const [x, z, color] of [[-2, 2, 4], [9, 9, 191], [0, 9, 4], [8, 11, 4], [3, 5, 191], [-2, 7, 191]] as const) {
+    const leaves = b.put('24866', GREEN, x, z, { level: 18 });
+    void leaves; void color;
+  }
+  for (const [x, z] of [[0, 4], [6, 12], [9, 7], [2, 11]] as const) b.put('32607', GREEN, x, z, { level: 18 });
+  for (const [x, z] of [[-1, 3], [8, 10], [1, 9], [4, 12], [10, 1], [2, 2]] as const) b.put('24866', 5, x, z, { level: 18 });
 }
 
 export default {
-  title: 'The Tug That Towed an Island Home',
+  title: 'The Tug That Brought an Island Home',
   description: 'An island came loose. The tug is bringing it home, and the man who lives on it has not noticed.',
   sets: SETS,
   design(b: Builder) {
     hull(b);
-    house(b, process.env.ROOF ?? 'cap');
+    house(b);
+    sailor(b);
     b.assembly('island', 'The island', () => island(b));
   },
 } satisfies Design;
