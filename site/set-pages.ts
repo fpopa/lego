@@ -111,6 +111,7 @@ export function setPage(site: Site, { set, kinds, undrawn, builds }: SetPage): H
     <p>Tap a piece to see what it is, and where else it is.</p>
     <div class="kinds-of">${kinds.map((k) => tile(site, k))}</div>
     ${undrawn.length > 0 && html`<p class="undrawn">${drawn > 0 && 'And '}${amount(undrawn.reduce((n, u) => n + u.count, 0), 'piece')} that we have no picture of: ${undrawn.map((u, i) => `${i > 0 ? '; ' : ''}${figures(u.count)}× ${u.name}, ${u.colorName}`)}.</p>`}
+    ${set.versions && html`<p class="undrawn">This set was sold in versions with different pieces. Here are only those that every version has.</p>`}
   </section>
 </article>
 <style>${some.map(({ name }) => html`

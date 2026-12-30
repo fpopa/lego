@@ -31,6 +31,8 @@ export interface SiteSet extends SetInfo {
   readonly boxes: number;
   /** In one box. */
   readonly pieces: number;
+  /** It came in versions with different pieces. `pieces` are those in all of them. */
+  readonly versions: boolean;
   /** Added when the first builds were done. */
   readonly later: boolean;
 }
@@ -203,7 +205,7 @@ export function numberOf(set: string): string {
 
 function boxOpen(site: Site, s: SiteSet): Html {
   const inside = html`${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3>`;
-  return html`<li>${site.script === undefined ? inside : html`<a href="${site.root}sets/${numberOf(s.set)}/">${inside}</a>`}<p>${numberOf(s.set)}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p>${switchFor(s, 'Use')}</li>`;
+  return html`<li>${site.script === undefined ? inside : html`<a href="${site.root}sets/${numberOf(s.set)}/">${inside}</a>`}<p>${numberOf(s.set)}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p>${site.script !== undefined && switchFor(s, 'Use')}</li>`;
 }
 
 /** Shown by the script, without which it could do nothing. */
@@ -228,11 +230,11 @@ function pile(site: Site): Html {
       ${image(site, 'pile', WIDTHS.pile, [TABLES.wide.width, TABLES.wide.height], alt, '100vw')}
     </picture>`;
   return html`<section class="pile" id="pieces">
-  <header><h2><span data-pieces>${figures(pieces)}</span> pieces <span class="whole">in ${amount(colors, 'color')}</span></h2>
+  <header><h2><span data-pieces>${figures(pieces)}</span> pieces <span class="whole" data-off="of ${figures(pieces)}">in ${amount(colors, 'color')}</span></h2>
   <p class="lead">All of them on one table. Pick a build to see which ones it takes.</p></header>
   <fieldset><legend class="unseen">Show the pieces of</legend>
     <label><input type="radio" name="takes" value="all" checked><span>Everything</span></label>
-    ${builds.map((b) => html`<label style="--own: ${b.about.page}"><input type="radio" name="takes" value="${b.name}"><span>${b.title} <small>${figures(b.pieces)}</small><small class="short" data-lacks="${b.name}" data-short hidden></small></span></label>`)}
+    ${builds.map((b) => html`<label style="--own: ${b.about.page}"><input type="radio" name="takes" value="${b.name}"><span>${b.title} <small>${figures(b.pieces)}</small>${site.script !== undefined && html`<small class="short" data-lacks="${b.name}" data-short hidden></small>`}</span></label>`)}
   </fieldset>
   <div class="table">
     ${table('All pieces of the sets on one table, in rows by color')}

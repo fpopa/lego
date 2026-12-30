@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
 import { growthOf, headersFor, rootOf } from '../../site/export.ts';
 import { buildPage, indexPage, missingPage, type Site, type SiteBuild } from '../../site/pages.ts';
-import { coverOf, taken } from '../../site/stock.ts';
+import { coverOf, without } from '../../site/choice.ts';
+import { setPage, type SetPage } from '../../site/set-pages.ts';
+import { givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
 import type { Build } from '../../src/format/build.ts';
 import { flattenBuild } from '../../src/format/flatten.ts';
 import { packSmall, unpackSmall } from '../../src/render/compact.ts';
@@ -23,7 +25,7 @@ it('takes from the pile what a build needs, also under a part\'s older name', ()
 it('covers as many pieces in the picture as are taken, and no others', () => {
   const pile = [{ part: 'a', color: 4, count: 3 }, { part: 'b', color: 4, count: 1 }];
   const places = [{ part: 'a', color: 4, path: 'M0.4 0L10.2 0.6Z' + 'M20 0L30 0Z' + 'M40 0L50 0Z' }, { part: 'b', color: 4, path: 'M60 0L70 0Z' }];
-  const svg = coverOf(pile, [2, 0], places, { width: 100, height: 50 });
+  const svg = coverOf(outlinesOf(pile, places, { width: 100, height: 50 }), (kind) => [2, 0][kind]!);
   expect(svg).toContain('viewBox="0 0 100 50"');
   expect(svg).toContain('d="M0 0L10 1ZM20 0L30 0Z"');
 });
@@ -99,6 +101,7 @@ const tower: SiteBuild = {
   pieces: 12,
   colors: [{ value: '#ff0000', name: 'Red', count: 12 }],
   steps: 13,
+  first: true,
   boxes: [{ name: 'Box', set: '1', boxes: 2 }],
   checked: '2026-12-30',
   growth: [{ page: 13, pieces: 12 }],
@@ -108,7 +111,8 @@ const site: Site = {
   address: 'https://example.com/bricks/',
   repo: 'https://example.com/code',
   style: 'assets/site.css',
-  sets: [{ set: '1-1', name: 'Box', year: 2020, listed: 40, boxes: 2, pieces: 40 }],
+  sets: [{ set: '1-1', name: 'Box', year: 2020, listed: 40, boxes: 2, pieces: 40, versions: false, later: false }, { set: '2-1', name: 'Later <box>', year: 2021, listed: 5, boxes: 1, pieces: 5, versions: true, later: true }],
+  script: 'assets/choose.js',
   pieces: 80,
   colors: 3,
   builds: [tower],
@@ -116,7 +120,16 @@ const site: Site = {
   whale: { pieces: 571 },
   authors: ['A. Author'],
 };
-const pages = { index: indexPage(site).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
+const box: SetPage = {
+  set: site.sets[0]!,
+  kinds: [
+    { id: '3001-4', part: '3001', color: 4, name: 'Brick  2 x  4', colorName: 'Red', count: 6, similar: 2, elsewhere: [{ set: '2-1', name: 'Later <box>', count: 1 }], uses: [{ build: 'tower', title: 'Tower <of> bricks', count: 12 }], path: 'M0 0L1 1Z' },
+    { id: '3005-1', part: '3005', color: 1, name: 'Brick  1 x  1', colorName: 'Blue', count: 1, similar: 0, elsewhere: [], uses: [], path: 'M2 2L3 3Z' },
+  ],
+  undrawn: [{ name: 'Sticker', colorName: 'No Color', count: 1 }],
+  builds: [{ name: 'tower', title: 'Tower <of> bricks', page: '#e9b9a0', count: 4 }],
+};
+const pages = { index: indexPage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
 
 it.each(Object.entries(pages))('has on the page "%s" what the licenses and the trademark ask for', (_, text) => {
   expect(text).toContain('https://www.ldraw.org');
@@ -139,7 +152,6 @@ it('starts links with the folder, and escapes what comes from data', () => {
   expect(pages.build).toContain('Tower &lt;of&gt; bricks');
   expect(pages.build).toContain('<link rel="canonical" href="https://example.com/bricks/builds/tower/">');
   expect(pages.index).toContain('&quot;a&quot; &amp; &quot;b&quot; overlap.');
-  expect(pages.index).not.toMatch(/<script/);
 });
 
 it('counts the builds that there are, and says how each was judged', () => {
@@ -151,4 +163,47 @@ it('counts the builds that there are, and says how each was judged', () => {
   expect(others([4.1, 3.9])).toContain('Of those shown on this page: judges gave “B0” 4.10 and “B1” 3.90.');
   expect(others([undefined])).not.toContain('judges gave');
   expect(five).not.toMatch(/\bthree builds\b/i);
+});
+
+it('counts what is left without some sets', () => {
+  const choice = {
+    sets: [
+      { set: '1-1', pieces: 10, gives: [0, 4, 1, 2], table: [0, 4, 2, 6] },
+      { set: '2-1', pieces: 5, gives: [0, 1], table: [0, 5] },
+    ],
+    builds: [
+      { name: 'small', title: 'Small', needs: [0, 4], takes: [0, 4] },
+      { name: 'large', title: 'Large', needs: [0, 5, 1, 2], takes: [0, 5, 2, 2] },
+    ],
+  };
+  const all = without(choice, new Set());
+  expect([all.sets, all.pieces, [...all.missing.values()], all.table.get(0)]).toEqual([2, 15, [0, 0], 9]);
+  expect([...without(choice, new Set(['2-1'])).missing]).toEqual([['small', 0], ['large', 1]]);
+  expect([...without(choice, new Set(['1-1'])).missing.values()]).toEqual([3, 6]);
+});
+
+it('counts exact pieces apart from the real ones that a build names', () => {
+  const lines = [{ part: 'new', color: 4, count: 2, from: [{ part: 'new', name: '', match: 'exact' as const, count: 2, unsure: 0, spare: 0 }, { part: 'printed', name: '', match: 'print' as const, count: 1, unsure: 0, spare: 0 }] }];
+  expect([...givesOf(lines, library)]).toEqual([['new 4', 2], ['new 4 printed', 1]]);
+  expect([...needsOf([piece('old', 4), piece('new', 4), { ...piece('new', 4), yours: { part: 'printed', look: 'stripes' } }], library)]).toEqual([['new 4', 2], ['new 4 printed', 1]]);
+});
+
+it('tells of a piece in a set how many there are, where else, and for what', () => {
+  const [, tile] = /(<details name="piece" id="3001-4"[^]*?)<\/details>/.exec(pages.set)!;
+  const text = tile!.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+  expect(text).toContain('Red. 6 in this set, 2 of them with another print or mold than the picture.');
+  expect(text).toContain('Also in Later &lt;box&gt; (1).');
+  expect(text).toContain('Needed for Tower &lt;of&gt; bricks (12).');
+  expect(pages.set).toContain('href="/bricks/sets/2/#3001-4"');
+  expect(pages.set).toContain('<link rel="canonical" href="https://example.com/bricks/sets/1/">');
+  expect(pages.set).not.toContain('versions with different pieces');
+  expect(setPage(site, { ...box, set: site.sets[1]! }).text).toContain('versions with different pieces');
+  expect(pages.set).toContain('1 piece that we have no picture of: 1× Sticker, No Color.');
+});
+
+it('leaves out lists of pieces, and what leads to them, when it is told to', () => {
+  const { script: _, ...bare } = site;
+  const text = indexPage(bare).text;
+  expect(text).toContain('Two sets, out of their boxes');
+  expect(text).not.toMatch(/<script|\/sets\/|role="switch"/);
 });

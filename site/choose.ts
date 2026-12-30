@@ -79,8 +79,10 @@ function write(all: Choice, left: Left): void {
       lacks.textContent = lacks.dataset['short'] === undefined ? `${figures(missing)} of its pieces are only in sets that you switched off.` : `${figures(missing)} short`;
     }
   }
-  const pieces = document.querySelector<HTMLElement>('[data-pieces]')!;
-  pieces.textContent = figures(left.pieces);
+  document.querySelector('[data-pieces]')!.textContent = figures(left.pieces);
+  const whole = document.querySelector<HTMLElement>('[data-off].whole')!;
+  whole.dataset['on'] ??= whole.textContent;
+  whole.textContent = everything ? whole.dataset['on'] : whole.dataset['off']!;
 }
 
 /** What is lit: the pieces of the sets in use, or of them what the chosen build takes. */

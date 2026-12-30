@@ -99,7 +99,7 @@ export async function exportSite({ out, library, catalog, sets: first, later = [
   for (const { set, boxes } of sets) {
     const info = stock.contents.find(set);
     if (info?.set !== set) throw new Error(`The catalog has no set ${set}`);
-    onPage.push({ ...info, boxes, pieces: stock.box(set).pieces.count, later: later.some((l) => l.set === set) });
+    onPage.push({ ...info, boxes, pieces: stock.box(set).pieces.count, versions: stock.box(set).pieces.unsure > 0, later: later.some((l) => l.set === set) });
   }
 
   const ways = new Ways();
