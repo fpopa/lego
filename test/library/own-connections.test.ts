@@ -199,6 +199,17 @@ describe('other parts', () => {
     expect(await check([id, [0, 0, 0]], [brick, [5, 8, 0]])).not.toEqual(GOOD);
   });
 
+  // At the places that the frame's own drawing names for its windows.
+  it('a round corner window holds two panes, one in each opening', async () => {
+    const frame: Piece = ['73878', [0, 0, 0]];
+    const panes: Piece[] = [
+      ['38320', [18.1773, 0, -43.8843], [0.92388, 0, -0.38268, 0, 1, 0, 0.38268, 0, 0.92388]],
+      ['38320', [43.8843, 0, -18.1773], [0.38268, 0, -0.92388, 0, 1, 0, 0.92388, 0, 0.38268]],
+    ];
+    expect(await check(frame, ...panes)).toEqual(GOOD);
+    expect((await check(frame, ['38320', [43.8843, 0, -28.1773], panes[1]![2]!])).connection).not.toBe('pass');
+  });
+
   it('does not put a tyre on a rim it is not made for', async () => {
     expect((await check(['34337', [0, 0, 0]], ['58090', [0, 0, 0]])).connection).not.toBe('pass');
   });
