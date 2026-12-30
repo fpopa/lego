@@ -5,6 +5,7 @@ __pycache__/
 !.env.example
 .DS_Store
 dist/
+.wrangler/
 # Downloaded data (LDraw, LDCad shadow library, set catalog): fetched by `npm run data` and `data:sets`, never committed.
 /data/
 /out/
