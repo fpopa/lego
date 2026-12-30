@@ -9,7 +9,7 @@ import { bookletPages } from '../../src/app/booklet.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { flattenBuild, parseBuild } from '../../src/format/build.ts';
-import { launchChrome } from '../../src/headless/chrome.ts';
+import { launchChrome, openPage } from '../../src/headless/chrome.ts';
 import { without } from '../../src/home/about.ts';
 import { addBuild } from '../../src/home/add-build.ts';
 import { MySets } from '../../src/home/my-sets.ts';
@@ -45,7 +45,7 @@ afterAll(async () => {
 });
 
 async function open(path: string): Promise<{ page: Page; errors: string[] }> {
-  const page = await browser.newPage();
+  const page = await openPage(browser);
   const errors: string[] = [];
   page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
   page.on('pageerror', (e) => errors.push(String(e)));

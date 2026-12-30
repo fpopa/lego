@@ -7,7 +7,7 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Stage } from '../../src/app/stage.ts';
 import { dataFolder, openLibrary } from '../../src/data/folder.ts';
-import { launchChrome } from '../../src/headless/chrome.ts';
+import { launchChrome, openPage } from '../../src/headless/chrome.ts';
 import { startApp } from '../../src/server/app.ts';
 
 declare const stage: Stage;
@@ -36,7 +36,7 @@ function write(name: string, build: unknown): string {
 }
 
 async function open(url: string): Promise<{ page: Page; errors: string[] }> {
-  const page = await browser.newPage();
+  const page = await openPage(browser);
   await page.setViewport({ width: 480, height: 320 });
   const errors: string[] = [];
   page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));

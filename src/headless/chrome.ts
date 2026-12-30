@@ -1,7 +1,7 @@
 /** Takes pictures of a build with the Chrome that is installed. Node only. */
 import { join } from 'node:path';
 import { build } from 'esbuild';
-import puppeteer, { type Browser } from 'puppeteer-core';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { pack, type RenderModel } from '../render/model.ts';
 import type { PictureRequest } from '../render/page.ts';
 
@@ -48,4 +48,12 @@ export function launchChrome(): Promise<Browser> {
     args: process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     protocolTimeout: 600_000,
   });
+}
+
+/**
+ * A page that asks a server for something. It is a private one, with its cookies in memory only: before an ordinary page
+ * sends its first request, Chrome reads the cookies of its profile from the disk, and on a busy Mac that has taken 47 seconds.
+ */
+export async function openPage(browser: Browser): Promise<Page> {
+  return (await browser.createBrowserContext()).newPage();
 }

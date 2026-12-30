@@ -8,7 +8,7 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
-import { launchChrome } from '../../src/headless/chrome.ts';
+import { launchChrome, openPage } from '../../src/headless/chrome.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Places } from '../../src/home/places.ts';
 import { startHome } from '../../src/server/home.ts';
@@ -32,7 +32,7 @@ afterAll(async () => {
 });
 
 async function open(path = '/', script = true): Promise<{ page: Page; errors: string[] }> {
-  const page = await browser.newPage();
+  const page = await openPage(browser);
   await page.setJavaScriptEnabled(script);
   const errors: string[] = [];
   page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
