@@ -108,8 +108,11 @@ function sunshine(b: Builder, on: Surface): void {
 function crank(b: Builder): void {
   b.step('The crank');
   const hub = b.place('3941', BROWN, { position: [AXLE.x, AXLE.y, 264], rotation: [1, 0, 0, 0, 0, 1, 0, -1, 0] });
-  const arm = b.put('3795', BROWN, -2, 0, { on: b.surface(hub, nth(isStud, 0)) });
-  for (const n of [0, 11]) b.join('3062b', BROWN, isFoot, arm, nth(isStud, n));
+  const on = b.surface(hub, nth(isStud, 0));
+  b.put('11213', BROWN, -2, -2, { on });
+  // A hub, and two handles across from each other.
+  b.put('14769', DARK, 0, 0, { on });
+  for (const [x, z] of [[-2, 0], [3, 1]] as const) b.put('3062b', BLACK, x, z, { on });
 }
 
 /** Red has plenty of these; its narrow bricks are for the curtain. */
@@ -214,11 +217,14 @@ function walls(b: Builder, from: number, to: number, free?: () => void): void {
     const half = level < 10 ? 10 : level < 13 ? 4 : level < 37 ? 2 : level < 43 ? 4 : level < 46 ? 6 : 10;
     const right = gallery ? '.' : 'H';
     const middle = times(20 - 2 * half, '.');
-    const line = 'H' + times(half + 1, 'H') + middle + times(half + 1, right) + right;
+    // White stones around it, long and short in turn, so that each holds on to the wall; the longest reach over the opening.
+    const stones = level < 13 ? '' : times(level === 37 || level === 43 ? 4 : level % 2 ? 2 : 1, 'W');
+    const wall = times(half + 2 - stones.length, 'H');
+    const line = wall + stones + middle + (gallery ? times(half + 2, right) : stones + wall);
     const back = [0, 1].map(() => (level < 10 ? BACK : level === 46 ? times(6, 'H') + times(12, '.') + times(6, 'H') : line));
     if (level > 1) course(b, level, back, C, { z: 10, resting: true, kinds: BACK_KINDS });
     if (level === 46) free?.();
-    if (level === 46) for (const x of [6, 12]) b.put('2456', NOUGAT, x, 10, { level });
+    if (level === 46) for (const x of [6, 12]) b.put('2456', WHITE, x, 10, { level });
     if (gallery) platform(b);
   }
 }
@@ -230,17 +236,15 @@ function poster(b: Builder, x: number, level: number, night: boolean): void {
   b.put('3031', night ? NAVY : BLUE, 0, -2, { on });
   if (night) {
     for (const z of [-2, 1]) b.put('2431', NAVY, 0, z, { on });
-    b.put('3069b', NAVY, 0, 0, { on });
-    b.put('98138', LIGHT, 2, 0, { on });
-    b.put('98138', 46, 3, 0, { on });
-    b.put('98138', 46, 0, -1, { on });
-    b.put('3069b', NAVY, 1, -1, { on });
-    b.put('98138', 46, 3, -1, { on });
+    b.put('14769', WHITE, 1, -1, { on });
+    for (const x of [0, 3]) for (const z of [-1, 0]) b.put('98138', 46, x, z, { on });
   } else {
-    for (const z of [-2, 1]) b.put('2431', TURQUOISE, 0, z, { on });
-    b.put('1748', YELLOW, 1, 0, { on });
-    for (const x of [0, 3]) b.put('98138', 43, x, 0, { on });
-    b.put('2431', TURQUOISE, 0, -1, { on });
+    // The one on the stage, but small.
+    for (const z of [-1, 0]) b.put('3023b', YELLOW, 1, z, { on });
+    for (const [x, z, turn] of [[1, 1, 2], [3, -1, 1], [0, -1, 3]] as const) b.put('85984', YELLOW, x, z, { on, turn });
+    b.put('3069b', YELLOW, 1, -2, { on });
+    for (const x of [0, 3]) for (const z of [-2, 1]) b.put('98138', 43, x, z, { on });
+    for (const x of [1, 2]) b.put('98138p07', WHITE, x, 0, { on });
   }
 }
 
@@ -254,7 +258,7 @@ function piers(b: Builder, from: number, to: number): void {
     } else {
       // A niche, so that there is room to stand.
       const niche = level >= 31;
-      course(b, level, [niche ? (level >= 40 ? 'W..W' : 'O..O') : times(4, c), niche ? 'VVVV' : times(4, c)].map((r) => r + times(20, '.') + r), C, { x: LEFT });
+      course(b, level, [niche ? (level >= 40 ? 'W..W' : 'O..O') : times(4, c), niche ? 'WWWW' : times(4, c)].map((r) => r + times(20, '.') + r), C, { x: LEFT });
     }
   }
 }
@@ -352,6 +356,8 @@ function header(b: Builder): void {
   for (const x of [-2, 24]) b.put('3003', GILT, x, 0, { level: 53 });
   for (const [x, turn] of [[2, 3], [19, 1]] as const) b.put('24309', WHITE, x, 0, { level: 53, turn });
   course(b, 53, [times(14, 'O'), times(14, 'O')], C, { x: 5 });
+  // The slopes on top are hollow at their high ends.
+  for (const x of [8, 15]) b.put('3023b', ORANGE, x, 0, { level: 56, turn: 1 });
   for (const [x, turn] of [[6, 3], [15, 1]] as const) b.put('24309', WHITE, x, 0, { level: 56, turn });
   const holder = b.put('30414', WHITE, 10, 0, { level: 56 });
   course(b, 56, ['O....O', 'OOOOOO'], C, { x: 9 });
@@ -388,6 +394,8 @@ function roof(b: Builder): void {
 
 function chimneys(b: Builder): void {
   b.step('Two chimneys');
+  // So that no studs show below the edge of the roof.
+  for (const x of [0, 22]) for (const z of [4, 8]) b.put('3022', DARK, x, z, { level: 52 });
   for (const x of [0, 22]) {
     for (const level of [52, 55]) b.put('3003', NOUGAT, x, 6, { level });
     b.put('3022', BLACK, x, 6);
@@ -454,7 +462,7 @@ export default {
     // Kept for where they show, or where nothing else fits.
     const forSky = [b.stock.hold('3795', BROWN, 1), b.stock.hold('3032', YELLOW, 1)];
     const forTop = [b.stock.hold('3034', WHITE, 3), b.stock.hold('3031', BLACK, 2), b.stock.hold('3001', GILT, 14)];
-    const forLintel = b.stock.hold('2456', NOUGAT, 2);
+    const forLintel = b.stock.hold('2456', WHITE, 2);
     ground(b);
     b.step('The post');
     for (let level = 1; level < 25; level += 3) b.put('3003', BLACK, 11, 10, { level });

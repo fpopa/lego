@@ -46,9 +46,9 @@ The country is a quilt, and somebody has to sew the roads into it. A sewing mach
 
 In the smallest theater in town the sun goes up on time, because somebody behind the stage turns the sky. While it shines, the moon hangs in the cellar and is polished for the evening.
 
-**781 pieces · 150 steps · 16 boxes of 15 sets, [named here](docs/day-shift.md)** · [how it is made, and its weak points](docs/day-shift.md)
+**797 pieces · 153 steps · 16 boxes of 15 sets, [named here](docs/day-shift.md)** · [how it is made, and its weak points](docs/day-shift.md)
 
-| By day the moon is in the cellar | Turn the crank, and it is evening |
+| By day the moon is in the cellar | Turn the wheel, and it is evening |
 |---|---|
 | ![A small gilded theater: on the stage shines a sun with a face, and in the cellar below somebody polishes the moon](builds/the-day-shift/cover.jpg) | ![The sky halfway around, and then night on the stage with a sleeping moon](docs/images/large/day-shift-night.jpg) |
 
