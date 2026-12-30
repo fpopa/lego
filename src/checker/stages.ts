@@ -2,6 +2,7 @@
 import { flattenBuild, isAssembly, type Build } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
 import { findLinks, type Link } from './connection.ts';
+import type { Memory } from './memory.ts';
 import { Scene, type Piece } from './scene.ts';
 
 /** What goes on in one move: a part, or a sub-assembly with all its pieces. */
@@ -23,7 +24,7 @@ export interface Stages {
 }
 
 /** `scene` is the whole build's, with its links. Assemblies come first, inner ones before outer ones. */
-export function findStages(build: Build, scene: Scene, links: readonly Link[], library: Library): Stages[] {
+export function findStages(build: Build, scene: Scene, links: readonly Link[], library: Library, memory: Memory): Stages[] {
   const out: Stages[] = [];
   const done = new Set<string>();
   const visit = (steps: Build['steps'], prefix: string, assembly?: string): void => {
@@ -37,7 +38,7 @@ export function findStages(build: Build, scene: Scene, links: readonly Link[], l
       return;
     }
     const parts = flattenBuild({ ...build, steps }).map((p) => ({ ...p, path: prefix + p.path }));
-    const own = new Scene(parts, library, scene);
+    const own = new Scene(parts, library, memory);
     out.push({ assembly, scene: own, links: findLinks(own), steps: group(steps, own.pieces, prefix) });
   };
   visit(build.steps, '');

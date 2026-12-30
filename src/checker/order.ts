@@ -4,7 +4,7 @@ import { TOLERANCE, JOINT_TOLERANCE } from './collision.ts';
 import { GAP } from './contact.ts';
 import { DIRECTIONS, linkOf, type Link } from './connection.ts';
 import { list, report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
-import type { Pair, Piece, Scene } from './scene.ts';
+import type { Box, Pair, Piece, Scene } from './scene.ts';
 import { across } from './statics.ts';
 import { stepName, type Item, type Stages } from './stages.ts';
 
@@ -79,6 +79,9 @@ class Order {
   readonly #near: Map<Piece, Piece[]>;
   readonly #owner = new Map<Piece, Item>();
   readonly #collisions = new Map<string, boolean>();
+  readonly #blocking = new Map<string, boolean>();
+  /** By step: the items that have something wrong with them as the build is. */
+  readonly #wrong = new Map<number, ReadonlySet<Item>>();
   #main: ReadonlySet<Item> | undefined;
 
   constructor(stages: Stages) {
@@ -334,12 +337,21 @@ class Order {
       if (studs && ahead <= STUD) return false;
       tolerance = studs ? JOINT_TOLERANCE : SQUEEZE;
     }
-    if (!this.#scene.blocks(other, piece, way, tolerance, distance)) return false;
+    if (!sweepsOver(piece.box, other.box, way) || !this.#blocks(other, piece, way, tolerance, distance)) return false;
     // Locked by shape alone, as a tire on its rim, or not described: it bends or snaps in a way nobody wrote down.
     return pair === undefined || pair.mates.length > 0 || this.#link(piece, other) === undefined;
   }
 
   /** Advice for an item that joins nothing yet: the step in which it would. */
+  /** The scene's answer. For pieces in their places it is kept by number, since looking it up by place takes longer than most else here. */
+  #blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number, distance: number): boolean {
+    if (piece !== this.#scene.pieces[piece.index]) return this.#scene.blocks(other, piece, way, tolerance, distance);
+    const key = `${piece.index} ${other.index} ${tolerance} ${distance} ${way[0]} ${way[1]} ${way[2]}`;
+    let found = this.#blocking.get(key);
+    if (found === undefined) this.#blocking.set(key, (found = this.#scene.blocks(other, piece, way, tolerance, distance)));
+    return found;
+  }
+
   #whenJoined(item: Item, i: number): string {
     const { steps } = this.#stages;
     for (let k = i + 1; k < steps.length; k++) {
@@ -371,7 +383,8 @@ class Order {
     const moved = steps.map((s, k) => (k === from ? s.filter((x) => x !== item) : k === to ? [...s, item] : s));
     for (let k = Math.min(from, to); k <= Math.max(from, to); k++) {
       const wrong = (s: Steps): Set<Item> => new Set([...this.#loose(s, k), ...this.#blocked(s, k)].map((x) => x.item));
-      const before = wrong(steps);
+      const before = this.#wrong.get(k) ?? wrong(steps);
+      this.#wrong.set(k, before);
       if ([...wrong(moved)].some((x) => x === item || !before.has(x))) return false;
     }
     return true;
@@ -408,4 +421,17 @@ function flip([x, y, z]: Vec3): Vec3 {
 /** The farthest a piece's box reaches in a direction. */
 function farthest({ box }: Piece, way: Vec3): number {
   return [0, 1, 2].reduce((sum, k) => sum + Math.max(way[k]! * box.min[k]!, way[k]! * box.max[k]!), 0);
+}
+
+/** Whether a box that leaves along `way` can meet another at all: seen along the way, they have to cover each other. */
+function sweepsOver(a: Box, b: Box, way: Vec3): boolean {
+  return across(way).every((side) => {
+    const [p, q] = [reach(a, side), reach(b, side)];
+    return p[0] < q[1] && q[0] < p[1];
+  });
+}
+
+function reach({ min, max }: Box, d: Vec3): [number, number] {
+  const ends = ([0, 1, 2] as const).map((k) => [d[k] * min[k], d[k] * max[k]] as const);
+  return [ends.reduce((sum, [p, q]) => sum + Math.min(p, q), 0), ends.reduce((sum, [p, q]) => sum + Math.max(p, q), 0)];
 }

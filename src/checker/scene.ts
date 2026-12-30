@@ -5,6 +5,7 @@ import type { Library } from '../ldraw/library.ts';
 import { add, applyTransform, scale, turn, type Transform, type Vec3 } from '../transform.ts';
 import { findContacts, footprint, weigh, type Contact, type Footprint, type Mass } from './contact.ts';
 import { join, placeConnection, type Mate } from './mate.ts';
+import { Memory, recall } from './memory.ts';
 import { findOverlap, inverse, placedBounds, relative, Shape, type Overlap } from './overlap.ts';
 import { isInTheWay } from './path.ts';
 import { Solid } from './solid.ts';
@@ -42,12 +43,11 @@ const NEAR = 1.5;
 export class Scene {
   readonly pieces: readonly Piece[];
   readonly pairs: readonly Pair[];
-  readonly #known: Known;
+  readonly #known: Memory;
   readonly #footprints = new Map<number, Footprint>();
 
-  /** `sharing`: another scene of the same library, whose answers about parts are used again. */
-  constructor(parts: readonly PlacedPart[], library: Library, sharing?: Scene) {
-    this.#known = sharing ? sharing.#known : { shapes: new Map(), overlaps: new Map(), contacts: new Map(), masses: new Map(), blocks: new Map() };
+  constructor(parts: readonly PlacedPart[], library: Library, memory = new Memory()) {
+    this.#known = memory;
     const { shapes } = this.#known;
     this.pieces = parts.map((part, index) => {
       let shape = shapes.get(part.part);
@@ -98,14 +98,14 @@ export class Scene {
   contacts(a: Piece, b: Piece): Contact[] {
     const placed = relative(a, b);
     const key = `${a.part} ${b.part} ${placeKey(placed)}`;
-    let found = this.#known.contacts.get(key);
+    let found = recall(this.#known.contacts, key);
     if (!found) this.#known.contacts.set(key, (found = findContacts(a.shape, b.shape, placed)));
     return found.map((c) => ({ ...c, at: applyTransform(a, c.at), way: turn(a.rotation, c.way) }));
   }
 
   /** What a piece weighs, with its center of gravity in the build's frame. */
   mass(piece: Piece): Mass {
-    let found = this.#known.masses.get(piece.part);
+    let found = recall(this.#known.masses, piece.part);
     if (!found) this.#known.masses.set(piece.part, (found = weigh(piece.shape)));
     return { grams: found.grams, center: applyTransform(piece, found.center) };
   }
@@ -131,7 +131,7 @@ export class Scene {
     const placed = relative(piece, other);
     const own = turn(inverse(piece).rotation, way);
     const key = `${piece.part} ${other.part} ${tolerance} ${distance} ${placeKey({ position: own, rotation: placed.rotation })} ${placeKey(placed)}`;
-    let found = this.#known.blocks.get(key);
+    let found = recall(this.#known.blocks, key);
     if (found === undefined) this.#known.blocks.set(key, (found = isInTheWay(piece.shape, other.shape, placed, own, tolerance, distance)));
     return found;
   }
@@ -141,23 +141,13 @@ export class Scene {
     const placed = relative(a, at);
     const key = `${search} ${a.part} ${b.part} ${tolerance} ${placeKey(placed)}`;
     const { overlaps } = this.#known;
-    if (overlaps.has(key)) return overlaps.get(key);
-    const found = findOverlap(a.shape, b.shape, placed, tolerance, search === 'first');
-    overlaps.set(key, found);
-    return found;
+    let found = recall(overlaps, key);
+    if (found === undefined) overlaps.set(key, (found = findOverlap(a.shape, b.shape, placed, tolerance, search === 'first') ?? null));
+    return found ?? undefined;
   }
 }
 
-/** Answers about parts, whatever build they are in. */
-interface Known {
-  readonly shapes: Map<string, Shape>;
-  readonly overlaps: Map<string, Overlap | undefined>;
-  readonly contacts: Map<string, readonly Contact[]>;
-  readonly masses: Map<string, Mass>;
-  readonly blocks: Map<string, boolean>;
-}
-
-function placeKey(t: Transform): string {
+export function placeKey(t: Transform): string {
   return [...t.position, ...t.rotation].map((v) => Math.round(v * 1e4)).join();
 }
 
