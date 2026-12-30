@@ -14,5 +14,6 @@
     "The stage, the top of the front and the roof are each built on the table."
   ],
   "afterwards": "Turn the wheel from behind, and it is evening.",
-  "judged": 3.69
+  "judged": 3.69,
+  "changedSinceJudged": true
 }

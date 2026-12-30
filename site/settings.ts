@@ -6,5 +6,5 @@ export const ADDRESS = 'https://lego.filippopa.com/';
 /** The code. */
 export { REPO } from '../src/home/shell.ts';
 
-/** A page for each set with all of its pieces, and switches for the sets. Without, the page names the sets and shows what is in them, and publishes no list of pieces. */
-export const SET_PAGES = true;
+/** A page for each set with all of its pieces, and switches for the sets. Without, the page names the sets and shows what is in them, and publishes no list of pieces. Off until somebody has read the terms of the catalog: ATTRIBUTION.md. */
+export const SET_PAGES: boolean = false;

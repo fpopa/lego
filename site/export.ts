@@ -83,7 +83,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   const writePicture = (name: string, widths: readonly number[], sizes: readonly Uint8Array[]): void => widths.forEach((w, i) => write(`pictures/${name}-${w}.webp`, sizes[i]!));
 
   say('Scripts and styles');
-  const { viewer, viewerStyle, style, choose, inScripts } = await assets(root, write);
+  const { viewer, viewerStyle, style, choose, inScripts } = await assets(root, write, withPages);
 
   say('Pictures of the pile and the sets');
   const [opening] = builds as [ShownBuild];
@@ -147,7 +147,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
     address,
     repo,
     style,
-    ...(withPages && { script: choose }),
+    ...(choose !== undefined && { script: choose }),
     sets: onPage,
     pieces: pieces.count,
     colors: new Set(lines.filter((l) => l.count + l.similar > 0).map((l) => l.color)).size,
@@ -230,8 +230,8 @@ export function rootOf(address: string): string {
 type Write = (path: string, content: string | Uint8Array) => void;
 
 /** Scripts and styles in one file each, with the fonts beside them. Their names change with what is in them. */
-async function assets(root: string, write: Write): Promise<{ viewer: string; viewerStyle: string; style: string; choose: string; inScripts: Exported['inScripts'] }> {
-  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css'), choose: join(import.meta.dirname, 'choose.ts') };
+async function assets(root: string, write: Write, switches: boolean): Promise<{ viewer: string; viewerStyle: string; style: string; choose?: string; inScripts: Exported['inScripts'] }> {
+  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css'), ...(switches && { choose: join(import.meta.dirname, 'choose.ts') }) };
   const { outputFiles, metafile } = await bundle({
     entryPoints: entries,
     absWorkingDir: ROOT,
@@ -253,9 +253,10 @@ async function assets(root: string, write: Write): Promise<{ viewer: string; vie
     const found = Object.entries((metafile as Metafile).outputs).find(([, o]) => o.entryPoint !== undefined && resolve(ROOT, o.entryPoint) === entry);
     return found![0];
   };
-  const [viewer, choose] = [named(entries.viewer), named(entries.choose)];
+  const viewer = named(entries.viewer);
+  const choose = entries.choose === undefined ? undefined : named(entries.choose);
   const inputs = (script: string): string[] => Object.keys(metafile.outputs[script]!.inputs);
-  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), choose, inScripts: { viewer: inputs(viewer), choose: inputs(choose) } };
+  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), ...(choose !== undefined && { choose }), inScripts: { viewer: inputs(viewer), choose: choose === undefined ? [] : inputs(choose) } };
 }
 
 /** The app's own page, with the names of the files on the site. */

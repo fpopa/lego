@@ -28,5 +28,6 @@
     "The quilt is a piece of its own, with room under it for somebody."
   ],
   "afterwards": "Lift the bed off with both hands to see who carries it, and take off the quilt to see who does not.",
-  "judged": 3.41
+  "judged": 3.41,
+  "changedSinceJudged": true
 }

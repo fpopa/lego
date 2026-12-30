@@ -28,9 +28,11 @@ const about = z.strictObject({
   afterwards: z.string().trim().min(1).optional(),
   /** What judges who did not design it gave it, on average, from 1 to 5. */
   judged: z.number().min(1).max(5).optional(),
+  /** True when it was changed after they gave that, and not judged again. */
+  changedSinceJudged: z.boolean().optional(),
   /** False keeps it off the showcase page. The app shows it all the same. */
   website: z.boolean().optional(),
-});
+}).refine((a) => a.changedSinceJudged !== true || a.judged !== undefined, { path: ['changedSinceJudged'], error: 'needs "judged", the score from before the change' });
 export type About = z.infer<typeof about>;
 export type Side = z.infer<typeof side>;
 

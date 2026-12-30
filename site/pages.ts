@@ -318,12 +318,13 @@ const AIM = 4;
 
 /** So that nobody takes the builds shown for better than they were judged. */
 function judgedLine(builds: readonly SiteBuild[]): Html | false {
-  const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged }])).sort((a, b) => b.score - a.score);
+  const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged, changed: about.changedSinceJudged === true }])).sort((a, b) => b.score - a.score);
   if (judged.length === 0) return false;
   const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
   const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this page that were judged' : 'Those shown on this page'} fall short of the aim too, if by less` : 'Of those shown on this page';
+  const changed = judged.filter((j) => j.changed).map(({ title }) => `“${title}”`);
   const rest = builds.length - judged.length;
-  return html`<p>${start}: judges gave ${scores}.${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
+  return html`<p>${start}: judges gave ${scores}.${changed.length > 0 && html` ${listed(changed)} ${changed.length === 1 ? 'was' : 'were'} changed after that, and not judged again.`}${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
 }
 
 /** The build at some of its steps, each a way into the booklet. */
