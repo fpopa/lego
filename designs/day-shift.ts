@@ -46,30 +46,43 @@ function sky(b: Builder): void {
   };
   b.step('Night');
   const stars = (k: number, ...at: number[]): string => [...row(k, 'K')].map((c, i) => (at.includes(i) ? 'y' : c)).join('');
-  for (let k = 7; k > 4; k--) lay(-k, k === 6 ? stars(k, 2) : k === 5 ? stars(k, 11) : row(k, 'K'));
-  const moon = around(-4, stars(4, 3));
+  lay(-7, row(7, 'K'));
+  lay(-6, stars(6, 2));
+  lay(-5, '....KKKKKK....');
+  const clouds = [5, 15].map((x) => b.put('30414', WHITE, x, SKY_Z, { level: 10 }));
+  const moon = around(-4, row(4, 'K'));
   lay(-3, stars(3, 2, 13));
   for (let k = 2; k > 0; k--) lay(-k, row(k, 'N'));
   b.step('The horizon');
-  const hub = b.put('32064c', AZURE, 11, SKY_Z, { level: 25 });
+  b.put('32064c', AZURE, 11, SKY_Z, { level: 25 });
   lay(0, 'P'.repeat(8) + '..' + 'P'.repeat(8));
   b.step('Day');
   for (let k = 1; k < 4; k++) lay(k, row(k, 'A', DAY[k - 1]));
   const sun = around(4, row(4, 'A'));
-  for (let k = 5; k < 8; k++) lay(k, row(k, 'A', DAY[k]));
+  lay(5, row(5, 'A', DAY[5]));
+  // Narrower than the night at its rim, for the balance.
+  lay(6, '.AAAAAAAA.');
+  lay(7, '.AAAA.');
 
   b.step('The sun goes on');
   b.assembly('sun', 'The sun', () => sunshine(b, b.surface(sun, nth(near, 0))));
   b.step('The moon');
   const under = b.surface(moon, nth(near, 0));
-  b.put('4032a', 2, 1, 0, { on: under });
+  b.put('4032a', GREEN, 1, 0, { on: under });
   b.put('44375b', WHITE, 1, 0, { on: under });
   // Asleep, and the right way up only on the stage.
   for (const x of [1, 2]) b.put('98138p0c', WHITE, x, 0, { on: under, turn: 2 });
   for (const x of [1, 2]) b.put('98138', 37, x, 1, { on: under });
 
+  // By their weight as well: the sun is heavier than the moon, and would not stay up without them.
+  b.step('Clouds for the night');
+  for (const cloud of clouds) {
+    const on = b.surface(cloud, nth(near, 0));
+    b.put('3003', WHITE, 1, 0, { on });
+    for (const [x, turn] of [[0, 3], [3, 1]] as const) b.put('37352', WHITE, x, 0, { on, turn });
+    for (const z of [0, 1]) b.put('3069b', LIGHT, 1, z, { on });
+  }
   b.step('The axle');
-  void hub;
   b.place('87083', 72, { position: [AXLE.x, AXLE.y, SKY_Z * 20 - 2 + 40], rotation: [0, 0, 1, 0, 1, 0, -1, 0, 0] });
 }
 
@@ -88,7 +101,8 @@ function sunshine(b: Builder, on: Surface): void {
   for (const x of [0, 2]) for (const z of [-2, 0]) b.put('3022', YELLOW, x, z, { on });
   for (const x of [0, 3]) b.put('98138p07', WHITE, x, 0, { on });
   b.put('1748', PINK, 1, -1, { on });
-  for (const [x, z, turned] of [[0, -3, 0], [3, -3, 0], [4, -2, 1], [4, 1, 1], [3, 2, 2], [0, 2, 2], [-1, 1, 3], [-1, -2, 3]] as const) b.put('54200', 46, x, z, { on, turn: turned });
+  // Flat, or they would brush the tree as the sun goes by.
+  for (const [x, z] of [[0, -3], [3, -3], [4, -2], [4, 1], [3, 2], [0, 2], [-1, 1], [-1, -2]] as const) b.put('6141', 57, x, z, { on });
 }
 
 function crank(b: Builder): void {
@@ -104,25 +118,34 @@ const times = (n: number, c: string): string => c.repeat(n);
 /** The front: x -2 to 25, z 0 and 1. The house behind it: x 0 to 23, z 2 to 11. The stage is the top of level 24. */
 const [LEFT, STAGE] = [-2, 25];
 
+/** The back of the house, with room for the post in the middle. */
+const BACK = times(11, 'H') + '..' + times(11, 'H');
+const BACK_KINDS = [...BIG, NARROW, { part: '3004', long: 2, deep: 1 }];
+
+type Laid = readonly [part: string, color: number, x: number, z: number, turn?: number];
+
+/** Strip by strip from the front, each tied to the one before by smooth slabs over the seams. */
 function ground(b: Builder): void {
-  b.step('The ground');
-  const slabs: readonly (readonly [part: string, color: number, x: number, z: number, turn?: number])[] = [
-    ['91988', DARK, -2, -1], ['91988', DARK, 12, -1], ['3034', LIGHT, -2, 1], ['3034', ORANGE, 6, 1], ['3034', ORANGE, 14, 1], ['3020', LIGHT, 22, 1],
-    ['3035', DARK, -2, 3], ['3035', DARK, 6, 3], ['3035', DARK, 14, 3], ['3020', LIGHT, 22, 3, 1], ['3020', DARK, 24, 3, 1],
-    ['3029', DARK, -2, 7], ['3035', DARK, 10, 7], ['3035', DARK, 18, 7],
-    ['3035', GREEN, -2, 11], ['3035', GREEN, 6, 11], ['3035', GREEN, 14, 11], ['3031', GREEN, 22, 11],
-  ];
-  for (const [part, color, x, z, turn = 0] of slabs) b.put(part, color, x, z, { level: 0, turn });
-  // Smooth slabs reach over the seams and tie them together.
-  b.step('The pavement');
-  for (let x = LEFT; x < 26; x += 4) b.put('2431', DARK, x, -1);
-  b.put('87079', LIGHT, -2, 2, { turn: 1 });
-  for (const z of [2, 10]) b.put('87079', LIGHT, 24, z, { turn: 1 });
-  b.put('3020', BLACK, 24, 6, { level: 1, turn: 1 });
-  b.step('The cellar floor');
-  for (const z of [0, 2]) for (const x of [2, 6, 10, 14, 18]) b.put('87079', DARK, x, z);
-  for (const x of [10, 14]) b.put('87079', DARK, x, 4);
-  for (const x of [2, 6, 10, 14, 18]) b.put('87079', DARK, x, 6);
+  const lay = (title: string, level: number, pieces: readonly Laid[]): void => {
+    b.step(title);
+    for (const [part, color, x, z, turn = 0] of pieces) b.put(part, color, x, z, { level, turn });
+  };
+  lay('The ground', 0, [
+    ['91988', DARK, -2, -1], ['91988', DARK, 12, -1], ['3034', LIGHT, -2, 1], ['3034', ORANGE, 6, 1], ['3034', ORANGE, 14, 1],
+  ]);
+  lay('The edge of the cellar floor', 1, [2, 6, 10, 14, 18].map((x): Laid => ['87079', DARK, x, 0]));
+  lay('More ground', 0, [['3020', LIGHT, 22, 1], ['3035', DARK, -2, 3], ['3035', DARK, 6, 3], ['3035', DARK, 14, 3], ['3020', LIGHT, 22, 3], ['3020', DARK, 22, 5]]);
+  lay('The cellar floor', 1, [
+    ...[2, 6, 10, 14, 18].map((x): Laid => ['87079', DARK, x, 2]), ['87079', LIGHT, -2, 2, 1], ['87079', LIGHT, 24, 2, 1],
+  ]);
+  lay('The ground at the back', 0, [['3029', DARK, -2, 7], ['3035', DARK, 10, 7], ['3035', DARK, 18, 7]]);
+  lay('The cellar floor goes on', 1, [
+    ...[2, 6, 10, 14, 18].map((x): Laid => ['87079', DARK, x, 6]), ...[10, 14].map((x): Laid => ['87079', DARK, x, 4]), ['3020', BLACK, 24, 6, 1],
+  ]);
+  lay('Grass', 0, [['3035', GREEN, -2, 11], ['3035', GREEN, 6, 11], ['3035', GREEN, 14, 11], ['3031', GREEN, 22, 11]]);
+  b.step('The foot of the back wall');
+  course(b, 1, [BACK, BACK], C, { z: 10, kinds: BACK_KINDS });
+  lay('The edge of the pavement', 1, [-2, 2, 6, 10, 14, 18, 22].map((x): Laid => ['2431', DARK, x, -1]));
 }
 
 /** The moon hangs down here while the sun shines. */
@@ -192,8 +215,8 @@ function walls(b: Builder, from: number, to: number, free?: () => void): void {
     const right = gallery ? '.' : 'H';
     const middle = times(20 - 2 * half, '.');
     const line = 'H' + times(half + 1, 'H') + middle + times(half + 1, right) + right;
-    const back = [0, 1].map(() => (level < 10 ? line.slice(0, 11) + '..' + line.slice(13) : level === 46 ? times(6, 'H') + times(12, '.') + times(6, 'H') : line));
-    course(b, level, back, C, { z: 10, resting: level > 1, kinds: [...BIG, NARROW, { part: '3004', long: 2, deep: 1 }] });
+    const back = [0, 1].map(() => (level < 10 ? BACK : level === 46 ? times(6, 'H') + times(12, '.') + times(6, 'H') : line));
+    if (level > 1) course(b, level, back, C, { z: 10, resting: true, kinds: BACK_KINDS });
     if (level === 46) free?.();
     if (level === 46) for (const x of [6, 12]) b.put('2456', NOUGAT, x, 10, { level });
     if (gallery) platform(b);
@@ -293,18 +316,18 @@ function floor(b: Builder): void {
 
 function scenery(b: Builder): void {
   b.step('A painted landscape');
-  b.put('3039', GREEN, 7, 5, { turn: 3 });
-  b.put('3003', GREEN, 9, 5);
-  b.put('3001', GREEN, 11, 5);
-  b.put('3004', GREEN, 15, 5, { turn: 1 });
-  b.put('3039', GREEN, 16, 5, { turn: 1 });
   b.put('3039', GREEN, 9, 5, { turn: 3 });
-  b.put('3039', GREEN, 11, 5, { turn: 1 });
-  b.put('2435', GREEN, 4, 5);
+  b.put('3003', GREEN, 11, 5);
+  b.put('3001', GREEN, 13, 5);
+  b.put('3004', GREEN, 17, 5, { turn: 1 });
+  b.put('3039', GREEN, 18, 5, { turn: 1 });
+  b.put('3039', GREEN, 11, 5, { turn: 3 });
+  b.put('3039', GREEN, 13, 5, { turn: 1 });
+  b.put('2435', GREEN, 6, 3);
   b.step('A house in it');
-  for (const x of [13, 14]) b.put('3005', x === 13 ? 46 : WHITE, x, 5);
-  b.put('3004', WHITE, 13, 6);
-  b.put('3039', RED, 13, 5);
+  for (const x of [15, 16]) b.put('3005', x === 15 ? 46 : WHITE, x, 5);
+  b.put('3004', WHITE, 15, 6);
+  b.put('3039', RED, 15, 5);
 }
 
 /** A face of a mask: two eyes, and below them a mouth in the middle. */
