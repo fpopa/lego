@@ -5,9 +5,11 @@ import { add, column, dot, scale, type Mat3, type Vec3 } from '../src/transform.
 import { SETS } from './sets.ts';
 
 const P = 8;
-/** Turns a slope so that it rises to the bow. */
+/** Quarter turns: of the slopes that rise to the bow, and of the cannon, to point over it. */
 const SLOPE = 3;
 const CANNON = 1;
+/** Where the hand and the line are on the fishing rod, from its origin toward the tip. */
+const ROD = { grip: -194, tip: -6 };
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
 const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
 /** `G` is for what nobody sees. */
@@ -147,8 +149,8 @@ function house(b: Builder): void {
     for (const at of [0, 1]) b.put('2431', BROWN, at, 0, { on: b.surface(frame, nth(outward, 0)), turn: 1, level: 0 });
   }
   walls(8, 'WWW.WW.W.W', 'WW.W');
-  // The door's handle.
-  for (const [z, turn] of [[3, 0], [8, 2]] as const) b.put('26047', BROWN, 0, 0, { on: b.surface(b.put('87087', WHITE, x0 + 3, z, { level: 8, turn }), outward), level: 0, turn: z === 3 ? 1 : 3 });
+  // The door's knob.
+  for (const [z, turn] of [[3, 0], [8, 2]] as const) b.put('20482', 14, 0, 0, { on: b.surface(b.put('87087', WHITE, x0 + 3, z, { level: 8, turn }), outward), level: 0 });
   for (const [z, turn] of [[3, 0], [8, 2]] as const) for (const x of [6, 8]) {
     const hole = b.put('87087', WHITE, x0 + x, z, { level: 8, turn });
     b.put('98138', YELLOW, 0, 0, { on: b.surface(hole, outward) });
@@ -354,12 +356,20 @@ function island(b: Builder): void {
   course(b, 8, ['........K', '........K', row(9, 'K'), row(9, 'K'), '........K', '........K'], C, { x: 2, z: 3 });
   for (const x of [2, 6]) { b.put('43713', GRAY, x, -1, { level: 8 }); b.put('43713', GRAY, x, 7, { level: 8, turn: 2 }); }
   b.step('Earth');
-  for (const x of [3, 7]) for (const z of [-2, 10]) b.put('4871', BROWN, x, z, { level: 11 });
+  for (const x of [3, 7]) for (const z of [-2, 10]) {
+    b.put('4871', BROWN, x, z, { level: 11 });
+    // Plates fill its hollow, which would show from the side.
+    if (z < 0) for (const level of [12, 13]) b.put('3022', GRAY, x, z + 1, { level });
+    else b.put('3022', BLACK, x, z + 1, { level: 12 });
+  }
   for (const z of [3, 5, 7]) b.put('4871', BROWN, -1, z, { level: 11, turn: 1 });
   for (const x of [3, 5, 7, 9]) for (const z of [2, 6]) b.put('3001', BLACK, x, z, { level: 11, turn: 1 });
   for (const z of [1, 9]) b.put('3003', BLACK, 0, z, { level: 11 });
   b.step('Soil');
-  course(b, 14, overhang(b, 14, SOIL, EARTH, FLAT, [BROWN, BLACK, GRAY, LIGHT], -4, -3), { ...C, g: [2, 72, 71, 0, 70, 3, 14] }, { kinds: PLATES, x: -4, z: -3, tries: 400 });
+  // The front edge is what the eye meets first: brown, before the other plates are dealt out.
+  b.put('3795', BROWN, 2, -3, { level: 14 });
+  const soil = SOIL.map((line, z) => (z < 2 ? line.slice(0, 6) + row(6, '.') + line.slice(12) : line));
+  course(b, 14, overhang(b, 14, soil, EARTH, FLAT, [BROWN, BLACK, GRAY, LIGHT], -4, -3), { ...C, g: [2, 72, 71, 0, 70, 3, 14] }, { kinds: PLATES, x: -4, z: -3, tries: 400 });
   b.step('Grass');
   course(b, 15, overhang(b, 15, GRASS, SOIL, TURF, [27], -4, -3), C, { x: -4, z: -3, tries: 400 });
   b.step('A tree');
@@ -371,14 +381,14 @@ function island(b: Builder): void {
   const body = b.place('76382puj', RED, above(32));
   b.place('3626cp76', 14, above(56));
   b.place('87991', 19, above(56));
-  const rod = held(b, body, '3957b', WHITE, 14);
+  const rod = held(b, body, '71505', BLACK, ROD.grip);
   // The line hangs from the rod's tip at a right angle, with a red float at its end.
   const rodAxis = column(rod.rotation, 1);
   const fall = scale([0, 1, 0], 1 / Math.hypot(rodAxis[0], rodAxis[2]));
   const down = add(fall, scale(rodAxis, -dot(fall, rodAxis)));
   const side = cross(down, rodAxis);
   const hang: Mat3 = [side[0], down[0], rodAxis[0], side[1], down[1], rodAxis[1], side[2], down[2], rodAxis[2]];
-  const tip = add(rod.position, scale(rodAxis, -80));
+  const tip = add(rod.position, scale(rodAxis, -ROD.tip));
   b.place('3484', BROWN, { rotation: hang, position: tip });
   b.place('59900', RED, { rotation: hang, position: add(tip, scale(down, 22)) });
   b.put('3062b', BROWN, 7, 1, { level: 18 });
@@ -387,7 +397,7 @@ function island(b: Builder): void {
   b.put('3068b', RED, 7, 1, { level: 27 });
   // His bucket, with water in it.
   b.put('3062b', LIGHT, 4, -1, { level: 18 });
-  b.put('98138', BLUE, 4, -1, { level: 21 });
+  b.put('98138', 1, 4, -1, { level: 21 });
   b.step('Flowers');
   for (const [x, z] of [[-2, 2], [9, 9], [0, 9], [8, 11], [3, 5], [-2, 7]] as const) b.put('24866', GREEN, x, z, { level: 18 });
   for (const [x, z] of [[0, 4], [6, 12], [9, 7], [2, 11]] as const) b.put('32607', GREEN, x, z, { level: 18 });
