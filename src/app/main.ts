@@ -5,10 +5,10 @@ import { PartStore } from '../render/scene.ts';
 import { FOV, STUDIO_BACKDROP, type Area, type Backdrop } from '../render/studio.ts';
 import { axes, type View } from '../render/views.ts';
 import type { Vec3 } from '../transform.ts';
-import { flattenBuild, type PlacedPart } from '../format/build.ts';
+import { flattenBuild, type PlacedPart } from '../format/flatten.ts';
 import { bookletPages, piecesOn, type Item, type Page } from './booklet.ts';
 import { chooseView, orbitAround, PAGE_VIEWS, pagesToFit, sightScore, type Orbit } from './camera.ts';
-import { loadData, loadWays, savePlace, type AppData } from './data.ts';
+import { loadData, loadWays, savePlace, type AppData, type Where } from './data.ts';
 import { colorName, lengthOf, sizeOf } from './labels.ts';
 import { arrowLengthFor, comesFromBehind, cornersOfMoves, movesOn } from './moves.ts';
 import { Stage, type Showing } from './stage.ts';
@@ -22,8 +22,7 @@ const FINISHED_VIEW: View = { azimuth: 35, elevation: 24 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-/** Whether the home shows this build, and not `npm run app` a single file. */
-const IN_HOME = location.pathname.startsWith('/builds/');
+const WHERE = document.body.dataset['where'] as Where | undefined;
 /** Until the real picture is there: a missing one would be laid out as text, and move the rest when it comes. */
 const EMPTY = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
 /** Of the width of the window. */
@@ -289,7 +288,7 @@ function start(data: AppData): Stage {
     stage.backdrop = p.assembly ? ASIDE : STUDIO_BACKDROP;
     // Where everything is new, marking it says nothing.
     if (shown?.page !== page) turned = false;
-    if (IN_HOME && saved !== page) savePlace((saved = page) + 1, pages.length);
+    if (WHERE === 'home' && saved !== page) savePlace((saved = page) + 1, pages.length);
     const { other, ...own } = viewOf(page);
     const side = turned && other ? other : own;
     const showing: Showing = { itemOf, moves, through: side.hidden, outlines: p.step > 0 };
@@ -325,7 +324,7 @@ function start(data: AppData): Stage {
   };
 
   $('title').textContent = document.title = build.title;
-  $('leave').hidden = !IN_HOME;
+  $('leave').hidden = WHERE === undefined;
   $('authors').textContent = `${data.authors.join(', ')}.`;
   $<HTMLInputElement>('progress').max = String(pages.length);
   $('back').onclick = () => go(page - 1);

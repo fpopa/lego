@@ -1,0 +1,36 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Sunk brick",
+  "description": "A brick pushed halfway into the one below it. Made to fail the collision rule.",
+  "steps": [
+    {
+      "add": [
+        {
+          "id": "lower",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "sunk",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            40,
+            -13,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

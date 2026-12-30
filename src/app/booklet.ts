@@ -1,5 +1,6 @@
 /** The pages of an instruction booklet, worked out from a build. No drawing here. */
-import { flattenBuild, isAssembly, type Build, type PlacedPart, type Placement, type Step, type Yours } from '../format/build.ts';
+import type { Build, Placement, Step, Yours } from '../format/build.ts';
+import { flattenBuild, isAssembly, type PlacedPart } from '../format/flatten.ts';
 
 /** What one page puts on, for the parts box: a part in one color, or a finished sub-assembly. */
 export type Item = ({ readonly part: string; readonly color: number; readonly yours?: Yours } | { readonly assembly: string }) & {

@@ -265,7 +265,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
       if (rest === 'steps') {
         const file = readFileSync(join(server.config.root, 'index.html'), 'utf8');
         const step = places.of(name, bookletPages(found.build).length);
-        const page = await server.transformIndexHtml(path, step === undefined ? file : file.replace('<body ', `<body data-place="${step}" `));
+        const page = await server.transformIndexHtml(path, file.replace('<body ', `<body data-where="home" ${step === undefined ? '' : `data-place="${step}" `}`));
         return void response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(page);
       }
       if (rest === DATA_PATH || rest === WAYS_PATH) return answers.send(response, rest, found.build);

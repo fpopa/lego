@@ -1,0 +1,50 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Three gold bricks",
+  "description": "Bricks in a color that no box had. Made to fail the inventory rule.",
+  "steps": [
+    {
+      "add": [
+        {
+          "id": "one",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "gold-1",
+          "part": "3001",
+          "color": 297,
+          "position": [
+            0,
+            -24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "gold-2",
+          "part": "3001",
+          "color": 297,
+          "position": [
+            0,
+            -48,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}
