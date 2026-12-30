@@ -321,7 +321,7 @@ function judgedLine(builds: readonly SiteBuild[]): Html | false {
   const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged }])).sort((a, b) => b.score - a.score);
   if (judged.length === 0) return false;
   const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
-  const start = judged.every(({ score }) => score < AIM) ? 'Those shown on this page fall short of the aim too, if by less' : 'Of those shown on this page';
+  const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this page that were judged' : 'Those shown on this page'} fall short of the aim too, if by less` : 'Of those shown on this page';
   const rest = builds.length - judged.length;
   return html`<p>${start}: judges gave ${scores}.${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
 }

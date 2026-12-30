@@ -4,6 +4,8 @@
      requests are not billed. The address is in settings.ts too. */
   "name": "lego-showcase",
   "compatibility_date": "2026-12-01",
+  /* Tell Cloudflare nothing about how this tool is used. */
+  "send_metrics": false,
   "routes": [{ "pattern": "lego.filippopa.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",

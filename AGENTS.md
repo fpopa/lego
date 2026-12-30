@@ -28,6 +28,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own; `--list` by shape and color, `--mine` for the sets in use in the app. Described in `docs/inventory.md` |
 | `npm run site -- --serve` | Writes the showcase page as static files into `site/dist/` and shows it on this computer. Puts nothing online. Described in `docs/site.md` |
+| `npm run site:deploy` | Puts the showcase page online. Only when the owner says so |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
 
 ## Layout
