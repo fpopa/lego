@@ -1,6 +1,6 @@
 import type { WayIn } from '../checker/order.ts';
 import { boxOf, type Box, type Move, type NewItem } from '../render/marks.ts';
-import { pieceCorners } from '../render/model.ts';
+import { pieceCorners, shapeId } from '../render/model.ts';
 import { PartStore } from '../render/scene.ts';
 import { FOV, STUDIO_BACKDROP, type Area, type Backdrop } from '../render/studio.ts';
 import { axes, type View } from '../render/views.ts';
@@ -188,7 +188,9 @@ function start(data: AppData): Stage {
     const kind = 'part' in item ? data.names[item.part]! : build.assemblies![item.assembly]!.title;
     const color = 'part' in item ? colorNames.get(item.color)! : undefined;
     const li = document.createElement('li');
-    li.title = color === undefined ? kind : `${kind}, ${color}`;
+    // The picture lacks the print, so without this one would look for a plain piece.
+    const look = 'part' in item && item.yours?.look !== undefined ? `Yours has ${item.yours.look}` : undefined;
+    li.title = [kind, color, look].filter((t) => t !== undefined).join(', ');
     const image = document.createElement('img');
     image.src = EMPTY;
     image.classList.add('waiting');
@@ -204,13 +206,14 @@ function start(data: AppData): Stage {
     const line = add(li, 'div', 'count', '');
     add(line, 'strong', '', `${item.count}×`);
     if ('part' in item) {
-      const { min, max } = data.parts[item.part]!.bounds;
+      const { min, max } = data.parts[shapeId(item)]!.bounds;
       const length = lengthOf(kind, Math.max(...max.map((m, i) => m - min[i]!)));
       const size = sizeOf(kind);
       if (length !== undefined) add(line, 'span', 'length', length).title = `As long as ${length} studs`;
       else if (size !== undefined) add(line, 'span', 'size', size);
     }
     add(li, 'div', 'color', color ?? kind);
+    if (look !== undefined) add(li, 'div', 'look', look);
     // Larger parts look larger, but not by as much as they are.
     const { width, height } = thumbs.size(item);
     const longer = Math.max(width, height);

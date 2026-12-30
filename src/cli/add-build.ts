@@ -28,9 +28,10 @@ try {
     inventory: new Stock(library, openCatalog()).all(sets).lines,
     ...(preview ? { shelf: PREVIEW, anyway: true, aboutFrom: join(SHELF, name) } : { shelf: SHELF }),
   });
-  for (const { rule, verdict, summary, findings } of report.rules) {
+  for (const { rule, verdict, summary, findings, accepted } of report.rules) {
     console.log(`${rule}: ${verdict}. ${summary}`);
     for (const f of findings) console.log(`  ${f.verdict}: ${f.message}`);
+    if (rule === 'inventory') for (const a of accepted) console.log(`  accepted: ${a.message}`);
   }
   console.log(`\n${written.length === 0 ? 'Nothing written: every rule has to pass.' : `Written: ${written.join(', ')}`} (${((performance.now() - started) / 1000).toFixed(1)} s)`);
   if (report.verdict !== 'pass') process.exitCode = 1;

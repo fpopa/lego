@@ -6,7 +6,7 @@ import type { PlacedPart } from '../format/build.ts';
 import type { Vec3 } from '../transform.ts';
 import { boxOf, tellApart, type Box, type Move, type NewItem } from './marks.ts';
 import { arrow, depthOnly, edgeLines, letsThrough, plastic, shadowOnly, transparent, type MarkUniforms } from './materials.ts';
-import { pieceCorners, type PartShape, type PartShapes, type RenderModel } from './model.ts';
+import { pieceCorners, shapeId, type PartShape, type PartShapes, type RenderModel } from './model.ts';
 
 /** Real bricks are a hair smaller than their grid. The gap, on each side in LDU, shows where parts meet. */
 const GAP = 0.12;
@@ -151,7 +151,8 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, { it
   const flip = new THREE.Matrix4().makeRotationX(Math.PI);
   const groups = new Map<string, { part: string; color: number; to: THREE.Group; matrices: THREE.Matrix4[]; items: string[] }>();
   for (const piece of pieces) {
-    const { part, color, position: p, rotation: r } = piece;
+    const { color, position: p, rotation: r } = piece;
+    const part = shapeId(piece);
     const { min, max } = store.parts[part]!.bounds;
     const matrix = new THREE.Matrix4()
       .set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1)

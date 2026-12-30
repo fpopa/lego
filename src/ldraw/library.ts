@@ -25,6 +25,18 @@ export interface PartInfo {
   readonly author?: string;
 }
 
+/** LDraw's arms and hands, right and left. */
+const LIMBS = [['3818.dat', '3819.dat'], ['3820.dat']];
+
+/** A torso whose arms and hands have these colors, as text. An empty one leaves them as they are. */
+function recolored(torso: LDrawFile, colors: readonly string[]): LDrawFile {
+  const lines = torso.lines.map((line) => {
+    const color = line.kind === 'ref' ? colors[LIMBS.findIndex((files) => files.includes(line.file))] : undefined;
+    return color ? { ...line, color: Number(color) } : line;
+  });
+  return { ...torso, lines };
+}
+
 export class Library implements PieceCatalog {
   readonly #files: LibraryFiles;
   /** Undefined: looked for, and not there. */
@@ -77,6 +89,7 @@ export class Library implements PieceCatalog {
   }
 
   /**
+   * Of a part, or of a torso with arms and hands in colors of their own: "76382@71@14" (`recolored`).
    * Throws when the library has no such part. "fine" draws round shapes with 48 sides in place of 16,
    * for pictures. The two differ slightly on curves, so facts about a part come from "normal".
    */
@@ -84,11 +97,13 @@ export class Library implements PieceCatalog {
     const key = `${detail} ${id}`;
     let g = this.#geometry.get(key);
     if (!g) {
-      const load =
+      const [part, ...limbs] = id.split('@') as [string, ...string[]];
+      const find =
         detail === 'fine'
           ? (name: string) => this.#find(`48/${name}`) ?? this.#load(name)
           : (name: string) => this.#load(name);
-      this.#geometry.set(key, (g = buildGeometry(`${id}.dat`, load)));
+      const load = limbs.length === 0 ? find : (name: string) => (name === `${part}.dat` ? recolored(find(name), limbs) : find(name));
+      this.#geometry.set(key, (g = buildGeometry(`${part}.dat`, load)));
     }
     return g;
   }

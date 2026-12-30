@@ -49,5 +49,6 @@ for (const rule of report.rules) {
     console.log(`  ${f.verdict}: ${f.message} [${where.join('; ')}]`);
   }
   if (rule.findings.length > SHOWN) console.log(`  and ${rule.findings.length - SHOWN} more`);
+  if (rule.rule === 'inventory') for (const a of rule.accepted) console.log(`  accepted: ${a.message}`);
 }
 process.exitCode = failed ? 1 : 0;
