@@ -5,7 +5,7 @@ import { GAP } from './contact.ts';
 import { DIRECTIONS, linkOf, type Link } from './connection.ts';
 import { clipMouth, type Mate } from './mate.ts';
 import { list, report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
-import type { Pair, Piece, Scene } from './scene.ts';
+import type { Box, Pair, Piece, Scene } from './scene.ts';
 import { across } from './statics.ts';
 import { stepName, type Item, type Stages } from './stages.ts';
 
@@ -82,6 +82,10 @@ class Order {
   readonly #near: Map<Piece, Piece[]>;
   readonly #owner = new Map<Piece, Item>();
   readonly #collisions = new Map<string, boolean>();
+  readonly #blocking = new Map<string, boolean>();
+  /** By step: the items that have something wrong with them as the build is. */
+  readonly #wrong = new Map<number, ReadonlySet<Item>>();
+  #main: ReadonlySet<Item> | undefined;
 
   constructor(stages: Stages) {
     this.#stages = stages;
@@ -133,10 +137,16 @@ class Order {
     return item.pieces.some((p) => p.box.max[1] >= table - GAP && this.#scene.footprint(p).level >= table - GAP);
   }
 
-  /** The first later step after which an item hangs together with something that was there before it, or came with it. */
+  /**
+   * The first later step after which an item hangs together with the rest: with the pieces that are
+   * there and end up in the build's main part, or, if there are none, with anything. Pieces that
+   * nothing ever joins to the main part are no reason to refuse the others.
+   */
   #joinedLater(item: Item, i: number): number | undefined {
     const { steps } = this.#stages;
-    const rest = new Set(steps.slice(0, i + 1).flat().filter((x) => x !== item));
+    this.#main ??= this.#findMain();
+    if (!this.#main.has(item)) return undefined;
+    const rest = new Set(steps.slice(0, i + 1).flat().filter((x) => x !== item && this.#main!.has(x)));
     for (let k = i + 1; k < steps.length; k++) {
       const present = new Set(steps.slice(0, k + 1).flat());
       const reached = new Set([item]);
@@ -148,13 +158,33 @@ class Order {
             if (!present.has(owner) || reached.has(owner)) continue;
             const link = this.#link(own, other);
             if (!link || link.basis === 'possible') continue;
-            if (rest.has(owner)) return k;
+            if (rest.size === 0 || rest.has(owner)) return k;
             reached.add(owner);
           }
         }
       }
     }
     return undefined;
+  }
+
+  /** The items that hang together in the finished build; of several such groups the largest. */
+  #findMain(): ReadonlySet<Item> {
+    const left = new Set(this.#stages.steps.flat());
+    let main = new Set<Item>();
+    for (const start of left) {
+      const group = new Set([start]);
+      for (const x of group) {
+        left.delete(x);
+        for (const own of x.pieces) {
+          for (const other of this.#near.get(own)!) {
+            const link = this.#link(own, other);
+            if (link && link.basis !== 'possible') group.add(this.#owner.get(other)!);
+          }
+        }
+      }
+      if (group.size > main.size) main = group;
+    }
+    return main;
   }
 
   /** New items that nothing holds: neither what stands nor another item of the step. */
@@ -338,12 +368,21 @@ class Order {
       if (studs && ahead <= STUD) return false;
       tolerance = studs ? JOINT_TOLERANCE : SQUEEZE;
     }
-    if (!this.#scene.blocks(other, piece, way, tolerance, distance)) return false;
+    if (!sweepsOver(piece.box, other.box, way) || !this.#blocks(other, piece, way, tolerance, distance)) return false;
     // Locked by shape alone, as a tire on its rim, or not described: it bends or snaps in a way nobody wrote down.
     return pair === undefined || pair.mates.length > 0 || this.#link(piece, other) === undefined;
   }
 
   /** Advice for an item that joins nothing yet: the step in which it would. */
+  /** The scene's answer. For pieces in their places it is kept by number, since looking it up by place takes longer than most else here. */
+  #blocks(other: Piece, piece: Piece, way: Vec3, tolerance: number, distance: number): boolean {
+    if (piece !== this.#scene.pieces[piece.index]) return this.#scene.blocks(other, piece, way, tolerance, distance);
+    const key = `${piece.index} ${other.index} ${tolerance} ${distance} ${way[0]} ${way[1]} ${way[2]}`;
+    let found = this.#blocking.get(key);
+    if (found === undefined) this.#blocking.set(key, (found = this.#scene.blocks(other, piece, way, tolerance, distance)));
+    return found;
+  }
+
   #whenJoined(item: Item, i: number): string {
     const { steps } = this.#stages;
     for (let k = i + 1; k < steps.length; k++) {
@@ -375,7 +414,8 @@ class Order {
     const moved = steps.map((s, k) => (k === from ? s.filter((x) => x !== item) : k === to ? [...s, item] : s));
     for (let k = Math.min(from, to); k <= Math.max(from, to); k++) {
       const wrong = (s: Steps): Set<Item> => new Set([...this.#loose(s, k), ...this.#blocked(s, k)].map((x) => x.item));
-      const before = wrong(steps);
+      const before = this.#wrong.get(k) ?? wrong(steps);
+      this.#wrong.set(k, before);
       if ([...wrong(moved)].some((x) => x === item || !before.has(x))) return false;
     }
     return true;
@@ -412,4 +452,17 @@ function flip([x, y, z]: Vec3): Vec3 {
 /** The farthest a piece's box reaches in a direction. */
 function farthest({ box }: Piece, way: Vec3): number {
   return [0, 1, 2].reduce((sum, k) => sum + Math.max(way[k]! * box.min[k]!, way[k]! * box.max[k]!), 0);
+}
+
+/** Whether a box that leaves along `way` can meet another at all: seen along the way, they have to cover each other. */
+function sweepsOver(a: Box, b: Box, way: Vec3): boolean {
+  return across(way).every((side) => {
+    const [p, q] = [reach(a, side), reach(b, side)];
+    return p[0] < q[1] && q[0] < p[1];
+  });
+}
+
+function reach({ min, max }: Box, d: Vec3): [number, number] {
+  const ends = ([0, 1, 2] as const).map((k) => [d[k] * min[k], d[k] * max[k]] as const);
+  return [ends.reduce((sum, [p, q]) => sum + Math.min(p, q), 0), ends.reduce((sum, [p, q]) => sum + Math.max(p, q), 0)];
 }

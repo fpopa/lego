@@ -39,7 +39,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
 | `src/design/` | Placing parts by joining them: `builder.ts`, and whole layers of bricks in `courses.ts` |
 | `designs/` | Designs in code, each with the build file it makes |
-| `src/data/` | The download, opening the library from disk, and part shapes kept ready for the app |
+| `src/data/` | The download, opening the library from disk, and what is kept there to be quicker the next time: part shapes for the app, answers of the checker |
 | `src/home/` | The home: your list of sets, the pages as HTML, pictures of sets, adding a build, and the rule for which builds may appear. Node only. Described in `docs/home.md` |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
 | `src/app/` | What runs in the browser: the page of a build (steps, camera, parts box), and the style and small script of the home |
