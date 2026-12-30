@@ -5,6 +5,9 @@ import puppeteer, { type Browser } from 'puppeteer-core';
 import { pack, type RenderModel } from '../render/model.ts';
 import type { PictureRequest } from '../render/page.ts';
 
+/** Bytes in one message. Chrome closes without a word when one is longer than about 100 MB, and thousands of pieces are. */
+const PART = 24 * 2 ** 20;
+
 /** PNG files, or JPEG ones, one per shot, or a single contact sheet when the request has `columns`. */
 export async function takePictures(model: RenderModel, request: PictureRequest): Promise<Buffer[]> {
   const bundle = await build({
@@ -23,7 +26,11 @@ export async function takePictures(model: RenderModel, request: PictureRequest):
     });
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-    const pictures = await page.evaluate((m, r) => globalThis.takePictures(m, r), Buffer.from(pack(model)).toString('base64'), request);
+    const packed = Buffer.from(pack(model));
+    for (let at = 0; at < packed.length; at += PART) {
+      await page.evaluate((part, start, length) => globalThis.receive(part, start, length), packed.toString('base64', at, at + PART), at, packed.length);
+    }
+    const pictures = await page.evaluate((r) => globalThis.takePictures(r), request);
     // A shader that does not compile only logs, and leaves its parts out of the picture.
     if (errors.length > 0) throw new Error(`Chrome reported:\n${errors.join('\n')}`);
     return pictures.map((url) => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));

@@ -6,6 +6,7 @@ export const NAME = 'On hand';
 
 const PLACES = [
   ['Builds', '/'],
+  ['Pieces', '/pieces'],
   ['Sets', '/sets'],
 ] as const;
 

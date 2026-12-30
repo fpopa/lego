@@ -104,7 +104,7 @@ ${missing.length > 0 && missingPart(b)}
 ${others.length > 0 && html`<section class="views">${others.map(({ file }, i) => html`<figure>${picture(b, file, about.pictures[i]!.caption, true)}<figcaption>${about.pictures[i]!.caption}</figcaption></figure>`)}</section>`}
 <section class="facts">
   <div><h2>What it is made of</h2>
-    <ul class="colors">${colors.map(({ value, name, count }) => html`<li><i style="background: ${value}"></i>${name} <span>${figures(count)}</span></li>`)}</ul>
+    ${colorList(colors)}
   </div>
   <div>
     ${boxes.length > 0 && html`<h2>Boxes to open</h2><ul class="plainly">${boxes.map((s) => html`<li>${s.name} <span>${s.set}${s.boxes > 1 && `, ${counted(s.boxes, 'box', 'boxes')}`}</span></li>`)}</ul>`}
@@ -114,6 +114,18 @@ ${others.length > 0 && html`<section class="views">${others.map(({ file }, i) =>
   </div>
 </section>`,
   );
+}
+
+/** So many colors are shown at once, when there are several more. */
+const MAIN_COLORS = 8;
+
+function colorList(colors: readonly ColorShare[]): Html {
+  const item = ({ value, name, count }: ColorShare): Html => html`<li><i style="background: ${value}"></i>${name} <span>${figures(count)}</span></li>`;
+  const sorted = [...colors].sort((a, b) => b.count - a.count);
+  if (colors.length <= MAIN_COLORS + 2) return html`<ul class="colors">${sorted.map(item)}</ul>`;
+  const [main, rest] = [sorted.slice(0, MAIN_COLORS), sorted.slice(MAIN_COLORS)];
+  return html`<ul class="colors">${main.map(item)}</ul>
+    <details><summary>${rest.length} more colors, ${amount(rest.reduce((n, c) => n + c.count, 0), 'piece')}</summary><ul class="colors">${rest.map(item)}</ul></details>`;
 }
 
 function acts({ name, missing, steps, step }: BuildOnPage): Html {

@@ -15,9 +15,9 @@ it('ranks the rainbow first, then white to black', () => {
   expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
 });
 
-it('lays every piece on the table, none on another, the longer side along the row', () => {
+it.each([{}, { dense: true }, { dense: true, graysBehind: true }])('lays every piece on the table, none on another, the longer side along the row: %j', (options) => {
   const items = COLORS.flatMap((_, color) => [{ part: '40x20', color, count: 9 }, { part: '20x80', color, count: 5 }, { part: '20x20', color, count: 7 }]);
-  const placed = layOut(items, table);
+  const placed = layOut(items, { ...table, ...options });
   expect(placed).toHaveLength(6 * 21);
   const boxes = placed.map(({ part, position, rotation: r }) => {
     const { min, max } = boundsOf(part);
@@ -30,6 +30,6 @@ it('lays every piece on the table, none on another, the longer side along the ro
   }
   boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect([0, 2].some((k) => a[k]![1] < b[k]![0] || b[k]![1] < a[k]![0])).toBe(true)));
   // The first color is at the back: away from the front, which is at -z.
-  expect(placed[0]!.color).toBe(0);
+  expect(placed[0]!.color).toBe('graysBehind' in options ? 5 : 0);
   expect(placed[0]!.position[2]).toBeGreaterThan(placed.at(-1)!.position[2]);
 });

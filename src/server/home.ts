@@ -6,19 +6,24 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Plugin, ViteDevServer } from 'vite';
 import { bookletPages } from '../app/booklet.ts';
 import { DATA_PATH, WAYS_PATH } from '../app/data.ts';
-import { colorName } from '../app/labels.ts';
+import { colorName, partName } from '../app/labels.ts';
 import type { SetInfo } from '../catalog/contents.ts';
+import type { Line, Unmapped } from '../catalog/inventory.ts';
+import { KINDS } from '../catalog/kinds.ts';
 import { picturesOf } from '../home/about.ts';
 import { buildPage, buildsPage, type BuildOnPage, type ColorShare, type Owned } from '../home/builds-page.ts';
 import type { Html } from '../home/html.ts';
-import { isColored, rankOf } from '../home/layout.ts';
+import { isColored, rankOf, type Laid } from '../home/layout.ts';
 import { lookUp, MySets, type MySet } from '../home/my-sets.ts';
-import { drawable, PIECE, Pictures, RAINBOW } from '../home/pictures.ts';
+import { drawable, Pictures, RAINBOW, TABLES } from '../home/pictures.ts';
+import { piecesPage, type ColorTile, type Found, type PieceTile, type TableOnPage } from '../home/pieces-page.ts';
+import { amountOf, select, totals, type Wanted } from '../home/pieces.ts';
 import { Places } from '../home/places.ts';
 import { setsPage, type ShownSet } from '../home/sets-page.ts';
 import { messagePage } from '../home/shell.ts';
 import { readShelf, SHELF, type Shelf, type ShownBuild } from '../home/shelf.ts';
 import { Stock } from '../home/stock.ts';
+import { fitsOnTable, placesOn } from '../home/table.ts';
 import type { Library } from '../ldraw/library.ts';
 import { BuildAnswers } from './app.ts';
 import { serve, type ServeOptions } from './serve.ts';
@@ -35,9 +40,6 @@ export interface HomeOptions extends ServeOptions {
 export function startHome({ library, catalog, mySets = new MySets(), places = new Places(), shelf = SHELF, ...options }: HomeOptions): Promise<ViteDevServer> {
   return serve(homePages(library, new Stock(library, catalog), mySets, places, resolve(shelf)), options);
 }
-
-/** Longer than this, LDU, and a piece would leave no room for the others in the picture of all. */
-const LARGEST = 400;
 
 function homePages(library: Library, stock: Stock, mySets: MySets, places: Places, folder: string): Plugin {
   const { contents } = stock;
@@ -68,7 +70,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     const missing = stock.shortages(pieces, sets).map(({ part, color, there, users, leftOver }) => ({
       part,
       color,
-      name: library.info(part).name.replace(/\s+/g, ' '),
+      name: partName(library.info(part).name),
       colorName: nameOf(color),
       needed: users.length,
       there,
@@ -104,6 +106,79 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     });
   };
 
+  /** What the picture of all pieces shows. */
+  const onTable = (mine: readonly MySet[]): Laid[] => drawable(stock.all(mine)).filter(({ part }) => fitsOnTable(pictures.shapeOf(part)));
+
+  let laid: { of: string; tables: TableOnPage[] } | undefined;
+  const tablesOf = (mine: readonly MySet[]): TableOnPage[] => {
+    const of = JSON.stringify(mine);
+    if (laid?.of !== of) {
+      const items = onTable(mine);
+      const tables = (['wide', 'tall'] as const).map((name): TableOnPage => {
+        const { width, height } = TABLES[name];
+        return { name, width, height, places: placesOn(items, TABLES[name], library, (part) => pictures.shapeOf(part)) };
+      });
+      laid = { of, tables: items.length > 0 ? tables : [] };
+    }
+    return laid.tables;
+  };
+
+  const pieces = (query: URLSearchParams): Html => {
+    const mine = mySets.all();
+    const inventory = stock.all(mine);
+    const all = select(inventory, {});
+    const tile = (l: Line): PieceTile => ({ part: l.part, color: l.color, name: partName(l.name), colorName: colorName(l.colorName), count: amountOf(l) });
+    const undrawn = (list: readonly Unmapped[]) => list.map((u) => ({ name: u.name, colorName: colorName(u.colorName), count: u.count }));
+    const colorTile = (code: number, count: number): ColorTile => {
+      const { name, value, opacity } = library.colors.get(code)!;
+      return { code, name: colorName(name), value, clear: opacity < 1, count };
+    };
+    const kindsOf = (lines: readonly Line[]) => {
+      const counts = totals(lines, (l) => l.kind);
+      return KINDS.flatMap((kind) => (counts.has(kind) ? [{ kind, count: counts.get(kind)! }] : []));
+    };
+
+    // An empty search is no search.
+    const [code, kind, part, words] = [query.get('color') || undefined, query.get('kind') || undefined, query.get('part') || undefined, query.get('q')?.trim() || undefined];
+    const color = code === undefined ? undefined : Number(code);
+    if (color !== undefined && !library.hasColor(color)) throw new Refused(404, `There is no color ${code}.`);
+    const known = KINDS.find((k) => k === kind);
+    if (kind !== undefined && !known) throw new Refused(404, `There is no kind "${kind}".`);
+    const wanted: Wanted = { ...(color !== undefined && { color }), ...(known && { kind: known }), ...(part !== undefined && { part }), ...(words !== undefined && { words }) };
+    let found: Found | undefined;
+    if (Object.keys(wanted).length > 0) {
+      const own = select(inventory, wanted);
+      const [line] = part !== undefined && color !== undefined ? own.lines : [];
+      if (part !== undefined && !line) throw new Refused(404, `There is no piece ${part} in that color in your sets.`);
+      const from = mine.flatMap(({ set, boxes }) => {
+        const there = line && contents.find(set)?.set === set ? stock.box(set).lines.find((l) => l.part === line.part && l.color === line.color) : undefined;
+        return there && amountOf(there) > 0 ? [{ set, name: contents.find(set)!.name, count: boxes * amountOf(there) }] : [];
+      });
+      const others = line ? select(inventory, { part: line.part }).lines.filter((l) => l.color !== line.color) : [];
+      found = {
+        count: own.count,
+        tiles: own.lines.map(tile),
+        undrawn: undrawn(own.undrawn),
+        kinds: kindsOf(select(inventory, { ...(color !== undefined && { color }), ...(words !== undefined && { words }) }).lines),
+        ...(color !== undefined && { color: colorTile(color, own.count) }),
+        ...(known && { kind: known }),
+        ...(words !== undefined && { words }),
+        ...(line && { piece: { ...tile(line), from: from.sort((a, b) => b.count - a.count), similar: line.similar, others: others.map(tile) } }),
+      };
+    }
+    const large = all.lines.filter((l) => !fitsOnTable(pictures.shapeOf(l.part))).map(tile);
+    pictures.prepare(found ? [...(found.piece ? [found.piece, ...found.piece.others] : found.tiles)] : large);
+    return piecesPage({
+      pieces: inventory.pieces.count,
+      colors: [...totals(all.lines, (l) => l.color)].map(([c, n]) => colorTile(c, n)).sort((a, b) => rankOf(a.value) - rankOf(b.value)),
+      kinds: kindsOf(all.lines),
+      tables: tablesOf(mine),
+      large,
+      undrawn: undrawn(all.undrawn),
+      ...(found && { found }),
+    });
+  };
+
   const putSet = (form: URLSearchParams): string => {
     const [set, count, had] = [form.get('set') ?? '', Number(form.get('boxes') || NaN), Number(form.get('had'))];
     // Whatever is on the list already can be taken off it, also when the catalog lost it.
@@ -119,14 +194,12 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
   /** The address of a picture, or of a file with it. */
   const pictureAt = async (path: string, query: URLSearchParams): Promise<string | undefined> => {
     if (path === '/pictures/colors.png') {
-      const fits = (part: string): boolean => {
-        const { min, max } = library.geometry(part).bounds;
-        return Math.max(max[0] - min[0], max[2] - min[2]) <= LARGEST;
-      };
-      const items = drawable(stock.all(mySets.all())).filter((l) => isColored(library.colors.get(l.color)!.value) && fits(l.part));
+      const items = onTable(mySets.all()).filter((l) => isColored(library.colors.get(l.color)!.value));
       if (items.length === 0) throw new Refused(404, 'There are no colored pieces in your sets.');
       return pictures.of(items, RAINBOW);
     }
+    const size = /^\/pictures\/table-(wide|tall)\.jpg$/.exec(path)?.[1] as keyof typeof TABLES | undefined;
+    if (size !== undefined) return pictures.of(onTable(mySets.all()), TABLES[size]);
     const set = /^\/pictures\/sets\/([\w.-]+)\.png$/.exec(path)?.[1];
     if (set !== undefined) {
       if (contents.find(set)?.set !== set) throw new Refused(404, `The catalog has no set ${set}.`);
@@ -135,7 +208,8 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     const [, part, color] = /^\/pictures\/pieces\/([a-z0-9_-]+)\/(\d+)\.png$/.exec(path) ?? [];
     if (part === undefined) return undefined;
     if (!library.hasPart(part) || !library.hasColor(Number(color))) throw new Refused(404, `There is no piece ${part} in color ${color}.`);
-    return pictures.of([{ part, color: Number(color), count: 1 }], { ...PIECE, page: buildNamed(query.get('for') ?? '').about.page });
+    const build = query.get('for');
+    return pictures.ofPiece(part, Number(color), build === null ? undefined : buildNamed(build).about.page);
   };
 
   const answer = async (server: ViteDevServer, request: IncomingMessage, response: ServerResponse, next: () => void): Promise<void> => {
@@ -158,6 +232,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
       return reply(response, 200, buildsPage(shelf().shown.map((b) => onPage(b, mine)), ownedOf(mine)));
     }
     if (path === '/sets') return reply(response, 200, sets(query));
+    if (path === '/pieces') return reply(response, 200, pieces(query));
     if (name !== undefined) {
       const found = buildNamed(name);
       const mine = mySets.all();
@@ -177,7 +252,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     }
     const picture = await pictureAt(path, query);
     if (picture === undefined) next();
-    else sendPicture(response, picture, 'image/png');
+    else sendPicture(response, picture, picture.endsWith('.jpg') ? 'image/jpeg' : 'image/png');
   };
 
   return {
