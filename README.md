@@ -8,9 +8,9 @@ Tell it which sets you own, and an AI agent designs something new from their pie
 
 **[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md)
 
-## Eight builds so far
+## Nine builds so far
 
-Three of the large ones use only pieces from the same 14 sets, and two others share 15. The three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
+Three of the large ones use only pieces from the same 14 sets, and three others share 15. The three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
 
 ### Number Five and a Half
 
@@ -61,6 +61,16 @@ He asked for one room. Now his tail is in the garden, his belly is over the brea
 | A house with one lodger | Take off his head, and the floors lift off over his neck |
 |---|---|
 | ![A narrow house, open in front: a giraffe stands in it, from the ground floor to its head above the roof](builds/the-lodger/cover.jpg) | ![The giraffe alone in the ground floor, and beside it two floors and the roof, each with a hole](docs/images/large/lodger-floors.jpg) |
+
+### Afraid of the Dark
+
+There are monsters under the bed. Four of them hold it up, and the fifth keeps the lamp on, because they are all afraid of what is up there.
+
+**572 pieces · 104 steps · 16 boxes of 15 sets, [named here](docs/afraid.md)** · [how it is made, and its weak points](docs/afraid.md)
+
+| What they are afraid of has binoculars | Lift the bed off, and they stand there with their arms up |
+|---|---|
+| ![A bed that stands on the fists of monsters; a small blue one hugs a lantern, and on the bed a child looks out with binoculars](builds/afraid-of-the-dark/cover.jpg) | ![Five monsters without the bed, seen from the front and from the back, and the bed without its quilt](docs/images/large/afraid-lifted.jpg) |
 
 ### The Gold Tooth
 
@@ -161,14 +171,14 @@ Looking around, building and checking cost nothing and need no account.
 
 ## Make your own
 
-Three of the large builds here need the 14 sets above. The Day Shift and The Lodger need [15 sets](docs/day-shift.md), and the small ones 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
+Three of the large builds here need the 14 sets above. The Day Shift, The Lodger and Afraid of the Dark need [15 sets](docs/day-shift.md), and the small ones 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
 Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
 
 ## What it does not prove
 
 - **None of the builds has been built with real bricks yet.** The checks are strict, but they are calculations. They look at a build at rest, not at play, and not at whether your fingers fit. [What else they cannot see](docs/checker.md#when-not-to-trust-it)
-- **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the first three large ones came to 3.94, 3.84 and 3.97, The Day Shift to 3.69, and The Lodger to 3.63. No person has judged them that way.
+- **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the first three large ones came to 3.94, 3.84 and 3.97, The Day Shift to 3.69, The Lodger to 3.63, and Afraid of the Dark to 3.41. No person has judged them that way.
 - **New builds do not come at the push of a button.** A good one takes an AI agent, hours, and somebody who looks and decides.
 - **It was tried on one computer**: a Mac with Apple silicon, and Node 26. Linux and Windows have not been tried.
 - **Not every piece is known.** Stickers, some prints and some new parts have no shape in the library. Builds do without them.
