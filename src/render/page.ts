@@ -2,7 +2,7 @@
 import { unpack, type RenderModel } from './model.ts';
 import { buildScene, PartStore } from './scene.ts';
 import { FOV } from './lens.ts';
-import { Studio } from './studio.ts';
+import { Studio, type Area } from './studio.ts';
 import { frame, MARGIN, type View } from './views.ts';
 
 export interface Shot {
@@ -13,6 +13,8 @@ export interface Shot {
   readonly only?: number;
   /** How much of the picture it may fill, up to 1. Without it, nearly all. */
   readonly fill?: number;
+  /** Only so many of the model's first pieces, from where all of them fill the picture: how a build grows. */
+  readonly first?: number;
 }
 
 export interface PictureRequest {
@@ -23,6 +25,10 @@ export interface PictureRequest {
   readonly samples: number;
   /** Pictures per row: all shots go on one sheet. Without it, each shot is a picture of its own. */
   readonly columns?: number;
+  /** So many of the model's first pieces are framed. The others are in the picture as far as they reach into it. */
+  readonly framed?: number;
+  /** The part of the picture that they fill. Without it, all of it. */
+  readonly area?: Area;
   /** The color of the page the picture is for: it has no visible edge there. Without it, a photo studio. */
   readonly page?: string;
   /** For JPEG pictures, with this quality up to 1. Without it, PNG. */
@@ -45,26 +51,29 @@ globalThis.receive = (part, start, length) => {
   packed.set(Uint8Array.fromBase64(part), start);
 };
 
-globalThis.takePictures = ({ shots, width, height, samples, columns, page, jpeg, lines = 1 }) => {
+globalThis.takePictures = ({ shots, width, height, samples, columns, framed, area = { x: 0, y: 0, width, height }, page, jpeg, lines = 1 }) => {
   const canvas = document.createElement('canvas');
   const studio = new Studio(canvas);
-  studio.resize(width, height);
+  studio.resize(width, height, area);
   if (page !== undefined) studio.page = page;
   const model = unpack(packed.buffer) as RenderModel;
   const store = new PartStore(model);
   store.lines.solid.uniforms['strength']!.value = lines;
   let scene = buildScene(model.pieces, store);
-  let shown: number | undefined;
+  // Every piece has eight corners.
+  const corners = scene.corners.slice(0, framed && 8 * framed);
+  let shown: string | undefined;
   studio.show(scene);
-  const take = ({ view, only, fill = 1 }: Shot): HTMLCanvasElement => {
-    if (only !== shown) {
+  const take = ({ view, only, fill = 1, first }: Shot): HTMLCanvasElement => {
+    const wanted = only === undefined && first === undefined ? undefined : `${only} ${first}`;
+    if (wanted !== shown) {
       const old = scene;
-      scene = buildScene(only === undefined ? model.pieces : [model.pieces[only]!], store);
+      scene = buildScene(only === undefined ? model.pieces.slice(0, first) : [model.pieces[only]!], store);
       studio.show(scene);
       old.dispose();
-      shown = only;
+      shown = wanted;
     }
-    studio.look(view, frame(scene.corners, view, FOV, width / height, MARGIN / fill));
+    studio.look(view, frame(only === undefined ? corners : scene.corners, view, FOV, area.width / area.height, MARGIN / fill));
     const total = studio.samplesFor(samples);
     for (let i = 0; i < total; i++) studio.sample();
     studio.present();
