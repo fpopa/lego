@@ -11,7 +11,8 @@ import type { SetInfo } from '../catalog/contents.ts';
 import type { Line, Unmapped } from '../catalog/inventory.ts';
 import { KINDS } from '../catalog/kinds.ts';
 import { picturesOf } from '../home/about.ts';
-import { buildPage, buildsPage, type BuildOnPage, type ColorShare, type Owned } from '../home/builds-page.ts';
+import { buildPage, buildsPage, dismissedPage, type BuildOnPage, type ColorShare, type Owned } from '../home/builds-page.ts';
+import { Dismissed } from '../home/dismissed.ts';
 import type { Html } from '../home/html.ts';
 import { isColored, rankOf, type Laid } from '../home/layout.ts';
 import { lookUp, MySets, type MySet } from '../home/my-sets.ts';
@@ -33,15 +34,16 @@ export interface HomeOptions extends ServeOptions {
   readonly catalog: DatabaseSync;
   readonly mySets?: MySets;
   readonly places?: Places;
+  readonly dismissed?: Dismissed;
   /** The folder with the builds. */
   readonly shelf?: string;
 }
 
-export function startHome({ library, catalog, mySets = new MySets(), places = new Places(), shelf = SHELF, ...options }: HomeOptions): Promise<ViteDevServer> {
-  return serve(homePages(library, new Stock(library, catalog), mySets, places, resolve(shelf)), options);
+export function startHome({ library, catalog, mySets = new MySets(), places = new Places(), dismissed = new Dismissed(), shelf = SHELF, ...options }: HomeOptions): Promise<ViteDevServer> {
+  return serve(homePages(library, new Stock(library, catalog), mySets, places, dismissed, resolve(shelf)), options);
 }
 
-function homePages(library: Library, stock: Stock, mySets: MySets, places: Places, folder: string): Plugin {
+function homePages(library: Library, stock: Stock, mySets: MySets, places: Places, dismissed: Dismissed, folder: string): Plugin {
   const { contents } = stock;
   const pictures = new Pictures(library);
   const answers = new BuildAnswers(library);
@@ -191,6 +193,27 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     return count === 0 ? `/sets?removed=${encodeURIComponent(set)}&had=${had}` : `/sets#set-${encodeURIComponent(set)}`;
   };
 
+  const builds = (query: URLSearchParams): Html => {
+    const [mine, away, { shown }] = [mySets.all(), new Set(dismissed.all()), shelf()];
+    const gone = shown.filter((b) => away.has(b.name));
+    const last = gone.find((b) => b.name === query.get('dismissed'));
+    const rest = shown.filter((b) => !away.has(b.name)).map((b) => onPage(b, mine));
+    return buildsPage(rest, ownedOf(mine), { count: gone.length, ...(last && { last: { name: last.name, title: last.build.title } }) });
+  };
+
+  const dismissedBuilds = (): Html => {
+    const { shown } = shelf();
+    return dismissedPage(dismissed.all().flatMap((name) => shown.filter((b) => b.name === name).map(({ build, about }) => ({ name, title: build.title, about }))));
+  };
+
+  const putBuild = (form: URLSearchParams): string => {
+    const { name } = buildNamed(form.get('build') ?? '');
+    const away = form.get('dismissed');
+    if (away !== 'yes' && away !== 'no') throw new Refused(400, 'A build is dismissed, or it is not.');
+    dismissed.put(name, away === 'yes');
+    return away === 'yes' ? `/?dismissed=${name}` : `/#${name}`;
+  };
+
   /** The address of a picture, or of a file with it. */
   const pictureAt = async (path: string, query: URLSearchParams): Promise<string | undefined> => {
     if (path === '/pictures/colors.png') {
@@ -220,6 +243,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
       if (request.headers.origin !== `http://${request.headers.host}`) throw new Refused(403, 'This did not come from a page of this app.');
       const form = new URLSearchParams(await bodyOf(request));
       if (path === '/sets') return void response.writeHead(303, { Location: putSet(form) }).end();
+      if (path === '/dismissed') return void response.writeHead(303, { Location: putBuild(form) }).end();
       if (name === undefined || rest !== 'place') throw new Refused(404, `There is nothing at ${path}.`);
       const steps = bookletPages(buildNamed(name).build).length;
       const step = Number(form.get('step'));
@@ -227,10 +251,8 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
       places.put(name, { step, of: steps });
       return void response.writeHead(204).end();
     }
-    if (path === '/') {
-      const mine = mySets.all();
-      return reply(response, 200, buildsPage(shelf().shown.map((b) => onPage(b, mine)), ownedOf(mine)));
-    }
+    if (path === '/') return reply(response, 200, builds(query));
+    if (path === '/dismissed') return reply(response, 200, dismissedBuilds());
     if (path === '/sets') return reply(response, 200, sets(query));
     if (path === '/pieces') return reply(response, 200, pieces(query));
     if (name !== undefined) {
@@ -238,7 +260,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
       const mine = mySets.all();
       if (rest === undefined || rest === '') {
         const boxes = stock.boxesFor(found.pieces, mine).map((b) => ({ ...b, set: b.set.replace(/-1$/, ''), name: contents.find(b.set)!.name }));
-        return reply(response, 200, buildPage({ ...onPage(found, mine), boxes, checked: found.report.checked }, ownedOf(mine)));
+        return reply(response, 200, buildPage({ ...onPage(found, mine), boxes, dismissed: dismissed.all().includes(name), checked: found.report.checked }, ownedOf(mine)));
       }
       if (rest === 'steps') {
         const file = readFileSync(join(server.config.root, 'index.html'), 'utf8');

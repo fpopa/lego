@@ -34,6 +34,8 @@ export interface CourseOptions {
   readonly on?: Surface;
   /** How many arrangements to try. */
   readonly tries?: number;
+  /** Refuses pieces with nothing under them, for a floor that spans gaps. */
+  readonly resting?: boolean;
 }
 
 interface Cell {
@@ -65,7 +67,7 @@ export function course(b: Builder, level: number, rows: readonly string[], palet
   let best: { choices: Choice[]; cost: number } | undefined;
   let stuck = '';
   for (let seed = 0; seed < (options.tries ?? 80); seed++) {
-    const found = arrange(cells, below, kinds, b, random(seed + level * 1000), 5 + 4 * (seed % 4));
+    const found = arrange(cells, below, kinds, b, random(seed + level * 1000), 5 + 4 * (seed % 4), options.resting ?? false);
     if (typeof found === 'string') stuck = found;
     else if ( (!best || found.cost < best.cost)) best = found;
   }
@@ -82,7 +84,7 @@ export function course(b: Builder, level: number, rows: readonly string[], palet
 function arrange(
   cells: ReadonlyMap<string, Cell>,
   below: ReadonlyMap<string, string | undefined>,
-  kinds: readonly Kind[], b: Builder, next: () => number, chance: number,
+  kinds: readonly Kind[], b: Builder, next: () => number, chance: number, resting: boolean,
 ): { choices: Choice[]; cost: number } | string {
   const open = new Set(cells.keys());
   const used = new Map<string, number>();
@@ -109,6 +111,7 @@ function arrange(
         if (!keys.every((q) => open.has(q) && cells.get(q)!.letter === letter)) continue;
         const under = keys.map((q) => below.get(q));
         const tied = new Set(under.filter((u) => u !== undefined)).size;
+        if (resting && tied === 0) continue;
         // Single studs tie nothing, and are soon used up.
         const own = 3 + (keys.length === 1 ? 4 : 0) + (tied === 0 ? 6 : 0) - Math.min(tied - 1, 3) * 1.2;
         const score = keys.length * 1.1 - own + next() * chance;

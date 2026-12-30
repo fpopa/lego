@@ -12,6 +12,10 @@ The sets are compared with the build each time a page is opened. When pieces are
 
 As long as there is no build, the first page says so.
 
+"Dismiss" takes a build off the first page, there or on its own page, and "Undo" puts it back at once. "Dismissed builds", at the bottom of the first page, lists them, with a button to bring each one back. Nothing is deleted, and the step where you stopped is kept.
+
+![A build dismissed, and the list of them, on a laptop and a phone](images/home-dismiss.jpg)
+
 ## Your pieces
 
 ![Every piece on one table](images/home-pieces.jpg)
@@ -78,7 +82,7 @@ After a change of the color or a side, run the command again for new pictures; u
 
 What is kept back is named in the terminal, with the reason.
 
-That a build can be built does not make it good. It enters `builds/` in git only after someone who did not design it has judged it beside official sets, and the lead of the work has accepted that verdict. No code checks this.
+A build enters `builds/` in git once it passes the five checks and the lead of the work has checked it. That it can be built does not make it good: the user keeps or dismisses it in the app. Judging it beside official sets informs the design, and is not a condition.
 
 ## How it works
 
@@ -88,4 +92,5 @@ That a build can be built does not make it good. It enters `builds/` in git only
 - `src/home/table.ts` works out where each piece is in the picture of all of them, as outlines in an SVG over it. They find what was tapped, and cut the holes in the veil over the rest.
 - The pictures stand on the page without an edge: `page` in a `PictureRequest` gives them exactly the page's color, and lets shadows end before the picture does.
 - The step where you stopped in each build is in `places.json`, beside the list of sets.
+- The dismissed builds are in `dismissed.json`, beside the list of sets and not in the browser, so every device that opens the app shows the same. Like that list, it is never overwritten when it cannot be read.
 - The name is in one place, `NAME` in `shell.ts`.

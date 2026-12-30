@@ -1,0 +1,47 @@
+{
+  "story": "The country is a quilt, and somebody has to sew the roads into it. A sewing machine puts in the white line, stitch by stitch, and a road crew looks after the seam.",
+  "page": "#a9c8e8",
+  "side": {
+    "angle": 26,
+    "height": 18
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": -14,
+        "height": 14
+      },
+      "caption": "Every white dash is a stitch. Behind the needle the road is still bare."
+    },
+    {
+      "side": {
+        "angle": -58,
+        "height": 16
+      },
+      "caption": "Behind the hand wheel a shaft runs through the arm to a crank in the head, made to move the needle."
+    },
+    {
+      "side": {
+        "angle": 205,
+        "height": 16
+      },
+      "caption": "From behind: the vent of the machine, and the road that is waiting its turn."
+    },
+    {
+      "side": {
+        "angle": 26,
+        "height": 42
+      },
+      "caption": "Under the machine: a lake, a field, a meadow, grain and tulips.",
+      "leaveOut": [
+        "arm"
+      ]
+    }
+  ],
+  "techniques": [
+    "The shaft of the hand wheel ends in a round plate. One of its studs is off the middle, and a short plate leads from it to the needle: a crank.",
+    "The patches that hang over the edge are built sideways, on studs that point out of the lowest bricks.",
+    "The arm and its head are built in the hand, and set onto the pillar in one go."
+  ],
+  "afterwards": "The hand wheel is worked out on the computer and not tried with real bricks. Turn it gently: the joints of the crank are studs, and if one works loose, take off the lid of the head and press them together again. Choose a stitch: there are eight. Your three safety vests have stripes and pockets, where the pictures show them plain."
+}

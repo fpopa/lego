@@ -35,6 +35,8 @@ async function show(answer: Promise<Response>): Promise<Response | undefined> {
   if (words && focused === 'words') next.querySelector('#words')?.replaceWith(words);
   document.querySelector('main')!.replaceWith(next.querySelector('main')!);
   document.title = next.title;
+  // The color at the top is that of the first build.
+  document.body.style.cssText = next.body.style.cssText;
   for (const id of open) document.getElementById(id)?.querySelector('details')?.setAttribute('open', '');
   settle();
   const target = document.getElementById(focused ?? '') ?? ['undo', 'find', 'about'].map((id) => document.getElementById(id)).find((e) => e !== null);
@@ -55,13 +57,16 @@ function fieldsOf(form: HTMLFormElement): URLSearchParams {
 async function send(form: HTMLFormElement): Promise<void> {
   const get = form.method === 'get';
   const response = await show(get ? fetch(addressOf(form)) : fetch(form.action, { method: 'POST', body: fieldsOf(form) }));
-  if (response) history.replaceState(null, '', get ? response.url : '/sets');
+  if (response) history.replaceState(null, '', get ? response.url : location.pathname);
+  // What an undo brought back.
+  if (response && !document.activeElement?.closest('main')) document.getElementById(`dismiss-${fieldsOf(form).get('build')}`)?.focus({ preventScroll: true });
 }
 
 document.addEventListener('submit', (event) => {
   const form = event.target as HTMLFormElement;
-  // From another page the browser goes there.
-  if (new URL(form.action).pathname !== location.pathname) return;
+  const { pathname } = new URL(form.action);
+  // From another page the browser goes there. The home stays: only one build leaves it, or comes back.
+  if (pathname !== location.pathname && !(pathname === '/dismissed' && location.pathname === '/')) return;
   event.preventDefault();
   // When the server is gone, the browser says so better than we could.
   send(form).catch(() => form.submit());

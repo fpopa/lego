@@ -6,9 +6,13 @@ import { findLinks } from '../checker/connection.ts';
 import { Scene } from '../checker/scene.ts';
 import { flattenBuild, type Build, type Placement, type Step } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
+import type { Vec3 } from '../transform.ts';
 
-export function pace(build: Build, library: Library, most: number): Build {
-  const split = (steps: readonly Step[]): Step[] => splitSteps({ ...build, steps: [...steps] }, library, most);
+/** By the title of a step: how far along a line a place is. */
+export type Along = Readonly<Record<string, (at: Vec3) => number>>;
+
+export function pace(build: Build, library: Library, most: number, along: Along = {}): Build {
+  const split = (steps: readonly Step[]): Step[] => splitSteps({ ...build, steps: [...steps] }, library, most, along);
   return {
     ...build,
     steps: split(build.steps),
@@ -18,7 +22,7 @@ export function pace(build: Build, library: Library, most: number): Build {
   };
 }
 
-function splitSteps(build: Build, library: Library, most: number): Step[] {
+function splitSteps(build: Build, library: Library, most: number, along: Along): Step[] {
   const owner = (path: string): string => path.split('/', 1)[0]!;
   const scene = new Scene(flattenBuild(build), library);
   const joined = new Map<string, Set<string>>();
@@ -34,6 +38,17 @@ function splitSteps(build: Build, library: Library, most: number): Step[] {
   const there = new Set<string>();
   const out: Step[] = [];
   for (const step of build.steps) {
+    const line = along[step.title ?? ''];
+    if (line) {
+      const add = inTurn(step.add, line, (p) => step.add.filter((q) => joined.get(p.id)?.has(q.id) && low.get(q.id)! > low.get(p.id)! + 4));
+      for (const p of add) there.add(p.id);
+      for (let i = 0; i < add.length; i += most) {
+        const end = add.length - i <= most + 2 ? add.length : i + most;
+        out.push({ ...step, add: add.slice(i, end) });
+        if (end === add.length) break;
+      }
+      continue;
+    }
     const wait = step.add.map((p, i) => ({ p, i })).sort((a, b) => Math.round(low.get(b.p.id)! - low.get(a.p.id)!) || a.i - b.i).map((w) => w.p);
     while (wait.length > 0) {
       const add: Placement[] = [];
@@ -54,4 +69,17 @@ function splitSteps(build: Build, library: Library, most: number): Step[] {
     }
   }
   return out;
+}
+
+/** From the start of the line to its end, and each piece after all that it stands on. */
+function inTurn(pieces: readonly Placement[], line: (at: Vec3) => number, under: (p: Placement) => readonly Placement[]): Placement[] {
+  const out = new Set<Placement>();
+  const put = (p: Placement): void => {
+    if (out.has(p)) return;
+    for (const q of sorted(under(p))) put(q);
+    out.add(p);
+  };
+  const sorted = (all: readonly Placement[]): Placement[] => [...all].sort((p, q) => line(p.position) - line(q.position));
+  for (const p of sorted(pieces)) put(p);
+  return [...out];
 }

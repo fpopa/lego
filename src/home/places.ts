@@ -1,7 +1,8 @@
 /** At which step the user is in each build, kept beside the list of sets. Node only. */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
+import { keepJson } from './keep.ts';
 import { mySetsPath } from './my-sets.ts';
 
 const place = z.object({ step: z.int().min(1), of: z.int().min(1) }).refine(({ step, of }) => step <= of);
@@ -21,11 +22,7 @@ export class Places {
   }
 
   put(build: string, at: unknown): void {
-    const all = { ...this.#all(), [build]: place.parse(at) };
-    mkdirSync(dirname(this.#path), { recursive: true });
-    const draft = `${this.#path}.${process.pid}.new`;
-    writeFileSync(draft, `${JSON.stringify(all, null, 2)}\n`);
-    renameSync(draft, this.#path);
+    keepJson(this.#path, { ...this.#all(), [build]: place.parse(at) });
   }
 
   /** Unlike the list of sets it is no loss when it cannot be read: one looks for the step again. */

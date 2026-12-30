@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import canal from '../../designs/canal.ts';
 import jukebox from '../../designs/jukebox.ts';
+import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
@@ -60,6 +61,15 @@ test('joins a bar to a clip, a stud to a hole, and a plume to a hollow stud', as
   expect(await verdicts(b)).toEqual(SOUND);
 });
 
+test('what a hand holds is turned by a true rotation, though the direction of the hand is rounded', async () => {
+  const b = builder('76382', '92585');
+  const torso = b.place('76382', 4, { position: [0, 0, 0], rotation: IDENTITY });
+  b.join('92585', 4, isBar, torso, nth(isClip, 0));
+  // `verdicts` reads the build through the format, which takes nothing but rotations.
+  expect(() => parseBuild(b.build('Test', 'Test'))).not.toThrow();
+  expect(await verdicts(b)).toEqual(SOUND);
+});
+
 test('a figure wears what looks different, when the design says so', async () => {
   const from = [{ part: 'torso-pr1', name: 'Torso, Rain Coat Print, White Arms, Yellow Hands', match: 'assembly', count: 1, hands: 14 }];
   const lines = [{ part: '76382', color: 15, count: 0, from }, { part: '3001', color: 4, count: 0, from: [{ ...from[0]!, part: 'brick-pr1' }] }];
@@ -93,6 +103,19 @@ test('a course fills its drawing, and joints do not lie above each other', async
 
 test('a course names the cell it cannot fill', () => {
   expect(() => course(builder('3003'), 0, ['RRR', 'RRR'], { R: 4 })).toThrow('for one at 2, 0 in R, color 4');
+});
+
+test('a course that must rest on something spans a gap, and lays nothing into it', () => {
+  const over = (long: number, resting: boolean): Builder => {
+    const b = builder('3003', '3022', '3020');
+    for (const x of [0, long - 2]) b.put('3003', 4, x, 0, { level: 0 });
+    course(b, 3, ['R'.repeat(long), 'R'.repeat(long)], { R: 4 }, { kinds: [{ part: '3020', long: 4, deep: 2 }, { part: '3022', long: 2, deep: 2 }], resting });
+    return b;
+  };
+  expect(over(6, true).pieces.filter((p) => p.part === '3022' || p.part === '3020').length).toBe(2);
+  // The middle of 12 studs is out of reach of what lies on the ends.
+  expect(() => over(12, true)).toThrow('the stock cannot fill the drawing');
+  expect(() => over(12, false)).not.toThrow();
 });
 
 test('of several colors, a course takes what the stock has', () => {
@@ -139,8 +162,21 @@ test('a long step is split from the bottom up, and each piece joins what is ther
   expect((await checkBuild(build, library)).verdict).toBe('pass');
 });
 
+test('along a line, a wide wall goes on piece by piece, each after what it stands on', async () => {
+  const b = builder('3001');
+  b.step('Wall');
+  // Three bricks at the bottom, and two above that tie them.
+  for (const x of [0, 4, 8]) b.put('3001', 4, x, 0, { level: 0 });
+  for (const x of [2, 6]) b.put('3001', 4, x, 0, { level: 3 });
+  const drawn = b.build('Test', 'Test');
+  const along = pace(drawn, library, 3, { Wall: ([x]) => x });
+  expect(along.steps.flatMap((s) => s.add.map((p) => `${p.position[0] / 20 - 2} ${-p.position[1] / 24 - 1}`)))
+    .toEqual(['0 0', '4 0', '2 1', '8 0', '6 1']);
+  expect((await checkBuild(along, library)).verdict).toBe('pass');
+});
+
 const catalog = openCatalog();
-test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal]] as const)(
+test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -153,9 +189,9 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test('the whale passes all five rules', async () => {
-  const { lines } = countPieces(whale.sets, catalog, library);
-  expect(await five(runDesign(whale, library, new Stock(lines)), lines)).toEqual(ALL);
+test.each([['whale', whale], ['sewing', sewing]] as const)('the %s passes all five rules', async (_, design) => {
+  const { lines } = countPieces(design.sets, catalog, library);
+  expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);
 
 test('the street passes all five rules, also with the hidden house lifted out', async () => {

@@ -43,6 +43,7 @@ nav [aria-current] { text-decoration: underline; text-decoration-thickness: 2.5p
 .pale { background: #fff; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
 .acts .plain { margin-left: 8px; }
+.acts button { min-height: 44px; }
 .plain { padding: 10px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 section { padding: 48px var(--side) 96px; }
@@ -106,6 +107,15 @@ summary::after { content: ''; width: 7px; height: 7px; border: solid; border-wid
 .strip { display: flex; height: 12px; max-width: 400px; border-radius: 6px; overflow: hidden; }
 .strip i { flex: 1 1 0; }
 .share p { margin-top: 12px; font-weight: 600; }
+
+.away { padding: 24px var(--side); }
+.away a { display: inline-block; padding: 10px 0; color: var(--quiet); }
+.dismissed ul { list-style: none; display: grid; gap: 24px; margin-top: 40px; }
+.dismissed li { display: flex; align-items: center; gap: 28px; }
+.dismissed li > a { flex: none; width: clamp(130px, 24vw, 260px); background: var(--page); }
+.dismissed h2 { font-size: clamp(22px, 2.6vw, 32px); }
+.dismissed h2 a { text-decoration: none; }
+.dismissed button { min-height: 44px; }
 
 .opening { padding-bottom: 24px; }
 .opening h1 { max-width: 15em; }

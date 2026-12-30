@@ -1,5 +1,6 @@
 /** A build on its way into the home: checked, photographed, shown and built, in Chrome. */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
@@ -12,6 +13,7 @@ import { flattenBuild, parseBuild } from '../../src/format/build.ts';
 import { launchChrome, openPage } from '../../src/headless/chrome.ts';
 import { without } from '../../src/home/about.ts';
 import { addBuild } from '../../src/home/add-build.ts';
+import { Dismissed } from '../../src/home/dismissed.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Places } from '../../src/home/places.ts';
 import { Stock } from '../../src/home/stock.ts';
@@ -35,7 +37,7 @@ let browser: Browser;
 let server: ViteDevServer;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5600, cache: 'test-builds' });
+  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf, port: 5600, cache: 'test-builds' });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
@@ -92,6 +94,45 @@ it('shows a build once it is added, and keeps the words written for it', async (
   expect(errors).toEqual([]);
 });
 
+it('dismisses a build from the first page, undoes it, and brings it back from the list', async () => {
+  const kept = (): string[] => new Dismissed(join(folder, 'dismissed.json')).all();
+  const { page, errors } = await open('/');
+  await page.click('#dismiss-gate');
+  await page.waitForSelector('#undo');
+  expect([await page.$('.spread'), kept(), await page.evaluate(() => document.activeElement!.id)]).toEqual([null, ['gate'], 'undo']);
+  await page.click('#undo');
+  await page.waitForSelector('.spread');
+  // Without a reload: the keyboard is at the build that came back.
+  expect([await page.$('#undo'), kept(), await page.evaluate(() => document.activeElement!.id)]).toEqual([null, [], 'dismiss-gate']);
+
+  // From its own page, and then with another browser, which shows the same.
+  await page.goto(`${address}/builds/gate`);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#dismiss-gate')]);
+  expect(await page.$('#undo')).not.toBeNull();
+  const { page: other } = await open('/');
+  await Promise.all([other.waitForNavigation({ waitUntil: 'domcontentloaded' }), other.click('a[href="/dismissed"]')]);
+  expect(await other.$eval('.dismissed h2', (e) => e.textContent)).toBe(build.title);
+  await Promise.all([other.waitForNavigation({ waitUntil: 'domcontentloaded' }), other.click('.dismissed button')]);
+  expect([(await other.$$('.spread')).length, kept()]).toEqual([1, []]);
+  expect(errors).toEqual([]);
+});
+
+it('takes a dismissal from a page opened at another address of this Mac, and from no other site', async () => {
+  const send = (host: string, origin: string, body: string): Promise<number> =>
+    new Promise((done, fail) => {
+      const sent = request({ host: '127.0.0.1', port: new URL(address).port, path: '/dismissed', method: 'POST', headers: { Host: host, Origin: origin } }, (r) => (r.resume(), done(r.statusCode!)));
+      sent.on('error', fail).end(body);
+    });
+  // An address from the range that Tailscale gives out.
+  const there = '100.64.0.1:5173';
+  expect(await send(there, `http://${there}`, 'build=gate&dismissed=yes')).toBe(303);
+  expect(await send(there, `http://${there}`, 'build=gate&dismissed=no')).toBe(303);
+  expect(await send(there, 'http://elsewhere.example', 'build=gate&dismissed=yes')).toBe(403);
+  expect(await send(there, `http://${there}`, 'build=gone&dismissed=yes')).toBe(404);
+  expect(await send(there, `http://${there}`, 'build=gate')).toBe(400);
+  expect(new Dismissed(join(folder, 'dismissed.json')).all()).toEqual([]);
+});
+
 it('goes from the page to the steps, and back to where one stopped', async () => {
   const { page, errors } = await open('/builds/gate/steps#1');
   const ready = (): Promise<unknown> => page.waitForFunction(() => 'stage' in globalThis);
@@ -112,7 +153,7 @@ it('goes from the page to the steps, and back to where one stopped', async () =>
 });
 
 it('keeps the packages of the home apart from those of a single build, so that neither empties the folder of the other', async () => {
-  const servers = [await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5650 }), await startApp({ file, library, port: 5650 })];
+  const servers = [await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf, port: 5650 }), await startApp({ file, library, port: 5650 })];
   expect(new Set(servers.map((s) => s.config.cacheDir)).size).toBe(2);
   for (const s of servers) await s.close();
 });

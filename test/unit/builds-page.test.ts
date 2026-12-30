@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { contrast, INK } from '../../src/home/about.ts';
-import { buildPage, buildsPage, type BuildDetails } from '../../src/home/builds-page.ts';
+import { buildPage, buildsPage, dismissedPage, type BuildDetails } from '../../src/home/builds-page.ts';
+import { Dismissed } from '../../src/home/dismissed.ts';
 import { TABLE } from '../../src/home/layout.ts';
 import { Places } from '../../src/home/places.ts';
 
@@ -57,6 +58,34 @@ it('says on the page of a build which pieces are missing, or which boxes to open
   const page = text(buildPage(short, owned));
   expect(page).toMatch(/Two pieces short Everything else is in your sets\. These are not: 1× Brick 2 x 4 Red\. It takes 3, and you have 2\. To spare in Blue\. 1× Brick 2 x 2 Red\. It takes 1, and you have none\./);
   expect(page).not.toContain('Boxes to open');
+});
+
+it('says how many builds are dismissed, and undoes the last', () => {
+  expect(buildsPage([whale], owned).text).not.toContain('href="/dismissed"');
+  const page = buildsPage([whale], owned, { count: 2, last: short });
+  expect(text(page)).toMatch(/Two dismissed builds .*The &lt;Whale&gt; is dismissed\. Undo/);
+  const none = text(buildsPage([], owned, { count: 1 }));
+  expect(none).toMatch(/No build left to show You dismissed the only one\. Nothing is deleted\. See what you dismissed/);
+  expect(text(dismissedPage([whale]))).toMatch(/The &lt;Whale&gt; Bring back/);
+  expect(text(buildPage({ ...whale, dismissed: true }, owned))).toContain('Look around Bring back');
+});
+
+it('keeps the dismissed builds, the last one first, and never overwrites a list it cannot read', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'dismissed-'));
+  try {
+    const file = join(folder, 'deeper', 'dismissed.json');
+    const dismissed = new Dismissed(file);
+    expect(dismissed.all()).toEqual([]);
+    for (const name of ['whale', 'canal', 'whale']) dismissed.put(name, true);
+    expect(new Dismissed(file).all()).toEqual(['whale', 'canal']);
+    dismissed.put('whale', false);
+    expect(dismissed.all()).toEqual(['canal']);
+    writeFileSync(file, '{');
+    expect(() => dismissed.put('whale', true)).toThrow(/dismissed\.json is not a list of dismissed builds, and is left as it is/);
+    expect(readFileSync(file, 'utf8')).toBe('{');
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
 
 it('has the same colors in the code as in the style, and can be read', () => {
