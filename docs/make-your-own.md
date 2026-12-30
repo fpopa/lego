@@ -107,7 +107,7 @@ Optional, and worth it for a build that you want to show. An agent that has work
 
 Ask two judges, each on its own. Here, two judges of the same build were never more than about an eighth of a point apart. Give the designer their reports, not only the scores, and let it mend the first two or three things. After that, more rounds bring less and less.
 
-Our own bar is 4.0 of 5 on average with nothing below 3. The three large builds in this repo came to 3.94, 3.84 and 3.97: close, and still short of it.
+Our own bar is 4.0 of 5 on average with nothing below 3. The first three large builds in this repo came to 3.94, 3.84 and 3.97, and the fourth to 3.69 on its first round: still short of it.
 
 ## 6. Put it into the app
 
@@ -150,7 +150,7 @@ Only what we have seen, all of it with Claude Code:
 |---|---|---|
 | The robot above, 129 pieces, one agent, one go | 10 minutes | About 200,000 tokens, as Claude Code counted them |
 | One judge of the robot, without reference pictures | Under half a minute | $0.23 at the prices of the API |
-| Each of the three large builds, 553 to 840 pieces | About four hours | Not recorded |
+| Each of the first three large builds, 553 to 840 pieces | About four hours | Not recorded |
 
 - The robot is what one go gives: a face one likes, and arms that do not read as arms. The judge gave it 3.1 of 5.
 - The four hours run from the first rough model to the version in the app. They hold several rounds of judging and rebuilding, waits for both, and other agents at work on the same computer.
