@@ -24,7 +24,7 @@ afterAll(async () => {
 });
 
 async function serve(file: string): Promise<string> {
-  const server = await startApp({ file, library, port: 5400 });
+  const server = await startApp({ file, library, port: 5400, cache: 'test-app' });
   servers.push(server);
   return server.resolvedUrls!.local[0]!;
 }

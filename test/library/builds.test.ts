@@ -15,6 +15,7 @@ import { addBuild } from '../../src/home/add-build.ts';
 import { MySets } from '../../src/home/my-sets.ts';
 import { Places } from '../../src/home/places.ts';
 import { Stock } from '../../src/home/stock.ts';
+import { startApp } from '../../src/server/app.ts';
 import { startHome } from '../../src/server/home.ts';
 
 const library = openLibrary();
@@ -34,7 +35,7 @@ let browser: Browser;
 let server: ViteDevServer;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5600 });
+  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5600, cache: 'test-builds' });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
@@ -108,6 +109,12 @@ it('goes from the page to the steps, and back to where one stopped', async () =>
   expect(new URL(page.url()).pathname).toBe('/builds/gate/');
   expect(new Places(join(folder, 'places.json')).of('gate', bookletPages(build).length)).toBe(2);
   expect(errors).toEqual([]);
+});
+
+it('keeps the packages of the home apart from those of a single build, so that neither empties the folder of the other', async () => {
+  const servers = [await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5650 }), await startApp({ file, library, port: 5650 })];
+  expect(new Set(servers.map((s) => s.config.cacheDir)).size).toBe(2);
+  for (const s of servers) await s.close();
 });
 
 it('says which boxes to open, and not one too many', () => {

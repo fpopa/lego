@@ -22,7 +22,7 @@ let server: ViteDevServer;
 beforeAll(async () => {
   mySets.put('60411-1', 2);
   mySets.put('10281-1', 1);
-  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5800 });
+  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5800, cache: 'test-pieces' });
   browser = await launchChrome();
 });
 afterAll(async () => {

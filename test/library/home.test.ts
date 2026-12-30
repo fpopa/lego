@@ -20,7 +20,7 @@ let server: ViteDevServer;
 let browser: Browser;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5500 });
+  server = await startHome({ library: openLibrary(), catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5500, cache: 'test-home' });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
