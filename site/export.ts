@@ -47,10 +47,14 @@ export interface ExportOptions {
   readonly later?: readonly MySet[];
   /** Whether to list what is in each set, on pages of their own and for the switches. */
   readonly setPages?: boolean;
+  /** Whether to show all pieces together. */
+  readonly pile?: boolean;
   readonly repo: string;
   /** With "/" at its end. */
   readonly address: string;
   readonly shelf?: string;
+  /** The name of the build that comes first below the opening. */
+  readonly lead?: string;
   /** Another source of pictures, for tests. */
   readonly pictures?: Pick<SitePictures, 'opening' | 'share' | 'pile' | 'pileOf' | 'set' | 'pieces' | 'photo' | 'growth' | 'small' | 'shapeOf'>;
   readonly say?: (line: string) => void;
@@ -63,13 +67,15 @@ export interface Exported {
   readonly inScripts: Readonly<Record<'viewer' | 'choose', readonly string[]>>;
 }
 
-export async function exportSite({ out, library, catalog, sets: allFirst, later: allLater = [], setPages: withPages = true, repo, address, shelf = SHELF, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
+export async function exportSite({ out, library, catalog, sets: allFirst, later: allLater = [], setPages: withPages = true, pile: withPile = true, repo, address, shelf = SHELF, lead, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
   const root = rootOf(address);
+  if (withPages && !withPile) throw new Error('The switches of the sets work on the table of all pieces: SET_PAGES needs PILE');
   const [first, later] = [allFirst.filter(isInUse), allLater.filter(isInUse)];
   const sets = [...first, ...later];
   const stock = new Stock(library, catalog);
   const pictures = options.pictures ?? new SitePictures(library, stock, sets);
   const builds = buildsFor(shelf, library);
+  if (lead !== undefined && !builds.some((b) => b.name === lead)) throw new Error(`The build that is to come first is not on the page: ${lead}`);
 
   rmSync(out, { recursive: true, force: true });
   const files = new Map<string, number>();
@@ -85,18 +91,20 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   say('Scripts and styles');
   const { viewer, viewerStyle, style, choose, inScripts } = await assets(root, write, withPages);
 
-  say('Pictures of the pile and the sets');
+  say('Pictures of the opening and the pieces');
   const [opening] = builds as [ShownBuild];
-  writePicture('opening', WIDTHS.opening, await pictures.opening(opening, false));
-  writePicture('opening-tall', WIDTHS.openingTall, await pictures.opening(opening, true));
-  write('pictures/share.jpg', await pictures.share(opening));
-  writePicture('pile', WIDTHS.pile, await pictures.pileOf(false));
-  writePicture('pile-tall', WIDTHS.pileTall, await pictures.pileOf(true));
+  writePicture('opening', WIDTHS.opening, await pictures.opening(opening, false, withPile));
+  writePicture('opening-tall', WIDTHS.openingTall, await pictures.opening(opening, true, withPile));
+  write('pictures/share.jpg', await pictures.share(opening, withPile));
+  if (withPile) {
+    writePicture('pile', WIDTHS.pile, await pictures.pileOf(false));
+    writePicture('pile-tall', WIDTHS.pileTall, await pictures.pileOf(true));
+  }
   const pile = pictures.pile();
   const onTable = (['wide', 'tall'] as const).map((shape) => ({ shape, outlines: outlinesOf(pile, placesOn(pile, TABLES[shape], library, (part) => pictures.shapeOf(part)), TABLES[shape]) }));
   const onPage: SiteSet[] = [];
   // Chrome takes a while to start for each, so a few are made side by side.
-  await inParallel(sets, 3, async ({ set }) => writePicture(`set-${set}`, WIDTHS.set, await pictures.set(set)));
+  if (withPages) await inParallel(sets, 3, async ({ set }) => writePicture(`set-${set}`, WIDTHS.set, await pictures.set(set)));
   for (const { set, boxes } of sets) {
     const info = stock.contents.find(set);
     if (info?.set !== set) throw new Error(`The catalog has no set ${set}`);
@@ -120,7 +128,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
       const growth = growthOf(b);
       (await pictures.growth(b, growth.map((g) => g.pieces))).forEach((sizes, i) => writePicture(`${b.name}-growth-${i + 1}`, WIDTHS.small, sizes));
       const counts = taken(pile, b.pieces, library);
-      for (const { shape, outlines } of onTable) write(`pictures/takes-${b.name}-${shape}.svg`, coverOf(outlines, (kind) => counts[kind]!));
+      if (withPile) for (const { shape, outlines } of onTable) write(`pictures/takes-${b.name}-${shape}.svg`, coverOf(outlines, (kind) => counts[kind]!));
       siteBuilds.push(describe(b, growth, library, stock, first, sets));
     }
   } finally {
@@ -139,8 +147,6 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
     faults.push({ rule, says: finding!.message.split(/(?<=\.) (?=[A-Z])/)[0]! });
     writePicture(`fault-${rule}`, WIDTHS.small, (await pictures.small(fault.pieces, [{ view: VIEWS.hero, fill: 0.8 }]))[0]!);
   }
-  const whale = readParts(join(ROOT, 'designs/whale.json'), library);
-  writePicture('whale', WIDTHS.small, (await pictures.small(whale.pieces, [{ view: VIEWS.hero }]))[0]!);
 
   const site: Site = {
     root,
@@ -150,10 +156,11 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
     ...(choose !== undefined && { script: choose }),
     sets: onPage,
     pieces: pieces.count,
+    pile: withPile,
     colors: new Set(lines.filter((l) => l.count + l.similar > 0).map((l) => l.color)).size,
     builds: siteBuilds,
+    ...(lead !== undefined && { lead }),
     faults,
-    whale: { pieces: whale.pieces.length },
     authors: [...authors].sort((a, b) => a.localeCompare(b)),
   };
   write('index.html', indexPage(site).text);

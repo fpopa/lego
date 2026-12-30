@@ -57,11 +57,13 @@ export interface Site {
   readonly sets: readonly SiteSet[];
   readonly pieces: number;
   readonly colors: number;
+  /** Whether all pieces are shown: behind the build in the opening, and on one table. */
+  readonly pile: boolean;
   /** The one that opens the page comes first. */
   readonly builds: readonly SiteBuild[];
+  /** The name of the build that is first in the list below the opening. Without it, the largest one that is left. */
+  readonly lead?: string;
   readonly faults: readonly Fault[];
-  /** The build that was set aside. */
-  readonly whale: { readonly pieces: number };
   /** Who made the shapes of the parts that are in the builds. */
   readonly authors: readonly string[];
 }
@@ -142,6 +144,7 @@ export function indexPage(site: Site): Html {
   const { root, repo, builds, sets, pieces } = site;
   // The one in the opening comes last below it: it has just been seen.
   const [first, ...others] = builds as [SiteBuild, ...SiteBuild[]];
+  const isLead = ({ name }: SiteBuild): boolean => name === site.lead;
   return page(
     site,
     {
@@ -153,7 +156,7 @@ export function indexPage(site: Site): Html {
     html`<section class="opening-scene">
   <picture>
     <source media="${PHONE}" srcset="${srcset(site, 'opening-tall', WIDTHS.openingTall)}" sizes="100vw" width="${SIZES.openingTall[0]}" height="${SIZES.openingTall[1]}">
-    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, made of ${figures(first.pieces)} pieces. Behind it, in rows by color, lie all the pieces it left over.`, 'max(100vw, 150vh)', { late: false })}
+    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, made of ${figures(first.pieces)} pieces.${site.pile ? ' Behind it, in rows by color, lie all the pieces it left over.' : ''}`, 'max(100vw, 150vh)', { late: false })}
   </picture>
   <div class="words">
     <h1>New builds from the bricks you already have</h1>
@@ -161,22 +164,22 @@ export function indexPage(site: Site): Html {
     <div class="acts"><a class="go" href="#builds">See the ${counted(builds.length, 'build')}</a><a class="outline" href="#yours">Use your own sets</a></div>
     <p class="apart">A personal project, not affiliated with the LEGO Group.</p>
   </div>
-  <p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(pieces, 'piece')}. The rest is behind it.</p>
+  <p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(pieces, 'piece')}.${site.pile && ' The rest is behind it.'}</p>
 </section>
 
-<section class="cards" id="builds" aria-label="The builds"><ul>${[...others, first].map((b) => card(site, b))}</ul></section>
+<section class="cards" id="builds" aria-label="The builds"><ul>${[...others.filter(isLead), ...others.filter((b) => !isLead(b)), first].map((b) => card(site, b))}</ul></section>
 
-<section class="brief from-sets" id="sets">
+<section class="${site.pile ? 'brief from-sets' : 'brief'}" id="sets">
   <div><h2>${capital(counted(sets.length, 'set'))}, ${amount(pieces, 'piece')}</h2>
   <p class="lead">Everything above is designed from what is in these boxes.</p>
   <p class="acts"><a class="outline" href="${root}sets/">See the sets</a></p></div>
-  <a href="${root}sets/#pieces" tabindex="-1" aria-hidden="true">${image(site, 'pile', WIDTHS.pile, [TABLES.wide.width, TABLES.wide.height], '', `${PHONE} 100vw, 60vw`)}</a>
+  ${site.pile && html`<a href="${root}sets/#pieces" tabindex="-1" aria-hidden="true">${image(site, 'pile', WIDTHS.pile, [TABLES.wide.width, TABLES.wide.height], '', `${PHONE} 100vw, 60vw`)}</a>`}
 </section>
 
 <section class="brief" id="how">
   <h2>How it works</h2>
   <ol class="stages">${STAGES.map(({ name, brief }) => html`<li><h3>${name}</h3><p>${brief}</p></li>`)}</ol>
-  <p class="acts"><a class="outline" href="${root}how/">See the rules, and what the judges said</a></p>
+  <p class="acts"><a class="outline" href="${root}how/">See the five rules</a></p>
 </section>
 
 <section class="brief" id="yours">
@@ -202,17 +205,17 @@ export function setsPage(site: Site): Html {
   const { sets, pieces, script } = site;
   return page(
     site,
-    { title: `The sets · ${NAME}`, description: `${capital(counted(sets.length, 'set'))} with ${amount(pieces, 'piece')}, laid out by color, and which of them each build takes.`, path: 'sets/', color: TABLE, place: 'sets', script: true },
+    { title: `The sets · ${NAME}`, description: `${capital(counted(sets.length, 'set'))} with ${amount(pieces, 'piece')}, and which builds are made from them.`, path: 'sets/', color: TABLE, place: 'sets', script: true },
     html`<div class="choose">
-<section class="boxes-open">
-  <header><h1>${capital(counted(sets.length, 'set'))}, out of their boxes</h1>
-  <p class="lead">Each picture shows what is in a box, laid out by color.${script !== undefined && ' Tap one to see every piece in it.'}</p>
+<section class="set-list">
+  <header><h1>${capital(counted(sets.length, 'set'))}</h1>
+  <p class="lead">Ordinary sets, most of them small. Every build here is designed from what is in them.${script !== undefined && ' Tap one to see every piece in it.'}</p>
   ${script !== undefined && html`<p class="lead with-switches" hidden>Rather not take a set apart? Switch it off, and see what can still be built.</p>`}
   ${firstLine(site)}</header>
-  <ul>${sets.map((s) => boxOpen(site, s))}</ul>
+  <ul>${sets.map((s) => setLine(site, s))}</ul>
 </section>
 
-${pile(site)}
+${site.pile && pile(site)}
 ${script !== undefined && html`<div class="board unseen"><p role="status"></p><button type="button" class="plain">Use all</button></div>`}
 </div>`,
   );
@@ -223,9 +226,8 @@ export function numberOf(set: string): string {
   return set.replace(/-1$/, '');
 }
 
-function boxOpen(site: Site, s: SiteSet): Html {
-  const inside = html`${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3>`;
-  return html`<li>${site.script === undefined ? inside : html`<a href="${site.root}sets/${numberOf(s.set)}/">${inside}</a>`}<p>${numberOf(s.set)}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p>${site.script !== undefined && switchFor(s, 'Use')}</li>`;
+function setLine(site: Site, s: SiteSet): Html {
+  return html`<li><h2>${site.script === undefined ? s.name : html`<a href="${site.root}sets/${numberOf(s.set)}/">${s.name}</a>`}</h2><p>${numberOf(s.set)}, ${s.year}</p><p class="count">${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p>${site.script !== undefined && switchFor(s, 'Use')}</li>`;
 }
 
 /** Shown by the script, without which it could do nothing. */
@@ -297,12 +299,12 @@ const STAGES = [
   { name: 'Count', brief: 'Your sets become one list of pieces.', full: 'The numbers on the boxes become one list of parts and colors, from an open catalog of sets.' },
   { name: 'Design', brief: 'AI agents design something new from it.', full: 'AI agents get the list, think up what it could become, and write the design as code, piece by piece.' },
   { name: 'Check', brief: 'A program, not an AI, tests five rules.', full: 'A program, not an AI, tests five rules. A build that fails one of them, or that it cannot decide on, is not shown.' },
-  { name: 'Judge', brief: 'Another agent says what is weak.', full: 'An agent that did not design it compares it with official sets, and says what is weak. Then it is reworked, or set aside.' },
+  { name: 'Judge', brief: 'Another agent says what is weak.', full: 'Another agent, which did not design it, compares it with official sets and says what is weak. Then it is reworked.' },
   { name: 'Show', brief: 'You get instructions, step by step.', full: 'The same file becomes the booklet: which pieces to take, where they go, and from which side to look.' },
 ] as const;
 
 export function howPage(site: Site): Html {
-  const { faults, whale, builds } = site;
+  const { faults, builds } = site;
   const grown = builds.find((b) => b.growth.length > 0);
   return page(
     site,
@@ -316,26 +318,9 @@ export function howPage(site: Site): Html {
     const { title, asks, shows } = QUESTIONS[rule];
     return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 35vw, 20vw`)}<h3>${title}</h3><p>${asks}</p><blockquote>${says}</blockquote></li>`;
   })}</ul>
-  <figure class="whale">${image(site, 'whale', WIDTHS.small, SIZES.small, 'A white whale with a lighthouse on its back', `${PHONE} 100vw, 40vw`)}
-  <figcaption><h2>Passing is not enough</h2><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is ${AIM.toFixed(1)}. It was set aside, and the canal street was designed instead.</p>
-  ${judgedLine(builds)}</figcaption></figure>
   ${grown && html`<div class="booklet" style="--page: ${grown.about.page}"><h2>From the first step to the last</h2>${growth(site, grown)}</div>`}
 </section>`,
   );
-}
-
-/** The average that a build should get from its judges. */
-const AIM = 4;
-
-/** So that nobody takes the builds shown for better than they were judged. */
-function judgedLine(builds: readonly SiteBuild[]): Html | false {
-  const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged, changed: about.changedSinceJudged === true }])).sort((a, b) => b.score - a.score);
-  if (judged.length === 0) return false;
-  const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
-  const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this site that were judged' : 'Those shown on this site'} fall short of the aim too, if by less` : 'Of those shown on this site';
-  const changed = judged.filter((j) => j.changed).map(({ title }) => `“${title}”`);
-  const rest = builds.length - judged.length;
-  return html`<p>${start}: judges gave ${scores}.${changed.length > 0 && html` ${listed(changed)} ${changed.length === 1 ? 'was' : 'were'} changed after that, and not judged again.`}${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
 }
 
 /** The build at some of its steps, each a way into the booklet. */

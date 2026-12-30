@@ -11,16 +11,14 @@ It shows what this project is. The first page is short, to be taken in within a 
 |---|---|
 | `/` | Every build with its picture, one sentence and its number of pieces, and the ways to its instructions, its 3D view and its page. About 460 words with nine builds: keep it near that |
 | `/builds/<name>/` | The story, more pictures, how it grows, its colors, the boxes to open. `steps` below it is the viewer |
-| `/sets/` | The sets, and all of their pieces on one table, where a build lights up what it takes |
-| `/how/` | The five steps in full, the five rules each broken on purpose, the whale, what the judges gave and what was changed after that |
+| `/sets/` | A list of the sets, without pictures of them, and all of their pieces on one table, where a build lights up what it takes |
+| `/how/` | The five steps in full, the five rules each broken on purpose, a build as it grows |
 | `/credits/` | The attribution in full, as in `credits.txt`. Every page links to both |
 
 ![On a laptop: the opening, the builds, the pieces that the tug takes, the five rules](images/site-laptop.jpg)
 ![On a phone](images/site-phone.jpg)
-With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switches, and a page each:
 
-![The sets, on a laptop: one switched off, a set with what a build can use, a piece, the table without a set](images/site-sets-laptop.jpg)
-![The sets, on a phone](images/site-sets-phone.jpg)
+With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switches, and a page each with a picture of every piece.
 
 ## What is in `site/`
 
@@ -32,15 +30,15 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
 | `site.css` | What the page has beyond the style of [the home](home.md), which it takes over |
 | `export.ts` | Writes the files |
-| `pictures.ts` | The pictures: a build in front of all pieces it leaves over, the pile, the sets, builds as they grow |
+| `pictures.ts` | The pictures: a build in front of all pieces it leaves over, the pile, builds as they grow, and the sets with `SET_PAGES` |
 | `stock.ts` | Which pieces of the pile a build takes |
 | `faults/` | Five small builds, each of which breaks one rule. The page quotes what the checker says about them, and the export fails when one no longer breaks its rule |
 | `credits.ts` | The attribution that goes with the files |
 | `serve.ts` | Hands the files out on this computer as Cloudflare would, for looking at them and for the tests |
-| `settings.ts` | The address of the page, and of the code; whether it lists the pieces of the sets |
+| `settings.ts` | The address of the page, and of the code; whether it lists the pieces of the sets, and whether it shows all pieces together; which build comes first below the opening |
 | `wrangler.jsonc` | For Cloudflare: static files, without a Worker |
 
-Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it and comes last below. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. What judges gave a build is `judged` in its `about.json`; what is said about the whale is text in `pages.ts`. Nothing on the site may say or suggest that somebody built one with real bricks: nobody has.
+Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it and comes last below, and `LEAD` in `settings.ts` names the one that comes first there. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. The site says that builds are judged and gives no scores: they are in `about.json` (`judged`) and in the docs. It may not suggest that a build reached the level of official sets. The Day Shift is kept off it, because the room for its sky to turn is calculated only ([day-shift.md](day-shift.md)). Nothing on the site may say or suggest that somebody built one with real bricks: nobody has.
 
 ## Another address
 
@@ -85,7 +83,7 @@ Set the secrets only when the repo is public: Macs are free for public repos, an
 - **3D only when wanted.** The page of a build has no script at all, and those of the sets need none: a piece is a `<details>`, and a build lights up its pieces by CSS. With `SET_PAGES`, the page of the sets has one of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
 - **Switching sets off** happens in the browser, and is kept there in `localStorage`; nothing is sent. With the first switch it loads `sets/choice.json`, which has what each set gives and each build needs, and the outlines of all pieces on the table, about 90 kB zipped. The page counts as the checker does: exact pieces apart from the real ones that a build names. A test compares the two for many choices of sets.
 - **A page for every set.** Each kind of piece has one picture for all of them, so a second set loads only what is new. "Can use" counts the pieces of one box that a build needs; the same pieces may also come from another set.
-- **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, a picture of the pieces in each, and the pile. `true` brings back the switches and the pages described above.
+- **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, and the pile; no picture shows a single set. `PILE = false` takes the pile away too: behind the build in the opening, on the first page and on the page of the sets. `true` brings back the switches and the pages described above.
 - **Nothing from elsewhere.** `_headers` has a Content-Security-Policy that lets a browser load files from the page's own host only. The fonts are among the files.
 - **Pictures** are kept in `site-pictures/` in the data folder, which can be deleted at any time. The first export takes about three minutes, later ones seconds.
 - **The tests** (`test/library/site.test.ts`) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome.

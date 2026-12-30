@@ -115,9 +115,9 @@ const site: Site = {
   script: 'assets/choose.js',
   pieces: 80,
   colors: 3,
+  pile: true,
   builds: [tower],
   faults: [{ rule: 'collision', says: '"a" & "b" overlap.' }],
-  whale: { pieces: 571 },
   authors: ['A. Author'],
 };
 const box: SetPage = {
@@ -129,6 +129,8 @@ const box: SetPage = {
   undrawn: [{ name: 'Sticker', colorName: 'No Color', count: 1 }],
   builds: [{ name: 'tower', title: 'Tower <of> bricks', page: '#e9b9a0', count: 4 }],
 };
+/** What the site leaves to the docs. */
+const SCORES = /3\.94|\bout of 5\b|\bof 5\b|judges? gave|not judged|judged again|been judged|\bscores?\b|\baim\b/i;
 const pages = { index: indexPage(site).text, sets: setsPage(site).text, how: howPage(site).text, credits: creditsPage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
 
 it.each(Object.entries(pages))('has on the page "%s" what the licenses and the trademark ask for', (_, text) => {
@@ -186,24 +188,19 @@ it('says what a build is in one sentence: its own, or the first of its story', (
   expect(card({ story: 'It stands. It is tall.', short: 'A tower.' })).toContain('<p>A tower.</p>');
 });
 
-it('counts the builds that there are, and says how each was judged', () => {
-  const others = (scores: (number | undefined)[], of = howPage): string =>
-    of({ ...site, builds: scores.map((judged, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, ...(judged !== undefined && { judged }) } })) }).text;
-  const five = others([3.5, 3.94, undefined, undefined, 3]);
-  expect(others([1, 2, 3, 4, 5], indexPage)).toContain('See the five builds');
-  expect(five).toContain('Those on this site that were judged fall short of the aim too, if by less: judges gave “B1” 3.94, “B0” 3.50 and “B4” 3.00. Two others have not been judged.');
-  expect(others([4.1, 3.9])).toContain('Of those shown on this site: judges gave “B0” 4.10 and “B1” 3.90.');
-  expect(others([3.9])).toContain('Those shown on this site fall short of the aim too');
-  expect(others([undefined])).not.toContain('judges gave');
-  expect(five).not.toMatch(/\bthree builds\b/i);
-  expect(five).not.toContain('judged again');
+it('counts the builds that there are, and starts with the one that is to lead', () => {
+  const builds = ['a', 'b', 'c', 'd'].map((name) => ({ ...tower, name, title: name.toUpperCase() }));
+  const order = (lead?: string): string[] => [...indexPage({ ...site, builds, ...(lead !== undefined && { lead }) }).text.matchAll(/<li id="(\w)"/g)].map((m) => m[1]!);
+  expect(indexPage({ ...site, builds }).text).toContain('See the four builds');
+  // The first one opens the page, so it comes last below.
+  expect(order()).toEqual(['b', 'c', 'd', 'a']);
+  expect(order('c')).toEqual(['c', 'b', 'd', 'a']);
 });
 
-it('says which builds were changed after they were judged', () => {
-  const page = (changed: boolean[]): string =>
-    howPage({ ...site, builds: changed.map((is, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, judged: 3.9 - i / 10, ...(is && { changedSinceJudged: true }) } })) }).text;
-  expect(page([false, true, true])).toContain('“B0” 3.90, “B1” 3.80 and “B2” 3.70. “B1” and “B2” were changed after that, and not judged again.');
-  expect(page([true, false])).toContain('“B0” was changed after that, and not judged again.');
+it('says that builds are judged, and no score, no aim and no change after it', () => {
+  const judged = { ...tower, about: { ...tower.about, judged: 3.94, changedSinceJudged: true } };
+  for (const { text } of [indexPage({ ...site, builds: [judged] }), howPage({ ...site, builds: [judged] }), buildPage(site, judged)]) expect(text).not.toMatch(SCORES);
+  expect(pages.how).toContain('Another agent, which did not design it, compares it with official sets and says what is weak.');
 });
 
 it('counts what is left without some sets', () => {
@@ -245,6 +242,17 @@ it('tells of a piece in a set how many there are, where else, and for what', () 
 it('leaves out lists of pieces, and what leads to them, when it is told to', () => {
   const { script: _, ...bare } = site;
   const text = indexPage(bare).text + setsPage(bare).text;
-  expect(text).toContain('Two sets, out of their boxes');
+  expect(text).toContain('<h1>Two sets</h1>');
   expect(text).not.toMatch(/<script|\/sets\/\d|role="switch"/);
+});
+
+it('names the sets without a picture of any', () => {
+  const list = /<section class="set-list">[^]*?<\/section>/.exec(pages.sets)![0];
+  expect(list).not.toContain('<img');
+  expect(list.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).toMatch(/Box 1, 2020 2 × 40 pieces .*Later &lt;box&gt; 2, 2021 5 pieces/);
+});
+
+it('does without the pile of all pieces when it is told to', () => {
+  const { script: _, ...bare } = { ...site, pile: false };
+  for (const { text } of [indexPage(bare), setsPage(bare)]) expect(text).not.toMatch(/pictures\/(?:pile|takes)|name="takes"|behind it/i);
 });

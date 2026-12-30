@@ -26,6 +26,7 @@ The sky is a disc of bricks almost as high as the house, day on one half and nig
 - **Checked:** no piece touches another at 72 places, every 5 degrees all the way around. A test repeats every 15 degrees, and that everything is joined there.
 - **Balanced, by calculation:** the sun is heavier than the moon, and at first the sky would have rolled over to night by itself. Two clouds beside the moon and a narrower rim above the sun put the center of gravity 0.6 mm from the axle, where it had been 4 mm.
 - **Not tested:** with real bricks, and so whether the friction of the axle holds the sky wherever you leave it.
+- **Not tested:** the room for the sky to turn. It is calculated only, from the drawn shapes, with no allowance for how real pieces sit. This is why the build is in the app and not on the showcase page.
 - The moon sleeps, and is the right way up only on the stage.
 
 ![From behind: the gallery and the wheel](images/large/day-shift-back.jpg)

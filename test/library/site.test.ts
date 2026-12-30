@@ -1,5 +1,5 @@
 /** The showcase page as it goes online: every file of it, and opened in Chrome. The pictures are blank here: drawing them takes minutes without a graphics chip. */
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join, posix } from 'node:path';
@@ -9,7 +9,7 @@ import { buildsFor, exportSite, type Exported } from '../../site/export.ts';
 import { SitePictures, WIDTHS } from '../../site/pictures.ts';
 import { serveSite } from '../../site/serve.ts';
 import { FIRST, LATER } from '../../site/sets.ts';
-import { ADDRESS, REPO } from '../../site/settings.ts';
+import { ADDRESS, LEAD, REPO } from '../../site/settings.ts';
 import { without, type Choice } from '../../site/choice.ts';
 import { findShortages } from '../../src/checker/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
@@ -37,6 +37,8 @@ const out = mkdtempSync(join(tmpdir(), 'lego-site-'));
 /** Those that are on the page. */
 const builds = readdirSync(SHELF).filter((name) => JSON.parse(readFileSync(join(SHELF, name, 'about.json'), 'utf8')).website !== false).sort();
 const OFF = '10281-1';
+/** Kept off the page by its about.json: whether its sky has room to turn is calculated only. */
+const KEPT_OFF = 'the-day-shift';
 let exported: Exported;
 let browser: Browser;
 let server: Server;
@@ -46,7 +48,7 @@ beforeAll(async () => {
   const [library, catalog] = [openLibrary(), openCatalog()];
   const sets = [...FIRST, ...LATER];
   // One that is switched off, which the page must not have.
-  exported = await exportSite({ out, library, catalog, sets: FIRST, later: [...LATER, { set: OFF, boxes: 1, use: false }], address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
+  exported = await exportSite({ out, library, catalog, sets: FIRST, later: [...LATER, { set: OFF, boxes: 1, use: false }], lead: LEAD, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
   ({ server, address } = await serveSite(out));
   browser = await launchChrome();
 }, 300_000);
@@ -61,7 +63,8 @@ const ending = (end: string): string[] => [...exported.files.keys()].filter((f) 
 
 it('shows the sets in use, and none that is switched off', () => {
   const page = read('sets/index.html');
-  for (const { set } of [...FIRST, ...LATER]) expect(page, set).toContain(`pictures/set-${set}-`);
+  for (const { set } of [...FIRST, ...LATER]) expect(page, set).toContain(`<p>${set.replace(/-1$/, '')}, 20`);
+  expect(page).not.toContain('pictures/set-');
   expect(page).not.toContain(OFF);
   expect([...exported.files.keys()].filter((f) => f.includes(OFF))).toEqual([]);
 });
@@ -73,6 +76,26 @@ it('has every file of every build', () => {
     expect(read(`builds/${name}/credits.txt`)).toContain('https://creativecommons.org/licenses/by/4.0/');
     // What a phone has to load before it shows a step. 25 MiB is the most that Cloudflare takes.
     expect(exported.files.get(`builds/${name}/build.bin`)).toBeLessThan(700_000);
+  }
+});
+
+it('has nine builds, the whale first, and nothing of the one that is kept off', () => {
+  expect(builds.length).toBe(9);
+  const cards = [...read('index.html').matchAll(/<li id="([\w-]+)" style/g)].map((m) => m[1]!);
+  expect(cards[0]).toBe('whale');
+  expect([...cards].sort()).toEqual(builds);
+  expect([...exported.files.keys()].filter((f) => f.includes(KEPT_OFF))).toEqual([]);
+  for (const page of [...ending('.html'), ...ending('.json')]) expect(read(page), page).not.toMatch(/the-day-shift|The Day Shift/);
+  expect(existsSync(join(SHELF, KEPT_OFF, 'build.json'))).toBe(true);
+});
+
+it('gives no score of a build, on no page', () => {
+  const scores = readdirSync(SHELF).flatMap((name) => (JSON.parse(readFileSync(join(SHELF, name, 'about.json'), 'utf8')) as { judged?: number }).judged ?? []);
+  expect(scores.length).toBeGreaterThan(5);
+  for (const page of ending('.html')) {
+    const text = read(page).replace(/<(?:style|script)[^]*?<\/(?:style|script)>/g, '').replace(/<blockquote>.*?<\/blockquote>/g, '').replace(/<[^>]*>/g, ' ');
+    for (const score of scores) expect(text, `${score} in ${page}`).not.toMatch(new RegExp(`(?<![\\d.])${String(score).replace('.', '\\.')}(?!\\d)`));
+    expect(text, page).not.toMatch(/out of 5|of 5(?![,\d])|judges? gave|not judged|judged again|been judged|\bscores?\b|passing is not enough/i);
   }
 });
 
@@ -116,14 +139,15 @@ it('without lists of pieces has every set and build, no page or script of the se
   try {
     const [library, catalog] = [openLibrary(), openCatalog()];
     const sets = [...FIRST, ...LATER];
-    const bare = await exportSite({ out: folder, library, catalog, sets: FIRST, later: LATER, setPages: false, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
+    const bare = await exportSite({ out: folder, library, catalog, sets: FIRST, later: LATER, setPages: false, lead: LEAD, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
     const readBare = (path: string): string => readFileSync(join(folder, path), 'utf8');
     checkLinks(bare, readBare);
     const names = [...bare.files.keys()];
     expect(names.filter((f) => /^sets\/|^pictures\/pieces\/|choose/.test(f))).toEqual(['sets/index.html']);
     expect(names.filter((f) => /^builds\//.test(f)).sort()).toEqual([...exported.files.keys()].filter((f) => /^builds\//.test(f)).sort());
     const index = readBare('sets/index.html');
-    for (const { set } of sets) expect(index, set).toContain(`pictures/set-${set}-`);
+    for (const { set } of sets) expect(index, set).toContain(`<p>${set.replace(/-1$/, '')}, 20`);
+    expect(names.filter((f) => /^pictures\/set-/.test(f))).toEqual([]);
     expect(index).not.toMatch(/<script|class="switch"|Tap one/);
   } finally {
     rmSync(folder, { recursive: true });
@@ -202,7 +226,7 @@ it('shows the first page without script, and every build on it', async () => {
   expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
   expect(asked.filter((url) => /build\.bin|viewer-.*\.js|choose/.test(url))).toEqual([]);
   // Of the other pages.
-  expect(asked.filter((url) => /pictures\/(?:set-|fault-|whale|takes-)|-growth-/.test(url))).toEqual([]);
+  expect(asked.filter((url) => /pictures\/(?:set-|fault-|takes-)|-growth-/.test(url))).toEqual([]);
   expect(errors).toEqual([]);
 });
 
