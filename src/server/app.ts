@@ -1,37 +1,22 @@
 /** Serves the app with one build file, on this computer only. Node only. */
-import { basename, join, resolve } from 'node:path';
-import { createServer, type Plugin, type ViteDevServer } from 'vite';
+import { basename, resolve } from 'node:path';
+import type { Plugin, ViteDevServer } from 'vite';
 import { DATA_PATH, WAYS_PATH, type AppData } from '../app/data.ts';
 import { describeProblems, readBuild } from '../data/build-file.ts';
 import { openShapes } from '../data/shapes.ts';
 import { flattenBuild, type Build } from '../format/build.ts';
 import type { Library } from '../ldraw/library.ts';
 import { pack, renderModel, type PartShape } from '../render/model.ts';
+import { serve, type ServeOptions } from './serve.ts';
 import { Ways } from './ways.ts';
 
-const SOURCE = resolve(import.meta.dirname, '..');
-const PACKAGES = resolve(SOURCE, '../node_modules');
-
-export interface AppOptions {
+export interface AppOptions extends ServeOptions {
   readonly file: string;
   readonly library: Library;
-  /** The next free one is taken when it is in use. */
-  readonly port?: number;
-  readonly open?: boolean;
 }
 
-export async function startApp({ file, library, port = 5173, open = false }: AppOptions): Promise<ViteDevServer> {
-  const server = await createServer({
-    configFile: false,
-    root: join(SOURCE, 'app'),
-    cacheDir: join(PACKAGES, '.vite'),
-    logLevel: 'warn',
-    // Nothing outside these two folders is served: not the part library, not other build files.
-    server: { host: '127.0.0.1', port, open, fs: { strict: true, allow: [SOURCE, PACKAGES] } },
-    optimizeDeps: { include: ['three', 'three/addons/postprocessing/Pass.js', 'three/addons/controls/OrbitControls.js', 'zod'] },
-    plugins: [buildData(resolve(file), library)],
-  });
-  return server.listen();
+export function startApp({ file, library, ...options }: AppOptions): Promise<ViteDevServer> {
+  return serve(buildData(resolve(file), library), options);
 }
 
 /** The build as `AppData`, read again on every request. The page reloads when the file changes. */

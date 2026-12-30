@@ -32,6 +32,12 @@ This project does not contain the data below: `npm run data` and `npm run data:s
 
 The stability rule follows the method, and uses the stud grip and brick weights, of [BrickGPT](https://arxiv.org/abs/2505.05469) (A. Pun and others, 2025) and [StableLego](https://arxiv.org/abs/2402.10711) (R. Liu and others, 2024). No code or data of theirs is used. What we changed is in [docs/checker.md](docs/checker.md).
 
+## Typefaces
+
+- [Young Serif](https://github.com/noirblancrouge/YoungSerif), by Bastien Sozeau, and [Figtree](https://github.com/erikdkennedy/figtree), by Erik Kennedy.
+- License: both the [SIL Open Font License 1.1](https://openfontlicense.org).
+- Source: the npm packages `@fontsource/young-serif` and `@fontsource-variable/figtree`, with their license texts. They are used as they come, and served from this computer.
+
 ## LEGO
 
 LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.

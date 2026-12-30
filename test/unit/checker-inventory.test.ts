@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkInventory, parseStock, type Stock } from '../../src/checker/inventory.ts';
+import { checkInventory, findShortages, parseStock, type Stock } from '../../src/checker/inventory.ts';
 
 const names = { canonical: (id: string) => ({ '3556': '3001' })[id] ?? id, colorName: (c: number) => (c === 4 ? 'Red' : 'Blue') };
 const piece = (path: string, part: string, color: number) => ({ path, part, color });
@@ -24,6 +24,11 @@ describe('checkInventory', () => {
   it('counts a part that is not on the list as none', () => {
     expect(check([piece('a', '9999', 4)], []).findings[0]!.message).toMatch(/1 short .* has 0\. None is left over/);
   });
+});
+
+it('gives shortages as data too', () => {
+  const { shortages } = findShortages([piece('a', '3556', 4), piece('b', '3001', 4), piece('c', '3001', 1)], [{ part: '3001', color: 4, count: 1 }, { part: '3001', color: 1, count: 6 }], names);
+  expect(shortages).toEqual([{ part: '3001', color: 4, there: 1, users: ['a', 'b'], leftOver: [{ color: 1, count: 5 }] }]);
 });
 
 describe('parseStock', () => {
