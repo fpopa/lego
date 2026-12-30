@@ -24,7 +24,8 @@ export function drawable({ lines }: Pick<Inventory, 'lines'>): Laid[] {
   return lines.map(({ part, color, count, similar }) => ({ part, color, count: count + similar })).filter((l) => l.count > 0);
 }
 
-const BOX: Look = { ...PICTURE, view: { azimuth: 0, elevation: 66 }, page: TABLE, table: { aspect: 1.35 } };
+/** All pieces of one box. */
+export const BOX: Look = { ...PICTURE, view: { azimuth: 0, elevation: 66 }, page: TABLE, table: { aspect: 1.35 } };
 /** All colored pieces in one wide picture. */
 export const RAINBOW: Look = { ...WIDE, view: { azimuth: 0, elevation: 52 }, page: TABLE, table: { aspect: 2.7 } };
 /** Every piece: for a wide window, and for a phone, where the back is at the top and the colors come first. */
