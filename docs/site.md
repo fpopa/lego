@@ -38,12 +38,35 @@ Which sets are shown is in `sets.ts`. A build may use pieces of all of them; whe
 
 ## Putting it online
 
-Only when the owner says so. Whoever does it needs to be logged in to Cloudflare:
+Only when the owner says so.
 
 ```sh
-npm run site
-npx wrangler deploy --config site/wrangler.jsonc
+npm run site:deploy
 ```
+
+It writes the files anew and hands them to Cloudflare, with the settings in `site/wrangler.jsonc`: what is in your folder goes online, committed or not. The first time, Cloudflare's program (`wrangler`, which `npx` fetches in the version that `package.json` names) opens the browser for a login. The account has to have the domain, and `lego.filippopa.com` must not have a CNAME record yet: Cloudflare makes its own.
+
+| Command | What it does |
+|---|---|
+| `npm run site -- --serve` | Shows it on this computer first |
+| `npm run site:upload -- --dry-run` | Checks the settings and the files that are there. Needs no login, uploads nothing |
+| `npm run site:upload` | Only the second half: uploads what `site/dist/` has |
+
+### From GitHub
+
+`.github/workflows/site.yml` does the same on every push to `main`. It is off, and says so in its log, until the repo has two secrets (Settings, Secrets and variables, Actions):
+
+| Secret | What it is |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | A token made from Cloudflare's template "Edit Cloudflare Workers", for this one account and domain only |
+| `CLOUDFLARE_ACCOUNT_ID` | The id of the account |
+
+From then on, every merge puts the page online by itself. It has not run yet, and two things are to be seen the first time:
+
+- **The pictures.** It runs on GitHub's Macs, because without a graphics chip one small set takes 50 seconds and the opening more than six minutes, on a fast computer. Whether Chrome can use the chip on GitHub's Macs is not known. If not, it stops there, and the page stays as it was.
+- **The token.** Cloudflare's pages do not say whether that template is enough for a domain of its own. Deploy once by hand first, so that the domain is there.
+
+Set the secrets only when the repo is public: Macs are free for public repos, and use up paid minutes for private ones.
 
 ## How it works
 
