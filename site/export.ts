@@ -228,7 +228,8 @@ export function growthOf({ build, pieces }: Pick<ShownBuild, 'build' | 'pieces'>
   const steps = bookletPages(build).flatMap((p, i) => (p.assembly ? [] : [{ page: i + 1, pieces: pieces.findLastIndex((x) => x.steps[0] === p.step) + 1 }]));
   const wanted = Array.from({ length: GROWTH }, (_, i) => ((i + 1) * pieces.length) / GROWTH);
   const chosen = wanted.map((n) => steps.reduce((best, s) => (Math.abs(s.pieces - n) < Math.abs(best.pieces - n) ? s : best)));
-  return [...new Set(chosen)];
+  // Close to the end two steps can look the same.
+  return chosen.filter((s, i) => i === chosen.length - 1 || chosen[i + 1]!.pieces - s.pieces > 0.04 * pieces.length);
 }
 
 function describe({ name, build, pieces, about, report }: ShownBuild, growth: SiteBuild['growth'], library: Library, stock: Stock, sets: readonly MySet[]): SiteBuild {

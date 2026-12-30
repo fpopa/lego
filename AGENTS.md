@@ -27,6 +27,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
+| `npm run site -- --serve` | Writes the showcase page as static files into `site/dist/` and shows it on this computer. Puts nothing online. Described in `docs/site.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
 
 ## Layout
@@ -45,6 +46,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/app/` | What runs in the browser: the page of a build (steps, camera, parts box), and the style and small script of the home |
 | `src/server/` | Serves the home, or the page of one build, with Vite |
 | `src/headless/` | Running `src/render` in the installed Chrome |
+| `site/` | The showcase page: `pages.ts` is its text, `export.ts` writes the files, `settings.ts` has its address. Node only, but for the style. Described in `docs/site.md` |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
@@ -62,7 +64,7 @@ The app is plain TypeScript and CSS served by Vite, without a framework. The hom
 - The home's list of sets is the user's own, in `~/.brick-builds/`, and so are the dismissed builds and the steps beside it. Tests and trials name another file with `BRICK_SETS_FILE`, so that they never change any of them.
 - **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
 - **Do not fetch from rebrickable.com.** It refuses automated readers.
-- After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app` or `src/home`, look at what it changes at 1440 x 900 and at 390 x 844: a step and a sub-assembly, or the home.
+- After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app`, `src/home` or `site`, look at what it changes at 1440 x 900 and at 390 x 844: a step and a sub-assembly, the home, or the showcase page.
 - No LEGO logo, and nothing that presents this as the LEGO Group's own.
 - Fail with a message that names the file or the piece. Data that is missing is reported as missing, never guessed.
 - TypeScript that Node can run by itself: no enums, no parameter properties, imports with `.ts`.

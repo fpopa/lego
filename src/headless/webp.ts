@@ -6,15 +6,17 @@ export interface ToShrink {
   readonly picture: Buffer;
   /** In pixels. None is made wider than it is. */
   readonly widths: readonly number[];
+  /** Up to 1. */
+  readonly quality: number;
 }
 
 /** WebP files, for every picture one of each width. */
-export async function toWebp(pictures: readonly ToShrink[], quality = 0.82): Promise<Buffer[][]> {
+export async function toWebp(pictures: readonly ToShrink[]): Promise<Buffer[][]> {
   const browser = await launchChrome();
   try {
     const page = await browser.newPage();
     const all: Buffer[][] = [];
-    for (const { picture, widths } of pictures) {
+    for (const { picture, widths, quality } of pictures) {
       const small = await page.evaluate(
         async (base64, wanted, q) => {
           const image = await createImageBitmap(new Blob([Uint8Array.fromBase64(base64)]));

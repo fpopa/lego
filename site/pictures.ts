@@ -25,7 +25,11 @@ const CODE = ['headless/webp.ts', 'headless/chrome.ts', 'render', 'ldraw'];
 const SOURCE = resolve(import.meta.dirname, '../src');
 
 /** Pixels, the widest last. */
-export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [320, 640], pile: [1440, 2400], pileTall: [780, 1560], small: [360, 720] } as const;
+export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [240, 400, 640], pile: [1440, 2400], pileTall: [780, 1100], small: [360, 720] } as const;
+/** Of the pictures that show a build. */
+const FINE = 0.78;
+/** Of those with very many small pieces, where nobody looks at a single one. */
+const COARSE = 0.64;
 /** Of the pictures as they are taken. */
 export const SIZES = { opening: [2600, 1500], openingTall: [1170, 1060], share: [1200, 630], photo: [2000, 1500], small: [720, 600] } as const;
 
@@ -95,16 +99,16 @@ export class SitePictures {
   }
 
   pileOf(tall: boolean): Promise<Buffer[]> {
-    return this.#shrunk(this.#home.of(this.pile(), TABLES[tall ? 'tall' : 'wide']), tall ? WIDTHS.pileTall : WIDTHS.pile);
+    return this.#shrunk(this.#home.of(this.pile(), TABLES[tall ? 'tall' : 'wide']), tall ? WIDTHS.pileTall : WIDTHS.pile, COARSE);
   }
 
   set(set: string): Promise<Buffer[]> {
-    return this.#shrunk(this.#home.of(drawable(this.#stock.box(set))), WIDTHS.set);
+    return this.#shrunk(this.#home.of(drawable(this.#stock.box(set))), WIDTHS.set, COARSE);
   }
 
   /** One that is in the build's folder. */
   photo(file: string): Promise<Buffer[]> {
-    return this.#shrunk(file, WIDTHS.photo);
+    return this.#shrunk(file, WIDTHS.photo, FINE);
   }
 
   /** The build with so many of its pieces, from its main side. */
@@ -133,13 +137,13 @@ export class SitePictures {
 
   /** For every shot one file of each width. */
   async #drawn(pieces: readonly PlacedPart[], request: PictureRequest, widths: readonly number[]): Promise<Buffer[][]> {
-    const make = async (): Promise<Buffer[][]> => toWebp((await takePictures(this.#model(pieces), request)).map((picture) => ({ picture, widths })));
-    return this.#kept([pieces, request, widths], request.shots.length, widths.length, make);
+    const make = async (): Promise<Buffer[][]> => toWebp((await takePictures(this.#model(pieces), request)).map((picture) => ({ picture, widths, quality: FINE })));
+    return this.#kept([pieces, request, widths, FINE], request.shots.length, widths.length, make);
   }
 
-  async #shrunk(file: string | Promise<string>, widths: readonly number[]): Promise<Buffer[]> {
+  async #shrunk(file: string | Promise<string>, widths: readonly number[], quality: number): Promise<Buffer[]> {
     const picture = readFileSync(await file);
-    const [all] = await this.#kept([createHash('sha256').update(picture).digest('hex'), widths], 1, widths.length, () => toWebp([{ picture, widths }]));
+    const [all] = await this.#kept([createHash('sha256').update(picture).digest('hex'), widths, quality], 1, widths.length, () => toWebp([{ picture, widths, quality }]));
     return all!;
   }
 

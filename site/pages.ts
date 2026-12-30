@@ -149,7 +149,7 @@ export function indexPage(site: Site): Html {
 
 <section class="boxes-open" id="sets">
   <header><h2>${capital(counted(sets.length, 'set'))}, out of their boxes</h2>
-  <p class="lead">Everything here was made from these ${sets.length === boxes ? '' : `${counted(boxes, 'box', 'boxes')} of `}LEGO sets from one home. Each picture shows all pieces of a box, laid out by color.</p></header>
+  <p class="lead">Everything here is designed for the pieces of these LEGO sets, ${counted(boxes, 'box', 'boxes')} from one home. Each picture shows what is in a box, laid out by color.</p></header>
   <ul>${sets.map((s) => html`<li>${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3><p>${s.set.replace(/-1$/, '')}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p></li>`)}</ul>
 </section>
 
@@ -256,10 +256,11 @@ function how(site: Site): Html {
   <p class="rules-lead">These five small builds are wrong. Under each is what the checker said about it, word for word.</p>
   <ul class="faults">${faults.map(({ rule, says }) => {
     const { title, asks, shows } = QUESTIONS[rule];
-    return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 100vw, 20vw`)}<h4>${title}</h4><p>${asks}</p><blockquote>${says}</blockquote></li>`;
+    return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 35vw, 20vw`)}<h4>${title}</h4><p>${asks}</p><blockquote>${says}</blockquote></li>`;
   })}</ul>
   <figure class="whale">${image(site, 'whale', WIDTHS.small, SIZES.small, 'A white whale with a lighthouse on its back', `${PHONE} 100vw, 40vw`)}
-  <figcaption><h3>Passing is not enough</h3><p>This whale carries a lighthouse on its back. Its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and 2 for its finish. It was set aside, and the canal street was built instead.</p></figcaption></figure>
+  <figcaption><h3>Passing is not enough</h3><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is 4.0. It was set aside, and the canal street was built instead.</p>
+  <p>The three builds on this page come close to the aim and do not reach it: judges gave the sewing machine 3.97, the street 3.94 and the tug 3.84. Whether they stay is for their owner to say.</p></figcaption></figure>
   ${grown && html`<div class="booklet"><h3>From the first step to the last</h3>${growth(site, grown)}</div>`}
 </section>`;
 }
@@ -269,10 +270,10 @@ function growth(site: Site, b: SiteBuild): Html {
   return html`<ol class="growth" style="--page: ${b.about.page}">${b.growth.map(({ page: at, pieces }, i) => html`<li><a href="${site.root}builds/${b.name}/steps#${at}">${image(site, `${b.name}-growth-${i + 1}`, WIDTHS.small, SIZES.small, `${b.title} after step ${at}`, `${PHONE} 50vw, 17vw`)}<strong>Step ${at}</strong> <span>${amount(pieces, 'piece')}</span></a></li>`)}</ol>`;
 }
 
-function yours({ repo }: Site): Html {
+function yours({ repo, builds }: Site): Html {
   return html`<section class="yours" id="yours">
   <header><h2>Use it with your own sets</h2>
-  <p class="lead">It runs on your own computer, free, without an account. Your list of sets stays with you.</p></header>
+  <p class="lead">It runs on your own computer, free, without an account. You see all your pieces, and which of the ${counted(builds.length, 'build')} above you could make from them. For new designs you also need a coding agent.</p></header>
   <div class="ways">
     <div>
       <h3>See what you can build</h3>
@@ -282,7 +283,7 @@ npm install
 npm run data
 npm run data:sets
 npm run app -- --open</code></pre>
-      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing.</p>
+      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing. Your list of sets stays on your computer.</p>
       <p class="needs">You need Node 24 or newer, Google Chrome, and about 1 GB for the parts and the catalog.</p>
     </div>
     <div>
