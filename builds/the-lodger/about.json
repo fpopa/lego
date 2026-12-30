@@ -1,0 +1,35 @@
+{
+  "story": "He asked for one room. Now his tail is in the garden, his belly is over the breakfast table, and his neck goes up through everybody's floor. They have knitted him a scarf.",
+  "page": "#bfe3d6",
+  "side": { "angle": -22, "height": 10 },
+  "pictures": [
+    {
+      "side": { "angle": -20, "height": 14 },
+      "caption": "Take off his head, lift the house off floor by floor, and there he stands: one giraffe, from the garden to the roof.",
+      "leaveOut": [
+        "first",
+        "second",
+        "roof"
+      ]
+    },
+    {
+      "side": { "angle": -70, "height": 20 },
+      "caption": "The end of him that nobody asked for. The helmet is a precaution."
+    },
+    {
+      "side": { "angle": 152, "height": 16 },
+      "caption": "From behind it is an ordinary house, with roses and flower boxes. Almost."
+    },
+    {
+      "side": { "angle": 35, "height": 40 },
+      "caption": "On the roof somebody has found his face, and brought a flower."
+    }
+  ],
+  "techniques": [
+    "The giraffe is built first, and each floor goes down over his neck.",
+    "The floors sit on tiles on three sides, so that they come off again.",
+    "A second row of plates under each floor reaches below the walls and holds them together."
+  ],
+  "afterwards": "To see who lives with which part of him, take off his head first: it is too wide for the holes in the floors. Then lift the roof and the floors over his neck.",
+  "judged": 3.63
+}

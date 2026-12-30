@@ -7,7 +7,7 @@ Ideas for builds of 400 to 900 pieces from seventeen boxes, all but the train (6
 | Sketch | Idea | What became of it |
 |---|---|---|
 | [The Day Shift](day-shift.md) | A small theater. In the cellar somebody turns a wheel, and on the stage it becomes day or night | Built: 797 pieces, and its sky turns |
-| The Lodger | A giraffe has rented a room, and lives on every floor of the house | Chosen |
+| [The Lodger](lodger.md) | A giraffe has rented a room, and lives on every floor of the house | Built: 713 pieces, and its floors lift off over his neck |
 | Afraid of the Dark | Under the bed the monsters keep a lamp on, because of what sleeps above them | Chosen, as the one for a child |
 | Fully Grown | A plant has outgrown the greenhouse, and the gardener is missing | Left for now: a big mouth and somebody in it is the crocodile's joke, and walls of clear bricks look cloudy |
 | Nocturne | Lift the lid of the piano, and there is a city at night. The keys are its zebra crossing | Left: a black box without its lid open, and too few black plates and tiles for smooth sides |
