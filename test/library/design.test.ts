@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import canal from '../../designs/canal.ts';
 import jukebox from '../../designs/jukebox.ts';
 import sewing from '../../designs/sewing.ts';
+import street from '../../designs/street.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
@@ -13,7 +14,7 @@ import { course } from '../../src/design/courses.ts';
 import { runDesign } from '../../src/design/design.ts';
 import { pace } from '../../src/design/pace.ts';
 import { Stock } from '../../src/design/stock.ts';
-import { flattenBuild, parseBuild } from '../../src/format/build.ts';
+import { flattenBuild, parseBuild, type Build } from '../../src/format/build.ts';
 import { partShape, renderModel } from '../../src/render/model.ts';
 import { IDENTITY } from '../../src/transform.ts';
 
@@ -184,9 +185,24 @@ test.each([['whale', whale], ['jukebox', jukebox], ['canal', canal], ['sewing', 
     expect(JSON.parse(readFileSync(new URL(`../../designs/${name}.json`, import.meta.url), 'utf8'))).toEqual(build);
   });
 
+const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']): Promise<string[]> =>
+  (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
+const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
+
 test.each([['whale', whale], ['sewing', sewing]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
-  const report = await checkBuild(runDesign(design, library, new Stock(lines)), library, { inventory: lines });
-  expect(report.rules.map((r) => `${r.rule}: ${r.verdict}`)).toEqual(
-    ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass']);
+  expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
+}, 180_000);
+
+test('the street passes all five rules, also with the hidden house lifted out', async () => {
+  const { lines } = countPieces(street.sets, catalog, library);
+  const stock = new Stock(lines);
+  const build = runDesign(street, library, stock);
+  expect(stock.missing()).toEqual([]);
+  expect(JSON.parse(readFileSync(new URL('../../designs/street.json', import.meta.url), 'utf8'))).toEqual(build);
+  expect(await five(build, lines)).toEqual(ALL);
+  const { half, ...assemblies } = build.assemblies!;
+  expect(half!.title).toBe('Five and a Half');
+  const steps = build.steps.map((s) => ({ ...s, add: s.add.filter((p) => p.id !== 'half') })).filter((s) => s.add.length > 0);
+  expect(await five({ ...build, steps, assemblies }, lines)).toEqual(ALL);
 }, 180_000);

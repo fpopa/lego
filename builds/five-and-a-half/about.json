@@ -1,0 +1,53 @@
+{
+  "story": "Four houses stand on the canal: cheese, pizza, flowers and paint. The mapmaker who drew the city lives between Number Five and the painter, and left their own house off the map.",
+  "page": "#e9b9a0",
+  "side": {
+    "angle": 22,
+    "height": 14
+  },
+  "pictures": [
+    {
+      "side": {
+        "angle": -13,
+        "height": 18
+      },
+      "caption": "With the hidden house lifted out, there is only a gap with one stud in it.",
+      "leaveOut": [
+        "half"
+      ]
+    },
+    {
+      "side": {
+        "angle": 70,
+        "height": 12
+      },
+      "caption": "The mapmaker at their desk, between the kitchen and the room for the globe.",
+      "leaveOut": [
+        "warehouse",
+        "pizzeria",
+        "five",
+        "painter"
+      ]
+    },
+    {
+      "side": {
+        "angle": 165,
+        "height": 28
+      },
+      "caption": "Every house is open at the back."
+    },
+    {
+      "side": {
+        "angle": 58,
+        "height": 16
+      },
+      "caption": "The painter has painted a tulip on the end wall, two floors high, and sells the colors for it."
+    }
+  ],
+  "techniques": [
+    "Each bow window is two round corners, with gold lattice panes that click into them.",
+    "Doors, shutters and the pizza sign hang sideways on bricks with studs on their sides.",
+    "One single stud holds the hidden house, so it lifts out."
+  ],
+  "afterwards": "Lift out the hidden house, and see who lives there."
+}
