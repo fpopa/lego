@@ -1,11 +1,11 @@
 import type { Design } from '../src/design/design.ts';
 import { course, PLATES, type Palette } from '../src/design/courses.ts';
 import { facing, isBar, isClip, isStud, isStudHole, nth, type Builder, type Pick, type Placed, type Surface } from '../src/design/builder.ts';
-import { compose, type Mat3 } from '../src/transform.ts';
+import { type Mat3, type Vec3 } from '../src/transform.ts';
 import { SETS } from './sets.ts';
 
 const P = 8;
-const [BLACK, WHITE, TURQUOISE, GRAY, LIGHT, BROWN, GLOW, SILVER, GREEN, ORANGE, BLUE, YELLOW, CORAL, STRAW, LIME, PINK, TULIP, RED, VEST, AQUA] = [0, 15, 3, 72, 71, 70, 46, 179, 2, 25, 1, 14, 353, 226, 27, 29, 5, 4, 368, 323];
+const [BLACK, WHITE, TURQUOISE, GRAY, LIGHT, BROWN, GLOW, SILVER, GREEN, ORANGE, BLUE, YELLOW, CORAL, STRAW, LIME, PINK, TULIP, RED, VEST, AQUA, AZURE, NOUGAT] = [0, 15, 3, 72, 71, 70, 46, 179, 2, 25, 1, 14, 353, 226, 27, 29, 5, 4, 368, 323, 321, 84];
 /** `X` and `x` are for what nobody sees. */
 const C: Palette = { W: WHITE, T: TURQUOISE, X: [191, 5, 27, 321], x: [14, 71, 2, 0, 27, 72, 272], B: BROWN };
 const front: Pick = facing(isStud, [0, 0, -1]);
@@ -41,7 +41,13 @@ function pillar(b: Builder): void {
   const [near, far] = [1, 2].map((z) => [TABLE + 1, TABLE + 16].map((level) => ({ z, level })));
   const walls: Placed[] = [];
   for (let level = TABLE + 1; level < TABLE + 22; level += 3) {
-    b.put('3010', WHITE, X + 4, Z, { level, turn: 1 });
+    if (level === TABLE + 16) {
+      // A dial and a red lamp, on the side of the needle.
+      for (const z of [0, 3]) b.put('3005', WHITE, X + 4, Z + z, { level });
+      const on = b.surface(b.put('11211', WHITE, X + 4, Z + 1, { level, turn: 1 }), nth(front, 0));
+      b.put('3070bpc5', LIGHT, 0, 0, { on, level: 0 });
+      b.put('98138', 36, 1, 0, { on, level: 0 });
+    } else b.put('3010', WHITE, X + 4, Z, { level, turn: 1 });
     if (level === near![0]!.level || level === near![1]!.level) {
       walls.push(b.put('30414', WHITE, X, Z + near![0]!.z, { level }), b.put('30414', WHITE, X, Z + far![0]!.z, { level, turn: 2 }));
     } else b.put('3001', WHITE, X, Z + 1, { level });
@@ -99,11 +105,13 @@ function arm(b: Builder): void {
     b.put('24309', WHITE, X + 2, Z + z, { level: ARM + 6, turn: 3 });
     b.put('24309', WHITE, X + 17, Z + z, { level: ARM + 6, turn: 1 });
   }
+  // The reel stands on a round brick, whose hole holds its axle.
+  b.put('3941', WHITE, EDGE + 8, Z + 1, { level: ARM + 6 });
   for (let x = EDGE; x < EDGE + 8; x += 2) {
     b.put('6215', WHITE, x, Z, { level: ARM + 6, turn: 3 });
     b.put('37352', WHITE, x, Z + 3, { level: ARM + 6, turn: 2 });
   }
-  b.put('3001', WHITE, EDGE + 8, Z + 1, { level: ARM + 6 });
+  b.put('3003', WHITE, EDGE + 10, Z + 1, { level: ARM + 6 });
   for (const x of [8, 10]) {
     b.put('37352', WHITE, EDGE + x, Z, { level: ARM + 6 });
     b.put('37352', WHITE, EDGE + x, Z + 3, { level: ARM + 6, turn: 2 });
@@ -111,14 +119,14 @@ function arm(b: Builder): void {
 
   b.step('The head');
   b.assembly('head', 'The head', () => head(b));
-  b.step('A band along the top');
+  b.step('A band along the top, and an eye for the thread');
   const top = ARM + 9;
   for (const z of [1, 2]) {
     b.put('2431', TURQUOISE, EDGE, Z + z, { level: top });
-    b.put('3069b', TURQUOISE, EDGE + 10, Z + z, { level: top });
   }
-  b.put('87079', TURQUOISE, EDGE + 6, Z + 1, { level: top });
-  spool(b, EDGE + 4, Z + 1, top);
+  b.put('87079', TURQUOISE, EDGE + 4, Z + 1, { level: top });
+  b.put('6805', WHITE, EDGE + 10, Z + 1, { level: top, turn: 1 });
+  spool(b, EDGE + 8, Z + 1, top);
   wheel(b, bearing);
 }
 
@@ -128,12 +136,13 @@ function spool(b: Builder, x: number, z: number, level: number): void {
   const foot = b.put('4032a', LIGHT, x, z, { level });
   const [px, py, pz] = foot.position;
   const up = (part: string, color: number, height: number, rotation: Mat3): void => { b.place(part, color, { position: [px, py - height, pz], rotation }); };
-  up('32073', LIGHT, 46, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
+  up('32073', LIGHT, 22, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
   // The wheels stand on the studs below them; their flanges are the rims.
-  up('55423', BLACK, 14, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-  for (const height of [40.5, 64.5]) up('3941', WHITE, height, foot.rotation);
-  up('55423', BLACK, 71, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-  up('3713', BLACK, 91, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
+  const upright: Mat3 = [1, 0, 0, 0, 0, 1, 0, -1, 0];
+  up('55423', BLACK, 14, upright);
+  // Wheels again, with a deep groove each: they look like wound thread.
+  for (const height of [26.5, 46.5]) up('56903', WHITE, height, upright);
+  up('55423', BLACK, 59, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
 }
 
 /** It turns on a pin without friction. */
@@ -155,11 +164,12 @@ function head(b: Builder): void {
   for (const level of [TABLE + 20, TABLE + 21]) b.put('3031', WHITE, x, z, { level });
   for (const i of [0, 1, 2, 3]) b.put('3665b', WHITE, x - 1, z + i, { level: TABLE + 22, turn: 3 });
   const holder = b.put('11211', WHITE, x + 1, z, { level: TABLE + 22 });
-  lay(TABLE + 22, ['...W', '.XXW', '.XXW', '.WWW']);
+  lay(TABLE + 22, ['...W', '.XXW', '.XXW', '...W']);
+  const back = b.put('11211', WHITE, x + 1, z + 3, { level: TABLE + 22, turn: 2 });
   b.step('Where the needle and the foot go in');
   b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 18 });
   for (const i of [2, 3]) b.put('3023b', WHITE, x + 1, z + i, { level: TABLE + 18 });
-  for (const i of [1, 2]) b.put('3023b', WHITE, x + i, z + 2, { level: TABLE + 17, turn: 1 });
+  b.put('3022', WHITE, x + 1, z + 2, { level: TABLE + 17 });
   b.put('4032a', BLACK, x + 1, z + 2, { level: TABLE + 16 });
   b.put('4032a', BLACK, x + 1, z, { level: TABLE + 17 });
   b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 16 });
@@ -167,6 +177,7 @@ function head(b: Builder): void {
   const face = b.surface(holder, nth(front, 0));
   const nose = b.put('93604', WHITE, -1, 0, { on: face, level: 0 });
   // It counts the stitches.
+  b.put('14769p06', LIGHT, 0, 0, { on: b.surface(back, nth(front, 0)), level: 0 });
   b.join('3069bpcd', LIGHT, nth(isStudHole, 0), nose, nth(isStud, 0), { turn: -90 });
 }
 
@@ -187,43 +198,86 @@ function foot(b: Builder): void {
 
 /** The table: 29 studs wide and 24 deep. */
 const [WIDE, DEEP] = [29, 24];
-/** Rows of studs under the table's top that carry it. */
-const RIBS = [4, 9, 14, 19];
+/** What carries the table's top: rows of long plates that reach from wall to wall, and posts under their joints. */
+const RIBS = [
+  { z: 4, plates: [['91988', BLACK, 14], ['3832', BLACK, 10], ['3021', TURQUOISE, 3]], posts: [6, 14, 24] },
+  { z: 9, plates: [['91988', BLACK, 14], ['3832', BLACK, 10], ['3021', TURQUOISE, 3]], posts: [6, 14, 24] },
+  { z: 14, plates: [['4282', GRAY, 16], ['3034', LIGHT, 8], ['3021', TURQUOISE, 3]], posts: [4, 16, 24] },
+  { z: 18, plates: [['4282', GRAY, 16], ['3034', LIGHT, 8], ['3021', TURQUOISE, 3]], posts: [8, 16, 24] },
+] as const;
 /** Where the quilt starts, and the road in it. */
 const [QUILT, ROAD] = [7, 15];
 const BIG: typeof PLATES = [{ part: '3028', long: 12, deep: 6 }, { part: '3033', long: 10, deep: 6 }, { part: '3958', long: 6, deep: 6 }, { part: '4282', long: 16, deep: 2 }, { part: '91988', long: 14, deep: 2 }, { part: '3832', long: 10, deep: 2 }, ...PLATES];
+
+const FRAME = 'The frame of the table';
+/** Around the table, from the front left corner by the right: how far along the wall a place is. */
+const around = ([px, , pz]: Vec3): number => {
+  const [x, z] = [px / 20, pz / 20];
+  if (z < 3) return x;
+  if (x > WIDE - 3) return WIDE + z;
+  if (z > DEEP - 3) return WIDE + DEEP + WIDE - x;
+  return 2 * (WIDE + DEEP) - z;
+};
+const HIDDEN = [3, 4, 15, 71, 72, 2, 326, 14, 272, 27];
 
 function table(b: Builder): void {
   const grid = (cell: (x: number, z: number) => string): string[] =>
     Array.from({ length: DEEP }, (_, z) => Array.from({ length: WIDE }, (__, x) => cell(x, z)).join(''));
   const ring = (x: number, z: number, from: number, wide: number): boolean =>
     x >= from && z >= from && x < WIDE - from && z < DEEP - from && !(x >= from + wide && z >= from + wide && x < WIDE - from - wide && z < DEEP - from - wide);
-  // Four ribs across, each on three posts, hold the top.
-  const rib = (z: number, x: number): boolean => RIBS.some((p) => z >= p && z < p + 2) || (x < 8 && (z === 16 || z === 17));
-  const post = (x: number, z: number): boolean => rib(z, x) && [4, 12, 21].some((p) => x >= p && x < p + 2);
   const inDrape = (x: number, z: number): boolean => (z === 0 && x >= QUILT && x < WIDE - 2) || (z === DEEP - 1 && x >= ROAD && x < ROAD + 8);
   // It stands on legs; between them the wall is black and one stud further in.
   const recess = (x: number, z: number): boolean => (x === 0 && z > 1 && z < DEEP - 2) || (z === 0 && x > 1 && x < QUILT - 1)
     || (z === DEEP - 1 && ((x > 1 && x < ROAD) || (x > ROAD + 7 && x < WIDE - 2))) || (x === WIDE - 1 && z > 1 && z < DEEP - 2);
   const leg = (x: number, z: number): boolean => (x < 2 || x >= WIDE - 2) && (z < 2 || z >= DEEP - 2);
-  b.step('The table');
+  b.step(FRAME);
   // What hangs from the table is held by the lowest bricks, whose studs point out.
   for (let x = QUILT; x < WIDE - 2; x += 2) b.put('11211', x < 22 ? PINK : RED, x, 0, { level: 0 });
   for (let x = ROAD; x < ROAD + 8; x += 2) b.put('11211', GRAY, x, DEEP - 1, { level: 0, turn: 2 });
+  // The front corners by hand, so that each leg is locked to both walls beside it.
+  const corners = [
+    ['3003', NOUGAT, 0, 0, 0, 0], ['3001', BLACK, 1, 1, 3, 0], ['3004', NOUGAT, 0, 0, 3, 0], ['3005', NOUGAT, 0, 1, 3, 0], ['3001', NOUGAT, 0, 0, 6, 1],
+    ['3003', NOUGAT, WIDE - 2, 0, 0, 0], ['3001', AZURE, WIDE - 5, 0, 3, 0], ['3004', NOUGAT, WIDE - 1, 0, 3, 1], ['3001', NOUGAT, WIDE - 2, 0, 6, 1],
+  ] as const;
+  const taken = new Set<string>();
+  for (const [part, color, x, z, level, turned] of corners) {
+    b.put(part, color, x, z, { level, turn: turned });
+    const [long, deep] = ({ 3001: [4, 2], 3003: [2, 2], 3004: [2, 1], 3005: [1, 1] } as const)[part];
+    for (let i = 0; i < long; i++) for (let k = 0; k < deep; k++) taken.add(`${level} ${x + (turned ? k : i)} ${z + (turned ? i : k)}`);
+  }
   for (const level of [0, 3, 6]) {
-    if (level > 0) b.step(level === 3 ? 'Its walls' : 'The wood around it');
     course(b, level, grid((x, z) => {
+      if (taken.has(`${level} ${x} ${z}`)) return '.';
       if ((level === 0 && inDrape(x, z)) || (level < 6 && recess(x, z))) return '.';
-      if (post(x, z)) return 'X';
       // Where the wall stands back, it is two studs thick all the same.
       const back = level < 6 && (recess(0, z) && x === 2 || recess(WIDE - 1, z) && x === WIDE - 3 || recess(x, DEEP - 1) && z === DEEP - 3 || recess(x, 0) && z === 2);
       if (!ring(x, z, 0, 2) && !back) return '.';
       if ((z < 2 && x > 7 && x < WIDE - 1) || (z > DEEP - 3 && x > ROAD && x < ROAD + 7)) return 'X';
       return level === 6 || leg(x, z) ? 'N' : 'K';
-    }), { ...C, N: 84, K: BLACK });
+    }), { ...C, N: NOUGAT, K: BLACK });
   }
+  for (const { z, plates, posts } of RIBS) {
+    b.step('Three posts, and what they carry');
+    for (const x of posts) for (const level of [0, 3, 6]) course(b, level, ['XX', 'XX'], C, { x, z });
+    let x = 1;
+    for (const [part, color, long] of plates) {
+      b.put(part, color, x, z, { level: 9 });
+      x += long;
+    }
+  }
+  b.step('One more post, for the pillar');
+  for (const level of [0, 3, 6]) course(b, level, ['XX', 'XX'], C, { x: 4, z: 16 });
+  b.put('3795', LIGHT, 1, 16, { level: 9 });
   b.step('Its top');
-  course(b, 9, grid((x, z) => (ring(x, z, 0, 2) ? 'K' : rib(z, x) && x < WIDE - 3 ? 'x' : '.')), { ...C, K: BLACK, x: [3, 4, 15, 71, 72, 2, 326, 14, 272, 27] }, { kinds: BIG, resting: true, tries: 600 });
+  const rib = (z: number): boolean => RIBS.some((r) => z >= r.z && z < r.z + 2);
+  // Black where it is seen: one stud wide at the sides, since the ribs lie on the studs further in.
+  for (const z of [2, 6, 10, 14, 18]) b.put('3710', BLACK, 0, z, { level: 9, turn: 1 });
+  for (const [part, z] of [['3710', 2], ['3623', 6], ['3623', 9], ['3623', 12], ['3623', 15], ['3710', 18]] as const) b.put(part, BLACK, WIDE - 1, z, { level: 9, turn: 1 });
+  course(b, 9, grid((x, z) => {
+    if (z < 2) return x > QUILT && x < WIDE - 1 ? 'x' : 'K';
+    if (z > DEEP - 3) return 'K';
+    return (x === 1 && !rib(z) && z !== 16 && z !== 17) || (x === WIDE - 2 && !rib(z)) ? 'x' : '.';
+  }), { ...C, K: BLACK, x: HIDDEN }, { kinds: BIG, tries: 600 });
   b.step('The wood');
   for (const z of [0, 8, 18]) b.put('10202', BROWN, 1, z, { level: TABLE });
   for (let z = 0; z < DEEP; z += 4) b.put('2431', BROWN, 0, z, { level: TABLE, turn: 1 });
@@ -274,9 +328,14 @@ function quilt(b: Builder, kept: readonly (() => void)[]): void {
   const base = Array.from({ length: DEEP }, (_, z) => Array.from({ length: WIDE - QUILT }, (__, i) => {
     const x = i + QUILT;
     if (z < 2 || x > WIDE - 3 || ((z < 5 || z > 18) && x >= ROAD && x < ROAD + 8)) return '.';
-    return z === DEEP - 1 && (x < ROAD || x > ROAD + 7) || x === QUILT ? 'Y' : 'x';
+    return x === QUILT || z === DEEP - 1 || (z === DEEP - 2 && x < QUILT + 4) ? '.' : 'x';
   }).join(''));
-  course(b, TABLE, base, { Y: YELLOW, x: [15, 71, 0, 72, 4, 272, 2, 3, 28, 19] }, { kinds: BIG, x: QUILT, tries: 1500, resting: true });
+  // Its edge is seen, so it is yellow all along.
+  for (const z of [2, 6, 10, 14, 18]) b.put('3710', YELLOW, QUILT, z, { level: TABLE, turn: 1 });
+  b.put('3023b', YELLOW, QUILT, DEEP - 2, { level: TABLE, turn: 1 });
+  b.put('3021', YELLOW, QUILT + 1, DEEP - 2, { level: TABLE });
+  for (const x of [QUILT + 4, ROAD + 8]) b.put('3710', YELLOW, x, DEEP - 1, { level: TABLE });
+  course(b, TABLE, base, { x: [15, 71, 0, 72, 4, 272, 2, 3, 28, 19, 326, 321, 1, 25, 84, 14] }, { kinds: BIG, x: QUILT, tries: 3000, resting: true });
   for (const f of kept) f();
   fields(b);
 }
@@ -386,7 +445,7 @@ function crew(b: Builder): void {
 }
 
 export default {
-  title: 'The Seam', description: 'A sewing machine sews the white line of a road into a country made of patchwork, and a road crew looks after the seam.', sets: SETS, perStep: 8,
+  title: 'The Seam', description: 'A sewing machine sews the white line of a road into a country made of patchwork, and a road crew looks after the seam.', sets: SETS, perStep: 8, along: { [FRAME]: around },
   design(b: Builder) {
     const free = [b.stock.hold('3795', WHITE, 6), b.stock.hold('3034', WHITE, 4), b.stock.hold('3032', WHITE, 2), b.stock.hold('3029', WHITE, 1), b.stock.hold('3031', WHITE, 2), b.stock.hold('3710', WHITE, 24), b.stock.hold('3023b', WHITE, 10)];
     const kept = ([['3795', LIME, 2], ['3031', LIME, 2], ['3710', LIME, 8], ['3022', LIME, 2], ['3031', BROWN, 1], ['3795', BROWN, 4], ['3021', BROWN, 8],
