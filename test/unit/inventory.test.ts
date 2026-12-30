@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countPieces, type OwnedSet } from '../../src/catalog/inventory.ts';
+import { listPieces } from '../../src/catalog/report.ts';
 import { fakeCatalog, type FakeCatalog } from './fake-catalog.ts';
 import { fakeLibrary } from './fake-library.ts';
 
@@ -132,6 +133,14 @@ describe('from catalog part to LDraw part', () => {
     const inventories = { '1-1': { 1: ['3002 4 2', '3002pr1 4 3', '3002pr1 4 1 spare'] } };
     expect(count({ parts: { '3002': BRICKS, '3002pr1': BRICKS }, relations, inventories }, '1').text).toEqual([
       '3002 4: 2 3+ 0? 1*',
+    ]);
+  });
+
+  it('lists the pieces by shape, the most first, each with its colors in LDraw codes', () => {
+    const inventories = { '1-1': { 1: ['3001 4 1', '3002 41 2', '3002 4 3', '3002 4 1 spare'] } };
+    const inventory = count({ parts: { '3001': BRICKS, '3002': BRICKS }, inventories }, '1');
+    expect(listPieces(inventory, library).split('\n').map((l) => l.replaceAll(/[A-Za-z_ ]+\(/g, '(').replace(/;.*/, ''))).toEqual([
+      '## bricks', '', '- 3002 Brick 2 x 3: 3(4), 2(36)', '- 3001 Brick 2 x 4: 1(4)', '',
     ]);
   });
 

@@ -149,7 +149,7 @@ export function indexPage(site: Site): Html {
 
 <section class="boxes-open" id="sets">
   <header><h2>${capital(counted(sets.length, 'set'))}, out of their boxes</h2>
-  <p class="lead">Everything here is designed for the pieces of these LEGO sets, ${counted(boxes, 'box', 'boxes')} from one home. Each picture shows what is in a box, laid out by color.</p></header>
+  <p class="lead">The ${counted(site.builds.length, 'build')} on this page are made from these LEGO sets, ${counted(boxes, 'box', 'boxes')} in all. Each picture shows what is in a box, laid out by color.</p></header>
   <ul>${sets.map((s) => html`<li>${image(site, `set-${s.set}`, WIDTHS.set, [PICTURE.width, PICTURE.height], '', `${PHONE} 30vw, 14vw`)}<h3>${s.name}</h3><p>${s.set.replace(/-1$/, '')}, ${s.year}<br>${s.boxes > 1 ? `${s.boxes} × ` : ''}${amount(s.pieces, 'piece')}</p></li>`)}</ul>
 </section>
 
@@ -288,9 +288,9 @@ npm run app -- --open</code></pre>
     </div>
     <div>
       <h3>Get something designed for them</h3>
-      <p>Open the folder with a coding agent, such as Claude Code, and tell it which sets you have and what you would like. The rules, the checker and the way to write a design are described there for it, and for you.</p>
-      <p>The agent is yours to bring, and may cost money. Expect to send it back a few times.</p>
-      <p class="acts"><a class="go" href="${repo}#readme">Read the guide</a></p>
+      <p>Start a coding agent in that folder, such as Claude Code, and give it the brief that comes with the code: your sets, a subject, a size. You look at its pictures and say what is wrong. No code to write.</p>
+      <p>The agent may cost money. A small build of 129 pieces took ten minutes, each of the three above about four hours.</p>
+      <p class="acts"><a class="go" href="${repo}/blob/main/docs/make-your-own.md">Read the guide</a><a href="${repo}/blob/main/docs/briefs/designer.md">The brief</a></p>
     </div>
   </div>
 </section>`;

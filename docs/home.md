@@ -49,7 +49,7 @@ It checks all five rules of the [checker](checker.md), with your sets as the inv
 | File | What it is |
 |---|---|
 | `build.json` | A copy of the build file, byte for byte |
-| `about.json` | What its designer says about it. Made when it is missing, then yours to edit |
+| `about.json` | What its designer says about it. Taken from the preview, or made, when it is missing; then yours to edit |
 | `cover.jpg`, `picture-1.jpg`, ... | 2000 x 1500, on the color of the page |
 | `report.json` | The verdict of each rule, the day, and the SHA-256 of the build file |
 
@@ -82,7 +82,7 @@ After a change of the color or a side, run the command again for new pictures; u
 
 What is kept back is named in the terminal, with the reason.
 
-A build enters `builds/` in git once it passes the five checks and the lead of the work has checked it. That it can be built does not make it good: the user keeps or dismisses it in the app. Judging it beside official sets informs the design, and is not a condition.
+That a build can be built does not make it good: whoever opens the app keeps or dismisses it. Having it judged beside official sets ([how](make-your-own.md#5-have-it-judged)) helps the design, and is not a condition.
 
 ## How it works
 

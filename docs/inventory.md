@@ -5,7 +5,8 @@ Turns set numbers into one list of pieces, named the way builds name them: LDraw
 ```sh
 npm run data:sets                                         # once: downloads the catalog of sets
 npm run inventory -- 60411:2 40904                        # a report to read
-npm run -s inventory -- 60411:2 40904 --out pieces.json   # and the list itself
+npm run inventory -- 60411:2 40904 --list                 # every piece by shape and color, the most first
+npm run -s inventory -- 60411:2 40904 --out pieces.json   # and the data itself
 ```
 
 A set is `<number>[@<version>][:<boxes>]`. The number is the one on the box (`60411`) or the catalog's (`60411-1`). `60411` means `60411-1`; where several sets share a box number, as minifigure series do, `sameNumber` lists the others.

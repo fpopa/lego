@@ -1,6 +1,6 @@
 # Connection points
 
-LDraw files only draw a part. How it connects comes from the [LDCad shadow library](https://github.com/RolandMelkert/LDCadShadowLibrary): for many LDraw files it has a file of the same name with lines like `0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]`, "a round peg of radius 6, length 4", which is a stud. [LDCad's page](https://www.melkert.net/LDCad/tech/meta) describes the lines. `library.connections(id)` reads them ([`src/ldraw/connections.ts`](../src/ldraw/connections.ts)), then [our own data](#our-own-data) for the parts we own.
+LDraw files only draw a part. How it connects comes from the [LDCad shadow library](https://github.com/RolandMelkert/LDCadShadowLibrary): for many LDraw files it has a file of the same name with lines like `0 !LDCAD SNAP_CYL [gender=M] [secs=R 6 4]`, "a round peg of radius 6, length 4", which is a stud. [LDCad's page](https://www.melkert.net/LDCad/tech/meta) describes the lines. `library.connections(id)` reads them ([`src/ldraw/connections.ts`](../src/ldraw/connections.ts)), then [our own data](#our-own-data) for the parts of the sets this project was made with.
 
 ## The four kinds
 
@@ -41,7 +41,7 @@ A part inherits the connections of every file it is drawn from, placed as it pla
 
 ## Our own data
 
-The shadow library left out 23 parts of our sets, described others by their studs only, and has a few holes that grip nothing. [`src/ldraw/own-connections.ts`](../src/ldraw/own-connections.ts) mends that, by LDraw file name: `add` holds lines in the shadow library's notation, `drop` the positions of shapes to remove. It is applied after the shadow file of the same name, and parts that use the file inherit it. When a `drop` finds nothing, reading the part fails: the shadow library has changed there, and the entry should be looked at again.
+The builds in this repo are made from [14 sets](../README.md#the-sets-they-are-made-from), "our sets" below. The shadow library left out 23 of their parts, described others by their studs only, and has a few holes that grip nothing. [`src/ldraw/own-connections.ts`](../src/ldraw/own-connections.ts) mends that, by LDraw file name: `add` holds lines in the shadow library's notation, `drop` the positions of shapes to remove. It is applied after the shadow file of the same name, and parts that use the file inherit it. When a `drop` finds nothing, reading the part fails: the shadow library has changed there, and the entry should be looked at again.
 
 **Every part of our sets is described.** `library.note(id)` marks those that are described but do not hold a build together:
 
@@ -57,4 +57,4 @@ How the points were found:
 
 Only holes for studs are checked against the shape. Clips, pins, bars and pairs were found by going through the owned parts' drawings, and tests join one of each kind. **A part from a set that we do not own yet may still be missing points**: add the set to `test/library/owned.ts` and the tests name the parts to look at.
 
-The shadow library's data is CC BY-SA 4.0 (see [ATTRIBUTION.md](../ATTRIBUTION.md)): anything we would publish that is derived from it, such as a table of connections, falls under the same license.
+The shadow library is under CC BY-SA 4.0, and so is what is derived from it, such as a table of connections. Two things in `own-connections.ts` are: the ends of train tracks, and the second window of 73878. That file therefore carries the same license, not the MIT license of the rest ([ATTRIBUTION.md](../ATTRIBUTION.md)).
