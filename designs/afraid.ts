@@ -47,7 +47,7 @@ function lime(b: Builder): void {
   b.put('85984', LIME, 1, 7, { level: 10, turn: 3 });
   course(b, 10, ['LWKWKWKL', 'LLLLLLLs', 'LLLLLLLs', 'sLLLLLLL', '.LLLLLL.'], C, at);
   b.step('Two eyes, and round shoulders');
-  for (const x of [5, 8]) eye(b, x, 3, 13, CREAM, '98138p07', 0);
+  for (const x of [5, 8]) eye(b, x, 3, 13, WHITE, '98138p07', 0);
   for (const [x, turn] of [[3, 3], [9, 1]] as const) b.put('3039', LIME, x, 3, { level: 13, turn });
   course(b, 13, ['...LL...', '..LLLL..', 'LLLLLLLL', 'LLLLLLLL'], C, at);
   b.step('It carries the bed with thick arms, bent at the elbow');
@@ -97,7 +97,7 @@ function azure(b: Builder): void {
   course(b, 7, rows(4, 'AAAA'), C, at);
   b.step('It has three eyes');
   for (const x of [11, 14]) eye(b, x, 3, 10, AZURE, '98138p2j', 0);
-  course(b, 10, ['.AA.', 'AAAA', 'AAAA', 'AAAA'], C, at);
+  course(b, 10, ['.KK.', 'AAAA', 'AAAA', 'AAAA'], C, at);
   const stalk = b.put('15573', 323, 12, 3, { level: 13 });
   const third = b.join('87087', AZURE, isStudHole, stalk, nth(isStud, 0));
   b.join('98138p2j', WHITE, nth(isStudHole, 0), third, nth(near, 0));
@@ -173,35 +173,40 @@ function floor(b: Builder): void {
   for (const [x, z] of [[10, 1], [14, 0]] as const) lay('3070b', DARK, x, z, 0, 1);
   for (const z of [0, 1]) lay('3069b', DARK, 15, z, 0, 1);
   lay('3069b', DARK, 18, 0, 1, 1);
-  lay('87079', DARK, 2, 2, 1, 1);
+  lay('87079', LIGHT, 2, 2, 1, 1);
+  lay('87079', DARK, 6, 2, 1, 1);
+  lay('3070b', DARK, 10, 3, 0, 1);
   b.step('The floor goes on');
   for (const x of [18, 20]) lay('3034', LIGHT, x, 4, 1);
   for (const z of [4, 6, 8, 10]) lay('3022', DARK, 22, z);
-  lay('87079', DARK, 22, 2, 1, 1);
-  for (const z of [6, 8]) lay('2431', DARK, 20, z, 0, 1);
-  lay('2431', DARK, 19, 7, 0, 1);
-  lay('3070b', DARK, 23, 7, 0, 1);
-  for (const x of [20, 21]) lay('2431', DARK, x, 2, 1, 1);
+  for (const z of [2, 4]) lay('87079', DARK, 20, z, 0, 1);
+  for (const z of [6, 8]) lay('87079', DARK, 20, z, 0, 1);
+  lay('87079', DARK, 18, 6, 1, 1);
+  lay('2431', DARK, 19, 2, 1, 1);
   b.step('The floor at the back');
   for (const x of [0, 8, 16]) lay('3035', DARK, x, 12);
   for (const z of [8, 12]) lay('87079', DARK, 0, z, 1, 1);
   lay('87079', DARK, 22, 11, 1, 1);
-  for (const z of [9, 10, 15]) lay('3069b', DARK, 22, z, 0, 1);
-  for (const z of [6, 10]) lay('87079', DARK, 2, z, 1, 1);
+  for (const z of [10, 15]) lay('3069b', DARK, 22, z, 0, 1);
+  for (const z of [6, 10]) lay('87079', LIGHT, 2, z, 1, 1);
+  lay('2431', DARK, 15, 13, 0, 1);
+  for (const x of [10, 11, 12, 21]) lay('3070b', DARK, x, 13, 0, 1);
   for (const x of [2, 6, 10, 14, 18]) lay('87079', DARK, x, 14, 0, 1);
   b.step('A rug');
   for (const x of [6, 12]) lay('3036', 28, x, 4, 1);
+  for (const x of [15, 17]) lay('2431', DARK, x, 2, 1, 1);
+  for (const x of [6, 7]) lay('2431', DARK, x, 10, 1, 1);
 }
 
 /** A lantern on a white foot, and what the monsters have found under the bed. */
 function lamp(b: Builder): void {
   b.step('A light, so that they are not so afraid');
   b.put('3020', WHITE, 11, 1, { level: 1 });
-  for (const level of [2, 5]) b.put('3941', 46, 12, 1, { level });
-  b.put('3022', BLACK, 12, 1, { level: 8 });
-  b.put('2432', LIGHT, 12, 1, { level: 9 });
-  b.put('3069b', BLACK, 12, 2, { level: 9 });
-  b.step('Two slippers, and half a supper');
+  b.put('3941', 46, 12, 1, { level: 2 });
+  b.put('3022', BLACK, 12, 1, { level: 5 });
+  b.put('2432', LIGHT, 12, 1, { level: 6 });
+  b.put('3069b', BLACK, 12, 2, { level: 6 });
+  b.step('Two slippers, and a cookie');
   for (const x of [17, 19]) {
     b.put('3023b', BROWN, x, 0, { level: 1, turn: 1 });
     b.put('54200', ORANGE, x, 0, { level: 2 });
@@ -268,7 +273,7 @@ function bed(b: Builder): void {
   for (let i = 0; i < 5; i++) {
     course(b, top + 3 * i, ['BB', 'BB', ...[...MOON[i]!].map((c) => `.${c}`), 'BB', 'BB'], C, { x: 1, z: 2 });
     const star = MOON[i]!.indexOf('.');
-    if (star >= 0) b.put('98138p2k', WHITE, 0, 0, { on: b.surface(b.put('87087', WHITE, 2, 4 + star, { level: top + 3 * i, turn: 1 }), nth(near, 0)) });
+    if (star >= 0) b.put('98138p2k', WHITE, 0, 0, { on: b.surface(b.put('87087', CREAM, 2, 4 + star, { level: top + 3 * i, turn: 1 }), nth(near, 0)) });
     if (i < 2) course(b, top + 3 * i, ['BB', 'BB', ...rows(8, 'N.'), 'BB', 'BB'], C, { x: 21, z: 2 });
   }
   course(b, top + 15, rows(8, 'BB'), C, { x: 1, z: 4 });
@@ -318,7 +323,7 @@ function quilt(b: Builder, low: number): void {
 
 export default {
   title: 'Afraid of the Dark',
-  description: 'There are monsters under the bed. They keep a light on, because of what is up there.',
+  description: 'There are monsters under the bed. Four hold it up and one keeps the lamp on, because of what is up there.',
   sets: SETS,
   perStep: 8,
   design(b: Builder) {
