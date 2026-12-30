@@ -18,9 +18,12 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 |---|---|
 | `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
 | `npm run test:unit` | Only the tests that need no download |
+| `npm run app` | Opens the home, with the builds, your pieces and your sets. Described in `docs/home.md` |
 | `npm run app -- <build.json>` | Opens the build in the browser, in 3D and step by step. Described in `docs/app.md` |
+| `npm run add-build -- <build.json> --name <name>` | Checks a finished build and puts it into the home; `--preview` writes to `out/` only. Described in `docs/home.md` |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |
 | `npm run validate -- <build.json>` | Checks a build file against the format and the part library |
+| `npm run design -- designs/<name>.ts` | Runs a design, writes its build file and reports on stock and rules. Described in `docs/designing.md` |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
 | `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
@@ -34,27 +37,32 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/ldraw/` | Reading parts: `library.ts` is the way in (shape, connections, colors by id). `own-connections.ts` holds the points we added |
 | `src/catalog/` | From set numbers to a list of LDraw parts and colors: `countPieces` in `inventory.ts`. Node only |
 | `src/checker/` | Can it be built? One file per rule; `check.ts` is the way in |
+| `src/design/` | Placing parts by joining them: `builder.ts`, and whole layers of bricks in `courses.ts` |
+| `designs/` | Designs in code, each with the build file it makes |
 | `src/data/` | The download, opening the library from disk, and what is kept there to be quicker the next time: part shapes for the app, answers of the checker |
+| `src/home/` | The home: your list of sets, the pages as HTML, pictures of sets, adding a build, and the rule for which builds may appear. Node only. Described in `docs/home.md` |
 | `src/render/` | Drawing a build with three.js. `studio.ts` is the way in. Described in `docs/rendering.md` |
-| `src/app/` | The page: steps, camera, parts box. Runs in the browser |
-| `src/server/` | Serves the page and one build with Vite |
+| `src/app/` | What runs in the browser: the page of a build (steps, camera, parts box), and the style and small script of the home |
+| `src/server/` | Serves the home, or the page of one build, with Vite |
 | `src/headless/` | Running `src/render` in the installed Chrome |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
 | `test/library/` | The same code on the real part library |
+| `builds/` | The finished builds, one folder each, written by `npm run add-build`. Only `about.json` is edited by hand |
 | `examples/` | Build files. Tests check that all are valid |
 
-`src/format`, `src/ldraw`, `src/checker`, `src/render`, `src/app` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/server`, `src/headless` and `src/cli`.
+`src/format`, `src/ldraw`, `src/checker`, `src/design`, `src/render`, `src/app` and `src/transform.ts` must also run in a browser: no `node:` imports there. What touches the disk or starts programs is in `src/data`, `src/catalog`, `src/home`, `src/server`, `src/headless` and `src/cli`.
 
-The app is plain TypeScript and CSS served by Vite, without a framework: it is one page. Reconsider when it gets pages with lists and forms.
+The app is plain TypeScript and CSS served by Vite, without a framework. The home's lists and forms are HTML made on the server, which works without script; `src/app/home.ts` only spares it the reload.
 
 ## Rules
 
 - **Units and axes are LDraw's everywhere:** LDU, and `-y` is up. Convert only at the edge of something that needs it.
+- The home's list of sets is the user's own, in `~/.brick-builds/`. Tests and trials name another file with `BRICK_SETS_FILE`, so that they never change it.
 - **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
 - **Do not fetch from rebrickable.com.** It refuses automated readers.
-- After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app`, look at a step and a sub-assembly at 1440 x 900 and at 390 x 844.
+- After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app` or `src/home`, look at what it changes at 1440 x 900 and at 390 x 844: a step and a sub-assembly, or the home.
 - No LEGO logo, and nothing that presents this as the LEGO Group's own.
 - Fail with a message that names the file or the piece. Data that is missing is reported as missing, never guessed.
 - TypeScript that Node can run by itself: no enums, no parameter properties, imports with `.ts`.

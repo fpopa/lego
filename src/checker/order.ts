@@ -1,8 +1,9 @@
 /** Rule 4: every piece can be brought to its place when its step comes, and joins something there. */
-import { add, dot, scale, type Vec3 } from '../transform.ts';
+import { add, column, dot, length, scale, type Vec3 } from '../transform.ts';
 import { TOLERANCE, JOINT_TOLERANCE } from './collision.ts';
 import { GAP } from './contact.ts';
 import { DIRECTIONS, linkOf, type Link } from './connection.ts';
+import { clipMouth, type Mate } from './mate.ts';
 import { list, report, show, type Accepted, type Finding, type RuleReport } from './report.ts';
 import type { Box, Pair, Piece, Scene } from './scene.ts';
 import { across } from './statics.ts';
@@ -14,6 +15,8 @@ const SQUEEZE = 2.5;
 const STUD = 4.5;
 /** Joints that snap or bend open: how they go together says nothing about a rigid path. */
 const SNAPS: ReadonlySet<string> = new Set(['clip on bar', 'hinge', 'ball in socket', 'matching halves']);
+/** Closer to the middle than this is in the middle, as for a pane in its frame, LDU. */
+const BESIDE = 4;
 
 type Steps = readonly (readonly Item[])[];
 
@@ -296,13 +299,41 @@ class Order {
     return distinct([...this.#axes(item, others), ...DIRECTIONS]);
   }
 
-  /** Along the item's joints, and up. */
+  /** Along the item's joints, the way it comes off those that snap, and up. */
   #axes(item: Item, others: ReadonlySet<Item>): Vec3[] {
-    const mates = item.pieces.flatMap((p) =>
-      this.#near.get(p)!.filter((q) => others.has(this.#owner.get(q)!)).flatMap((q) => this.#pair(p, q)!.mates),
-    );
-    // Upwards first: most pieces are put on from above.
-    return distinct([...mates.flatMap(({ axis }) => (axis[1] <= 0 ? [axis, flip(axis)] : [flip(axis), axis])), [0, -1, 0]]);
+    const [firm, snapping, along]: [Vec3[], Vec3[], Vec3[]] = [[], [], []];
+    for (const piece of item.pieces) {
+      for (const other of this.#near.get(piece)!) {
+        if (!others.has(this.#owner.get(other)!)) continue;
+        const pair = this.#pair(piece, other)!;
+        for (const mate of pair.mates) {
+          const snaps = SNAPS.has(mate.name);
+          // Upwards first: most pieces are put on from above.
+          (snaps ? along : firm).push(...(mate.axis[1] <= 0 ? [mate.axis, flip(mate.axis)] : [flip(mate.axis), mate.axis]));
+          if (snaps) snapping.push(...this.#offSnap(pair, mate, piece, other));
+        }
+      }
+    }
+    return distinct([...firm, ...snapping, ...along, [0, -1, 0]]);
+  }
+
+  /** The ways in which a piece comes off a joint that snaps, the likeliest first. */
+  #offSnap(pair: Pair, mate: Mate, piece: Piece, other: Piece): Vec3[] {
+    const [own, its] = pair.a === piece ? [mate.a, mate.b] : [mate.b, mate.a];
+    const clip = [piece.connections[own]!.connection, other.connections[its]!.connection].find((c) => c.kind === 'clip');
+    if (clip) {
+      const mouth = clipMouth(clip);
+      return [clip === piece.connections[own]!.connection ? flip(mouth) : mouth];
+    }
+    // Where the joint sits off the other piece's middle, the piece comes off on that side; else on
+    // the side where its own middle is.
+    const middle = ({ box: { min, max } }: Piece): Vec3 => scale(add(min, max), 0.5);
+    const across = (v: Vec3): Vec3 => (mate.name === 'ball in socket' ? v : add(v, scale(mate.axis, -dot(v, mate.axis))));
+    const side = [mate.at, middle(piece)].map((at) => across(add(at, flip(middle(other))))).find((v) => length(v) > BESIDE);
+    const sides = ([1, 0, 2] as const).flatMap((k) => [flip(column(other.rotation, k)), column(other.rotation, k)]);
+    if (side) return [sides.reduce((best, way) => (dot(way, side) > dot(best, side) ? way : best))];
+    // One in the other: out through the open side. Elsewhere this rule lets the halves pass through each other.
+    return sides.filter((way) => !this.#scene.blocks(other, piece, way, SQUEEZE));
   }
 
   #collide(item: Item, other: Item): boolean {

@@ -116,13 +116,15 @@ Per step, with sub-assemblies built on their own first and then put on as one:
 
 **One turn is allowed on the way in**: straight onto the joint, after coming in from any free side. Straight all the way would refuse what hands do easily, such as a flower on a baseplate far below a lamp that hangs over its edge.
 
-Directions tried: along the piece's own joints, and the 26 of a cube's faces, edges and corners. Clips, hinges, balls, tires and matching halves snap or bend, so the two parts of such a joint are never in each other's way.
+Directions tried: along the piece's own joints, and the 26 of a cube's faces, edges and corners. Clips, hinges, balls, tires and matching halves snap or bend, so the two parts of such a joint are never in each other's way. The first direction tried is therefore the one they come apart in: a bar through the mouth of its clip, and the halves of a hinge or ball away from each other.
 
 `waysIn(build, library)` gives the way in of every item as plain data, for showing it.
 
 ## Inventory
 
-Takes a list of `{ part, color, count }`, or the file of `npm run inventory`, of which only `count` is used ([inventory.md](inventory.md)). Ids are compared by `library.canonical`. For each part and color that is short it says how many, which pieces use it, and in which other colors the same part is left over.
+Takes a list of `{ part, color, count }`, or the file of `npm run inventory`, of which `count` is used ([inventory.md](inventory.md)). Ids are compared by `library.canonical`. For each part and color that is short it says how many, which pieces use it, and in which other colors the same part is left over.
+
+A torso, legs or a head that looks different from what is drawn passes only when the build names the real piece ([`yours`](build-format.md)) and the list has it under `from`. It is `accepted`, with its name in the catalog, and the summary says how many there are.
 
 ## When not to trust it
 
@@ -148,7 +150,8 @@ The command with all rules but the inventory, in seconds, on this project's Mac 
 |---|---:|---:|---:|
 | `examples/cottage.json`, 49 pieces in 15 steps | 0.9 | 0.3 | |
 | A wall of 505 bricks in 51 steps | 4 | 1 | 2 |
-| Two whales on one floor, 704 pieces in 79 steps | 18 | 2 | 3 |
+| `designs/whale.json`, 571 pieces in 110 steps, 10 assemblies | 13 | 3 | |
+| Two rough whales on one floor, 704 pieces in 79 steps | 18 | 2 | 3 |
 | The same with an arm that is `unknown` | 28 | 7 | 14 |
 | Two canal houses on one floor, 928 pieces in 78 steps | 14 to 22 | 2 to 4 | 7 to 9 |
 | The lower 800 pieces of set 10174, in 80 steps | 160 to 235 | 80 to 180 | 105 to 185 |

@@ -1,13 +1,18 @@
-/** Runs inside headless Chrome: takes a model, gives back PNG pictures. */
+/** Runs inside headless Chrome: takes a model, gives back pictures. */
 import { unpack, type RenderModel } from './model.ts';
 import { buildScene, PartStore } from './scene.ts';
+import { FOV } from './lens.ts';
 import { Studio } from './studio.ts';
-import type { View } from './views.ts';
+import { frame, MARGIN, type View } from './views.ts';
 
 export interface Shot {
   readonly view: View;
   /** Written under the picture on a contact sheet. */
   readonly label?: string;
+  /** Only this one of the model's pieces, by its number. */
+  readonly only?: number;
+  /** How much of the picture it may fill, up to 1. Without it, nearly all. */
+  readonly fill?: number;
 }
 
 export interface PictureRequest {
@@ -18,27 +23,55 @@ export interface PictureRequest {
   readonly samples: number;
   /** Pictures per row: all shots go on one sheet. Without it, each shot is a picture of its own. */
   readonly columns?: number;
+  /** The color of the page the picture is for: it has no visible edge there. Without it, a photo studio. */
+  readonly page?: string;
+  /** For JPEG pictures, with this quality up to 1. Without it, PNG. */
+  readonly jpeg?: number;
+  /** How strong the edge lines of solid parts are, up to 1. They are as wide on a tiny piece, and would hide its color. */
+  readonly lines?: number;
 }
 
 declare global {
-  /** `model` is a packed RenderModel in base64. */
-  var takePictures: (model: string, request: PictureRequest) => string[];
+  /** Takes one part of a packed RenderModel, in base64: where it starts, and how long the whole is, in bytes. */
+  var receive: (part: string, start: number, length: number) => void;
+  /** Of the model received. */
+  var takePictures: (request: PictureRequest) => string[];
 }
 
-globalThis.takePictures = (text, { shots, width, height, samples, columns }) => {
+let packed = new Uint8Array();
+
+globalThis.receive = (part, start, length) => {
+  if (start === 0) packed = new Uint8Array(length);
+  packed.set(Uint8Array.fromBase64(part), start);
+};
+
+globalThis.takePictures = ({ shots, width, height, samples, columns, page, jpeg, lines = 1 }) => {
   const canvas = document.createElement('canvas');
   const studio = new Studio(canvas);
   studio.resize(width, height);
-  const model = unpack(Uint8Array.fromBase64(text).buffer) as RenderModel;
-  studio.show(buildScene(model.pieces, new PartStore(model)));
-  const take = ({ view }: Shot): HTMLCanvasElement => {
-    studio.look(view);
+  if (page !== undefined) studio.page = page;
+  const model = unpack(packed.buffer) as RenderModel;
+  const store = new PartStore(model);
+  store.lines.solid.uniforms['strength']!.value = lines;
+  let scene = buildScene(model.pieces, store);
+  let shown: number | undefined;
+  studio.show(scene);
+  const take = ({ view, only, fill = 1 }: Shot): HTMLCanvasElement => {
+    if (only !== shown) {
+      const old = scene;
+      scene = buildScene(only === undefined ? model.pieces : [model.pieces[only]!], store);
+      studio.show(scene);
+      old.dispose();
+      shown = only;
+    }
+    studio.look(view, frame(scene.corners, view, FOV, width / height, MARGIN / fill));
     const total = studio.samplesFor(samples);
     for (let i = 0; i < total; i++) studio.sample();
     studio.present();
     return canvas;
   };
-  if (columns === undefined) return shots.map((shot) => take(shot).toDataURL('image/png'));
+  const file = (picture: HTMLCanvasElement): string => (jpeg === undefined ? picture.toDataURL('image/png') : picture.toDataURL('image/jpeg', jpeg));
+  if (columns === undefined) return shots.map((shot) => file(take(shot)));
 
   const strip = Math.round(height * 0.075);
   const gap = Math.round(width * 0.012);
@@ -58,5 +91,5 @@ globalThis.takePictures = (text, { shots, width, height, samples, columns }) => 
     draw.drawImage(take(shot), x, y);
     draw.fillText(shot.label ?? '', x + Math.round(strip * 0.2), y + height + strip / 2);
   });
-  return [sheet.toDataURL('image/png')];
+  return [file(sheet)];
 };

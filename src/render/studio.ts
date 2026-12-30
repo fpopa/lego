@@ -5,13 +5,13 @@
  */
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { backdrop, fillLight, flat, shadowFloor, throughPlastic } from './materials.ts';
+import { backdrop, fillLight, marking, shadowFloor, throughPlastic } from './materials.ts';
 import { LAYERS, type BuildScene, type TransparentShadow } from './scene.ts';
 import { visibleShares } from './sight.ts';
+import { FOV } from './lens.ts';
 import { frame, type CameraPose, type View } from './views.ts';
 
-/** Degrees, over the height of the picture. */
-export const FOV = 26;
+export { FOV };
 /** Light from all around: from above, and reflected from below. */
 const SKY = 0.72;
 const GROUND = 0.44;
@@ -70,10 +70,18 @@ export class Studio {
   readonly #add = new FullScreenQuad(
     new THREE.MeshBasicMaterial({ map: this.#solid.texture, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, transparent: true, toneMapped: false }),
   );
-  /** Marked pieces: red where they can be seen, green also where something hides them. */
+  /** Where new pieces can be seen: each of the four kinds of `tellApart` in a channel of its own. */
   readonly #mask = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
-  readonly #flat = { hides: flat('#000000'), seen: flat('#ff0000'), anywhere: flat('#00ff00', { through: true }) };
-  readonly #develop = new FullScreenQuad(developMaterial(this.#sum.texture, this.#mask.texture));
+  /** Red: pieces drawn through what hides them. Green: arrows, and blue: faint ones. */
+  readonly #hints = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false });
+  readonly #draws = {
+    hides: new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }),
+    seen: marking('color = vec4( equal( vec4( mark.r ), vec4( 0.0, 1.0, 2.0, 3.0 ) ) );'),
+    through: marking('if ( mark.g < 0.5 ) discard; color = vec4( 1.0, 0.0, 0.0, 0.0 );', { through: true }),
+  };
+  readonly #develop = new FullScreenQuad(developMaterial(this.#sum.texture, this.#mask.texture, this.#hints.texture));
+  /** Whether new pieces get a line around them. Arrows are drawn in any case. */
+  outlines = true;
   /** Width of the line around marked pieces, in pixels. */
   markWidth = 3;
   #build: BuildScene | undefined;
@@ -81,6 +89,7 @@ export class Studio {
   #pose: CameraPose | undefined;
   #area: Area = { x: 0, y: 0, width: 1, height: 1 };
   #count = 0;
+  #fades = false;
 
   constructor(canvas: HTMLCanvasElement, { shadowMap = 2048, floor = true }: StudioOptions = {}) {
     this.#key = lamp(shadowMap);
@@ -126,7 +135,7 @@ export class Studio {
     const { width: w, height: h } = this.#solid;
     if (w !== width || h !== height) {
       this.#renderer.setSize(width, height, false);
-      for (const target of [this.#solid, this.#optics, this.#whole, this.#sum, this.#mask]) target.setSize(width, height);
+      for (const target of [this.#solid, this.#optics, this.#whole, this.#sum, this.#mask, this.#hints]) target.setSize(width, height);
     }
     this.restart();
   }
@@ -138,7 +147,16 @@ export class Studio {
     this.restart();
   }
 
-  /** For each marked piece of a build, the share of it that the other pieces leave in view. */
+  /**
+   * For a picture that stands on a page of this color: the backdrop is exactly that, and so is the
+   * floor at the edges of the picture. Nothing shows where the picture ends.
+   */
+  set page(color: string) {
+    this.backdrop = { middle: color, rim: color };
+    this.#fades = true;
+  }
+
+  /** For each new item of a build, the share of it that the other pieces leave in view. */
   visibleShares(build: BuildScene, view: View): number[] {
     return visibleShares(this.#renderer, build, view);
   }
@@ -191,7 +209,9 @@ export class Studio {
       this.#aim(light, direction, strength * domeShare, build);
       fullLight += (Math.max(0, direction.y) * strength * domeShare) / Math.PI;
     });
-    (this.#floor.material as ReturnType<typeof shadowFloor>).userData.fullLight.value = fullLight;
+    const floor = (this.#floor.material as ReturnType<typeof shadowFloor>).userData;
+    floor.fullLight.value = fullLight;
+    if (this.#fades) floor.fadeOver.value.set(width, height);
 
     this.#renderer.setRenderTarget(this.#sum);
     if (i === 0) this.#renderer.clear();
@@ -290,33 +310,34 @@ export class Studio {
     this.#camera.setViewOffset(area.width, area.height, right - area.x, down - area.y, width, height);
   }
 
-  #drawMask({ object, marked, transparentShadows }: BuildScene): void {
+  #drawMask({ object, marked, movers, newItems }: BuildScene): void {
     const { uniforms } = this.#develop.material as THREE.ShaderMaterial;
     const { width, height } = this.#solid;
-    const any = marked.children.length > 0;
-    uniforms['mark']!.value = any ? this.markWidth : 0;
+    const outlines = this.outlines && newItems.length > 0;
+    uniforms['mark']!.value = outlines || movers.length > 0 ? this.markWidth : 0;
     uniforms['pixel']!.value.set(1 / width, 1 / height);
-    if (!any) return;
+    if (uniforms['mark']!.value === 0) return;
     this.#point(0, 0);
     this.#backdrop.visible = false;
     const floor = this.#floor.visible;
     this.#floor.visible = false;
+    // Transparent pieces are in the solid layer with what casts their shadows. Here it hides things:
+    // a line around what shows through a window looks as if it were on the window.
     marked.visible = false;
-    // In the solid layer, transparent pieces have only what casts their shadows.
-    for (const { mesh } of transparentShadows) mesh.visible = false;
-    const draw = (material: THREE.Material, layers: readonly number[], clear?: 'all'): void => {
-      this.#scene.overrideMaterial = material;
-      this.#pass(this.#mask, layers, clear);
-    };
-    draw(this.#flat.hides, [LAYERS.solid], 'all');
-    const hiders = object.children.filter((o) => o !== marked && o.visible);
+    this.#scene.overrideMaterial = this.#draws.hides;
+    this.#pass(this.#mask, LAYERS.solid, 'all');
+    const others = object.children.filter((o) => o !== marked && o.visible);
     marked.visible = true;
-    for (const o of hiders) o.visible = false;
-    draw(this.#flat.seen, [LAYERS.solid, LAYERS.depth]);
-    draw(this.#flat.anywhere, [LAYERS.solid, LAYERS.depth]);
-    for (const o of hiders) o.visible = true;
-    for (const { mesh } of transparentShadows) mesh.visible = true;
+    for (const o of others) o.visible = false;
+    if (outlines) {
+      this.#scene.overrideMaterial = this.#draws.seen;
+      this.#pass(this.#mask, [LAYERS.solid, LAYERS.depth]);
+    }
+    this.#scene.overrideMaterial = this.#draws.through;
+    this.#pass(this.#hints, outlines ? [LAYERS.solid, LAYERS.depth] : [], 'color');
     this.#scene.overrideMaterial = null;
+    this.#pass(this.#hints, LAYERS.arrows);
+    for (const o of others) o.visible = true;
     this.#backdrop.visible = true;
     this.#floor.visible = floor;
   }
@@ -403,13 +424,14 @@ function surroundings(renderer: THREE.WebGLRenderer): THREE.Texture {
 }
 
 /** Divides the sum, softens only what is brighter than paper, draws the marks and writes screen colors. */
-function developMaterial(sum: THREE.Texture, mask: THREE.Texture): THREE.ShaderMaterial {
+function developMaterial(sum: THREE.Texture, mask: THREE.Texture, hints: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       sum: { value: sum },
       count: { value: 1 },
       mask: { value: mask },
-      /** Width of the line around marked pieces, in pixels. 0: none are marked. */
+      hints: { value: hints },
+      /** Width of the line around new pieces, in pixels. 0: there is nothing to mark. */
       mark: { value: 0 },
       markColor: { value: new THREE.Color(MARK) },
       pixel: { value: new THREE.Vector2() },
@@ -419,20 +441,12 @@ function developMaterial(sum: THREE.Texture, mask: THREE.Texture): THREE.ShaderM
       uniform sampler2D sum;
       uniform float count;
       uniform sampler2D mask;
+      uniform sampler2D hints;
       uniform float mark;
       uniform vec3 markColor;
       uniform vec2 pixel;
       varying vec2 vUv;
-      // The most of the mask within that many pixels.
-      vec2 near( float reach ) {
-        vec2 most = vec2( 0.0 );
-        for ( int i = 0; i < 24; i ++ ) {
-          float turn = float( i ) * 0.2617993878;
-          vec2 way = vec2( cos( turn ), sin( turn ) ) * pixel * reach;
-          most = max( most, max( texture2D( mask, vUv + way ).rg, texture2D( mask, vUv + way * 0.55 ).rg ) );
-        }
-        return most;
-      }
+      float most( vec4 v ) { return max( max( v.r, v.g ), max( v.b, v.a ) ); }
       void main() {
         vec3 c = texture2D( sum, vUv ).rgb / count;
         float peak = max( c.r, max( c.g, c.b ) );
@@ -442,14 +456,36 @@ function developMaterial(sum: THREE.Texture, mask: THREE.Texture): THREE.ShaderM
           c = mix( c * soft / peak, vec3( soft ), 0.15 * ( 1.0 - soft / peak ) );
         }
         if ( mark > 0.0 ) {
-          vec2 here = texture2D( mask, vUv ).rg;
-          vec2 line = near( mark ) * ( 1.0 - here );
+          // The most of each mask within a third of the line's width, all of it, and the pale rim's.
+          vec4 thin = vec4( 0.0 ), line = vec4( 0.0 ), wide = vec4( 0.0 );
+          vec2 hintLine = vec2( 0.0 ), hintWide = vec2( 0.0 );
+          for ( int i = 0; i < 24; i ++ ) {
+            float turn = float( i ) * 0.2617993878;
+            vec2 way = vec2( cos( turn ), sin( turn ) ) * pixel * mark;
+            vec4 a = texture2D( mask, vUv + way * 0.4 ), b = texture2D( mask, vUv + way );
+            thin = max( thin, a );
+            line = max( line, max( a, b ) );
+            wide = max( wide, texture2D( mask, vUv + way * 1.7 ) );
+            hintLine = max( hintLine, max( texture2D( hints, vUv + way * 0.5 ).rg, texture2D( hints, vUv + way ).rg ) );
+            hintWide = max( hintWide, texture2D( hints, vUv + way * 1.7 ).rg );
+          }
+          vec4 here = texture2D( mask, vUv );
+          vec3 hint = texture2D( hints, vUv ).rgb;
+          float inside = most( here );
+          float around = most( line ) * ( 1.0 - inside );
           // A pale rim keeps the line apart from pieces of a like color.
-          float rim = near( mark * 1.7 ).r * ( 1.0 - here.r );
-          c = mix( c, vec3( 1.0 ), 0.75 * rim * ( 1.0 - line.r ) );
-          c = mix( c, markColor, line.r );
-          // Where another piece hides the new one, only a faint line shows through.
-          c = mix( c, markColor, 0.45 * line.g * ( 1.0 - max( line.r, max( rim, here.r ) ) ) );
+          float rim = most( wide ) * ( 1.0 - inside );
+          // Where another piece hides a new one: a tint, and a line that is not as strong.
+          float covered = 1.0 - max( rim, inside );
+          c = mix( c, markColor, 0.2 * hint.r * covered );
+          c = mix( c, markColor, 0.7 * hintLine.r * ( 1.0 - hint.r ) * covered );
+          c = mix( c, vec3( 1.0 ), 0.75 * rim * ( 1.0 - around ) );
+          c = mix( c, markColor, around );
+          // Between two new pieces that meet: thinner, half on each.
+          c = mix( c, markColor, most( thin * ( 1.0 - here ) ) * inside );
+          c = mix( c, vec3( 1.0 ), max( hintLine.g, hintWide.g ) * ( 1.0 - hint.g ) );
+          c = mix( c, markColor, 0.35 * hint.b );
+          c = mix( c, markColor, hint.g );
         }
         gl_FragColor = vec4( c, 1.0 );
         #include <colorspace_fragment>

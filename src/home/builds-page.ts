@@ -1,0 +1,179 @@
+/** The home with the builds, and the page of each, from data to HTML. No disk, no catalog. */
+import type { About } from './about.ts';
+import { picturesOf } from './about.ts';
+import { amount, capital, counted, figures, html, type Html } from './html.ts';
+import { WIDE } from './layout.ts';
+import { findForm, NAME, page } from './shell.ts';
+
+export interface ColorShare {
+  /** Such as "#B40000". */
+  readonly value: string;
+  readonly name: string;
+  readonly count: number;
+}
+
+export interface Missing {
+  readonly part: string;
+  readonly color: number;
+  readonly name: string;
+  readonly colorName: string;
+  readonly needed: number;
+  readonly there: number;
+  /** Names of colors in which the sets have enough of the same part to spare. */
+  readonly instead: readonly string[];
+}
+
+export interface BuildOnPage {
+  readonly name: string;
+  readonly title: string;
+  readonly about: About;
+  readonly pieces: number;
+  /** In the order of the rainbow. */
+  readonly colors: readonly ColorShare[];
+  readonly missing: readonly Missing[];
+  readonly steps: number;
+  /** Where the user stopped. */
+  readonly step?: number;
+}
+
+export interface Owned {
+  readonly sets: number;
+  readonly pieces: number;
+}
+
+/** Every build a page of its own color. Those that the sets suffice for come first. */
+export function buildsPage(builds: readonly BuildOnPage[], owned: Owned): Html {
+  if (builds.length === 0) return emptyPage(owned);
+  const sorted = [...builds].sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0));
+  return page({ title: NAME, place: 'Builds', color: sorted[0]!.about.page }, html`<div class="spreads">${sorted.map((b, i) => spread(b, owned, i))}</div>`);
+}
+
+function emptyPage({ sets, pieces }: Owned): Html {
+  if (sets === 0) {
+    return page(
+      { title: NAME, place: 'Builds' },
+      html`<section class="opening"><h1>What could your bricks become?</h1>
+  <p class="lead">Tell this book which sets you have. It shows builds that need nothing but their pieces.</p>
+  ${findForm()}</section>`,
+    );
+  }
+  return page(
+    { title: NAME, place: 'Builds' },
+    html`<section class="opening"><h1>${figures(pieces)} pieces, <span class="whole">and a first page</span> still blank</h1>
+  <p class="lead">No build is ready yet. Each one is designed for the pieces you have, and gets its page here once it is proven: every piece fits, holds, can be put on by hand, and is in your sets.</p>
+  <p class="acts"><a class="go" href="/sets">See your ${counted(sets, 'set')}</a></p></section>
+<div class="picture wide"><img src="/pictures/colors.png" width="${WIDE.width}" height="${WIDE.height}" alt="The colored pieces from your sets, laid out as a rainbow"></div>`,
+  );
+}
+
+function spread(b: BuildOnPage, owned: Owned, i: number): Html {
+  const at = `/builds/${b.name}`;
+  return html`<article class="spread" style="--page: ${b.about.page}">
+  <div class="words">
+    ${i === 0 ? html`<h1><a href="${at}">${b.title}</a></h1>` : html`<h2><a href="${at}">${b.title}</a></h2>`}
+    <p class="lead">${b.about.story}</p>
+    ${acts(b)}
+  </div>
+  ${cover(b, i > 0)}
+  ${share(b, owned)}
+</article>`;
+}
+
+export interface BuildDetails extends BuildOnPage {
+  /** The boxes that have everything it needs. Empty when pieces are missing. */
+  readonly boxes: readonly { readonly name: string; readonly set: string; readonly boxes: number }[];
+  /** The day it was checked, such as "2026-12-30". */
+  readonly checked: string;
+}
+
+export function buildPage(b: BuildDetails, owned: Owned): Html {
+  const { about, missing, colors, boxes } = b;
+  const [, ...others] = picturesOf(about);
+  return page(
+    { title: b.title, place: 'Builds', color: about.page },
+    html`<article class="spread alone">
+  <div class="words">
+    <h1>${b.title}</h1>
+    <p class="lead">${about.story}</p>
+    ${acts(b)}
+  </div>
+  ${cover(b)}
+  ${share(b, owned)}
+</article>
+${missing.length > 0 && missingPart(b)}
+${others.length > 0 && html`<section class="views">${others.map(({ file }, i) => html`<figure>${picture(b, file, about.pictures[i]!.caption, true)}<figcaption>${about.pictures[i]!.caption}</figcaption></figure>`)}</section>`}
+<section class="facts">
+  <div><h2>What it is made of</h2>
+    ${colorList(colors)}
+  </div>
+  <div>
+    ${boxes.length > 0 && html`<h2>Boxes to open</h2><ul class="plainly">${boxes.map((s) => html`<li>${s.name} <span>${s.set}${s.boxes > 1 && `, ${counted(s.boxes, 'box', 'boxes')}`}</span></li>`)}</ul>`}
+    ${about.techniques && html`<h2>How it holds together</h2><ul class="plainly">${about.techniques.map((t) => html`<li>${t}</li>`)}</ul>`}
+    ${about.afterwards !== undefined && html`<h2>When it is built</h2><p>${about.afterwards}</p>`}
+    <p class="checked">Checked on ${day(b.checked)}: every piece fits, holds and can be put on by hand, and the build stands by itself.</p>
+  </div>
+</section>`,
+  );
+}
+
+/** So many colors are shown at once, when there are several more. */
+const MAIN_COLORS = 8;
+
+function colorList(colors: readonly ColorShare[]): Html {
+  const item = ({ value, name, count }: ColorShare): Html => html`<li><i style="background: ${value}"></i>${name} <span>${figures(count)}</span></li>`;
+  const sorted = [...colors].sort((a, b) => b.count - a.count);
+  if (colors.length <= MAIN_COLORS + 2) return html`<ul class="colors">${sorted.map(item)}</ul>`;
+  const [main, rest] = [sorted.slice(0, MAIN_COLORS), sorted.slice(MAIN_COLORS)];
+  return html`<ul class="colors">${main.map(item)}</ul>
+    <details><summary>${rest.length} more colors, ${amount(rest.reduce((n, c) => n + c.count, 0), 'piece')}</summary><ul class="colors">${rest.map(item)}</ul></details>`;
+}
+
+function acts({ name, missing, steps, step }: BuildOnPage): Html {
+  const to = `/builds/${name}`;
+  const look = html`<a class="outline" href="${to}/steps#3d">Look around</a>`;
+  if (missing.length > 0) return html`<p class="acts"><a class="pale" href="${to}#missing">${short(missing)}</a>${look}</p>`;
+  // Whoever is on the first step has not started, and whoever is on the last is done.
+  const under = step !== undefined && step > 1 && step < steps;
+  return html`<p class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}</p>`;
+}
+
+function short(missing: readonly Missing[]): string {
+  return `${amount(missing.reduce((sum, m) => sum + m.needed - m.there, 0), 'piece')} short`;
+}
+
+function missingPart({ name, missing }: BuildOnPage): Html {
+  const count = missing.reduce((sum, m) => sum + m.needed - m.there, 0);
+  return html`<section class="missing" id="missing">
+  <h2>${capital(counted(count, 'piece'))} short</h2>
+  <p>Everything else is in your sets. ${count === 1 ? 'This one is' : 'These are'} not:</p>
+  <ul>${missing.map(
+    (m) => html`<li><img src="/pictures/pieces/${m.part}/${m.color}.png?for=${name}" width="150" height="120" alt="" loading="lazy">
+    <div><strong>${m.needed - m.there}× ${m.name}</strong>
+    <p>${m.colorName}. It takes ${m.needed}, and you have ${m.there === 0 ? 'none' : m.there}.</p>
+    ${m.instead.length > 0 && html`<p>To spare in ${m.instead.slice(0, 3).join(', ')}.</p>`}</div></li>`,
+  )}</ul>
+</section>`;
+}
+
+/** How much of it is of which color, and of all your pieces. */
+function share({ pieces, colors, missing }: BuildOnPage, owned: Owned): Html {
+  return html`<div class="share">
+    <div class="strip" aria-hidden="true">${colors.map(({ value, count }) => html`<i style="background: ${value}; flex-grow: ${count}"></i>`)}</div>
+    <p>${missing.length > 0 ? amount(pieces, 'piece') : `${figures(pieces)} of your ${amount(owned.pieces, 'piece')}`}</p>
+  </div>`;
+}
+
+function cover(b: BuildOnPage, late = false): Html {
+  return picture(b, 'cover.jpg', b.title, late);
+}
+
+function picture({ name }: BuildOnPage, file: string, alt: string, late: boolean): Html {
+  return html`<img class="build" src="/builds/${name}/${file}" width="${PHOTO.width}" height="${PHOTO.height}" alt="${alt}" ${late && html`loading="lazy"`}>`;
+}
+
+/** Of a build's pictures, for the page to keep the room. */
+const PHOTO = { width: 1000, height: 750 };
+
+function day(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

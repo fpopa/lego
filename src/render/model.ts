@@ -20,15 +20,20 @@ export type PartShapes = Readonly<Record<string, PartShape>>;
 
 export interface RenderModel {
   readonly pieces: readonly PlacedPart[];
-  /** By LDraw id. */
+  /** By `shapeId`. */
   readonly parts: PartShapes;
   readonly colors: readonly Color[];
+}
+
+/** A piece's LDraw id, and with it the colors of the arms and hands when those are not the torso's. */
+export function shapeId({ part, yours: { arms, hands } = { part: '' } }: Pick<PlacedPart, 'part' | 'yours'>): string {
+  return arms === undefined && hands === undefined ? part : `${part}@${arms ?? ''}@${hands ?? ''}`;
 }
 
 /** `shapeOf` gives the shapes when they have been worked out before. */
 export function renderModel(pieces: readonly PlacedPart[], library: Library, shapeOf = (part: string): PartShape => partShape(part, library)): RenderModel {
   const parts: Record<string, PartShape> = {};
-  for (const { part } of pieces) parts[part] ??= shapeOf(part);
+  for (const id of pieces.map(shapeId)) parts[id] ??= shapeOf(id);
   return { pieces, parts, colors: [...library.colors.values()] };
 }
 
@@ -46,7 +51,7 @@ export function partShape(part: string, library: Library): PartShape {
 
 /** The corners of a piece's bounding box in the scene's frame: y up, and the build's front toward +z. */
 export function pieceCorners(piece: PlacedPart, parts: PartShapes): Vec3[] {
-  const { min, max } = parts[piece.part]!.bounds;
+  const { min, max } = parts[shapeId(piece)]!.bounds;
   const out: Vec3[] = [];
   for (const x of [min[0], max[0]]) {
     for (const y of [min[1], max[1]]) {

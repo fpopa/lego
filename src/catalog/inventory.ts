@@ -30,6 +30,9 @@ export interface Source extends Amount {
   readonly part: string;
   readonly name: string;
   readonly match: Match;
+  /** LDraw colors of a torso's arms and hands, where the name tells them and they are not the torso's. */
+  readonly arms?: number;
+  readonly hands?: number;
 }
 
 /** All pieces that are drawn by one LDraw part in one color. */
@@ -39,7 +42,7 @@ export interface Line {
   readonly color: number;
   readonly colorName: string;
   readonly kind: Kind;
-  /** Pieces that are exactly this. The only number a build may rely on. */
+  /** Pieces that are exactly this. A build may rely on them; of the `similar` ones only on parts of figures, one by one. */
   count: number;
   /** More pieces of this shape that look a little different; `from` says how. */
   similar: number;
@@ -77,6 +80,20 @@ export function countPieces(owned: readonly OwnedSet[], db: DatabaseSync, librar
   const shapes = new ShapeFinder(db, library);
   const partInfo = db.prepare('SELECT name, part_cat_id category FROM parts WHERE part_num = ?');
   const colorInfo = db.prepare('SELECT name FROM colors WHERE id = ?');
+
+  const colorNamed = db.prepare('SELECT id FROM colors WHERE name = ?');
+  /** "..., White Arms, Yellow Hands" or "..., Black Arms and Hands" at the end of a torso's name. */
+  const limbsOf = (name: string, torso: number): { arms?: number; hands?: number } => {
+    const code = (color: string | undefined): number | undefined => {
+      const id = color === undefined ? undefined : colorNamed.get(color)?.['id'];
+      const found = id === undefined ? undefined : shapes.color(id as number);
+      return found === torso ? undefined : found;
+    };
+    const both = /, ([^,]+) Arms and Hands$/.exec(name)?.[1];
+    const arms = code(both ?? /, ([^,]+) Arms(?:,|$)/.exec(name)?.[1]);
+    const hands = code(both ?? /, ([^,]+) Hands$/.exec(name)?.[1]);
+    return { ...(arms !== undefined && { arms }), ...(hands !== undefined && { hands }) };
+  };
 
   const wanted = findSets(owned, contents);
   const pieces = nothing();
@@ -120,7 +137,7 @@ export function countPieces(owned: readonly OwnedSet[], db: DatabaseSync, librar
     line[shape.match === 'exact' ? 'count' : 'similar'] += amount.count;
     line.unsure += amount.unsure;
     line.spare += amount.spare;
-    line.from.push({ part, name, match: shape.match, ...amount });
+    line.from.push({ part, name, match: shape.match, ...amount, ...(shape.match === 'assembly' && limbsOf(name, code)) });
   }
 
   return {

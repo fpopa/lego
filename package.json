@@ -10,11 +10,13 @@
   "scripts": {
     "data": "node src/data/fetch.ts",
     "app": "node src/cli/app.ts",
+    "add-build": "node src/cli/add-build.ts",
     "data:sets": "node src/catalog/fetch.ts",
     "inventory": "node src/cli/inventory.ts",
     "part": "node src/cli/part.ts",
     "validate": "node src/cli/validate.ts",
     "check-build": "node src/cli/check.ts",
+    "design": "node src/cli/design.ts",
     "render": "node src/cli/render.ts",
     "survey": "node src/cli/survey.ts",
     "typecheck": "tsc --noEmit",
@@ -23,6 +25,8 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource/young-serif": "^6.0.1",
     "highs": "^1.16.1",
     "three": "^0.188.0",
     "zod": "^4.6.7"

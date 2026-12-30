@@ -4,17 +4,18 @@ import type { Color } from '../ldraw/colors.ts';
 import { EDGE_OF, MAIN_COLOR, MAIN_EDGE } from '../ldraw/geometry.ts';
 import type { PlacedPart } from '../format/build.ts';
 import type { Vec3 } from '../transform.ts';
-import { depthOnly, edgeLines, letsThrough, plastic, shadowOnly, transparent } from './materials.ts';
-import { pieceCorners, type PartShape, type PartShapes, type RenderModel } from './model.ts';
+import { boxOf, tellApart, type Box, type Move, type NewItem } from './marks.ts';
+import { arrow, depthOnly, edgeLines, letsThrough, plastic, shadowOnly, transparent, type MarkUniforms } from './materials.ts';
+import { pieceCorners, shapeId, type PartShape, type PartShapes, type RenderModel } from './model.ts';
 
 /** Real bricks are a hair smaller than their grid. The gap, on each side in LDU, shows where parts meet. */
 const GAP = 0.12;
 
 /**
  * The studio draws a build in several passes. Each object is on the three.js layer of its pass:
- * solid parts, backdrop and floor first (0), then what belongs to transparent parts.
+ * solid parts, backdrop and floor first (0), then what belongs to transparent parts, then arrows.
  */
-export const LAYERS = { solid: 0, optics: 1, gloss: 2, depth: 3, edges: 4 } as const;
+export const LAYERS = { solid: 0, optics: 1, gloss: 2, depth: 3, edges: 4, arrows: 5 } as const;
 
 /** What casts the shadow of one kind of transparent part. */
 export interface TransparentShadow {
@@ -102,10 +103,14 @@ export class PartStore {
 export interface BuildScene {
   /** In the scene's frame: y up, front toward +z. */
   readonly object: THREE.Group;
-  /** The part of `object` with the pieces that were asked to be marked. */
+  /** The part of `object` with the new pieces. */
   readonly marked: THREE.Group;
-  readonly markedPieces: number;
-  readonly markedCorners: readonly Vec3[];
+  /** In the order in which the building order puts them on. */
+  readonly newItems: readonly NewItem[];
+  /** The groups in `marked` that move, for each what it moves like. */
+  readonly movers: readonly { readonly group: THREE.Group; readonly move: Move }[];
+  /** Items that are drawn through what hides them. Their arrows are faint. */
+  showThrough(names: ReadonlySet<string>): void;
   /** Corners of every piece's bounding box, for framing. */
   readonly corners: readonly Vec3[];
   /** Height of the lowest point: where the floor is. */
@@ -119,31 +124,57 @@ export interface BuildScene {
   dispose(): void;
 }
 
-export function buildScene(pieces: readonly PlacedPart[], store: PartStore, isMarked: (piece: PlacedPart) => boolean = () => false): BuildScene {
+/** What a scene shows as new. */
+export interface Marking {
+  /** The name of what a piece goes on with, itself or a sub-assembly. Undefined: it was there before. */
+  readonly itemOf: (piece: PlacedPart) => string | undefined;
+  readonly moves?: readonly Move[];
+}
+
+export function buildScene(pieces: readonly PlacedPart[], store: PartStore, { itemOf, moves = [] }: Marking = { itemOf: () => undefined }): BuildScene {
   const object = new THREE.Group();
   const marked = new THREE.Group();
   object.add(marked);
+  const movers = moves.map((move) => {
+    const group = new THREE.Group();
+    const mesh = arrowMesh(move);
+    group.add(mesh);
+    marked.add(group);
+    return { group, move, arrow: mesh };
+  });
+  const moverOf = new Map(movers.flatMap(({ group, move }) => move.items.map((name) => [name, group] as const)));
+  const newItems = new Map<string, NewItem & { readonly boxes: Box[] }>();
   const transparentShadows: TransparentShadow[] = [];
   const corners = pieces.flatMap((p) => pieceCorners(p, store.parts));
 
   // LDraw has y down; half a turn around x puts it up and keeps left and right.
   const flip = new THREE.Matrix4().makeRotationX(Math.PI);
-  const groups = new Map<string, { part: string; color: number; to: THREE.Group; matrices: THREE.Matrix4[] }>();
+  const groups = new Map<string, { part: string; color: number; to: THREE.Group; matrices: THREE.Matrix4[]; items: string[] }>();
   for (const piece of pieces) {
-    const { part, color, position: p, rotation: r } = piece;
+    const { color, position: p, rotation: r } = piece;
+    const part = shapeId(piece);
     const { min, max } = store.parts[part]!.bounds;
     const matrix = new THREE.Matrix4()
       .set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1)
       .premultiply(flip)
       .multiply(shrink(min, max));
-    const to = isMarked(piece) ? marked : object;
-    const key = `${part} ${color} ${to === marked}`;
-    if (!groups.has(key)) groups.set(key, { part, color, to, matrices: [] });
-    groups.get(key)!.matrices.push(matrix);
+    const name = itemOf(piece);
+    let to = object;
+    if (name !== undefined) {
+      to = moverOf.get(name) ?? marked;
+      if (!newItems.has(name)) newItems.set(name, { name, boxes: [] });
+      newItems.get(name)!.boxes.push(boxOf(pieceCorners(piece, store.parts)));
+    }
+    const key = `${part} ${color} ${to.id}`;
+    if (!groups.has(key)) groups.set(key, { part, color, to, matrices: [], items: [] });
+    const group = groups.get(key)!;
+    group.matrices.push(matrix);
+    if (name !== undefined) group.items.push(name);
   }
 
-  let markedPieces = 0;
-  for (const { part, color, to, matrices } of groups.values()) {
+  const items = [...newItems.values()];
+  const table = new MarkTable(items);
+  for (const { part, color, to, matrices, items: names } of groups.values()) {
     const before = to.children.length;
     for (const face of store.faces(part)) {
       const own = store.color(face.color === MAIN_COLOR ? color : face.color);
@@ -165,10 +196,8 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, isMa
     const edges = instances(store.edges(part, color), seeThrough ? store.lines.transparent : store.lines.solid, matrices, seeThrough ? LAYERS.edges : LAYERS.solid);
     edges.renderOrder = 4;
     to.add(edges);
-    if (to !== marked) continue;
-    // Which marked piece each instance is, for `visibleShares`.
-    for (const mesh of marked.children.slice(before)) mesh.userData['firstPiece'] = markedPieces;
-    markedPieces += matrices.length;
+    const first = to === object ? -1 : table.add(names);
+    for (const mesh of to.children.slice(before)) table.useFor(mesh, first);
   }
 
   const box = new THREE.Box3().setFromPoints(corners.map((c) => new THREE.Vector3(...c)));
@@ -176,8 +205,13 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, isMa
   return {
     object,
     marked,
-    markedCorners: pieces.filter(isMarked).flatMap((p) => pieceCorners(p, store.parts)),
-    markedPieces,
+    newItems: items,
+    movers,
+    showThrough(names) {
+      table.showThrough(names);
+      // Drawn in full, the arrow would seem to point at what is in front.
+      for (const { move, arrow: { material } } of movers) material.uniforms['faint']!.value = move.items.every((name) => names.has(name));
+    },
     corners,
     floor: box.min.y,
     radius: sphere.radius,
@@ -185,11 +219,73 @@ export function buildScene(pieces: readonly PlacedPart[], store: PartStore, isMa
     transparentShadows,
     lines: store.lines,
     dispose() {
+      table.dispose();
       object.traverse((o) => {
         if (o instanceof THREE.InstancedMesh) o.dispose();
+        else if (o instanceof THREE.Mesh && o.layers.isEnabled(LAYERS.arrows)) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
       });
     },
   };
+}
+
+function arrowMesh({ arrow: { tip, way, length } }: Move): ReturnType<typeof arrow> {
+  const mesh = arrow(new THREE.Vector3(...tip), new THREE.Vector3(...way), length);
+  mesh.layers.set(LAYERS.arrows);
+  return mesh;
+}
+
+/**
+ * What the `marking` materials read, a row for each new piece: the kind of its mark, whether it is
+ * drawn through what hides it, and the number of its item, from 1.
+ */
+class MarkTable {
+  readonly #items: ReadonlyMap<string, { kind: number; number: number }>;
+  readonly #names: string[] = [];
+  #through: ReadonlySet<string> = new Set();
+  #texture: THREE.DataTexture | undefined;
+
+  constructor(items: readonly NewItem[]) {
+    const kinds = tellApart(items);
+    this.#items = new Map(items.map(({ name }, i) => [name, { kind: kinds[i]!, number: i + 1 }]));
+  }
+
+  /** Adds a row for each, and gives the number of the first. */
+  add(names: readonly string[]): number {
+    return this.#names.push(...names) - names.length;
+  }
+
+  showThrough(names: ReadonlySet<string>): void {
+    this.#through = names;
+    this.dispose();
+  }
+
+  useFor(mesh: THREE.Object3D, first: number): void {
+    mesh.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+      if (!(material instanceof THREE.ShaderMaterial) || !('marks' in material.uniforms)) return;
+      const uniforms = material.uniforms as unknown as MarkUniforms;
+      uniforms.marks.value = this.#texture ??= this.#make();
+      uniforms.first.value = first;
+      material.uniformsNeedUpdate = true;
+    };
+  }
+
+  dispose(): void {
+    this.#texture?.dispose();
+    this.#texture = undefined;
+  }
+
+  #make(): THREE.DataTexture {
+    const rows = this.#names.flatMap((name) => {
+      const { kind, number } = this.#items.get(name)!;
+      return [kind, this.#through.has(name) ? 1 : 0, number, 0];
+    });
+    const texture = new THREE.DataTexture(Float32Array.from(rows.length > 0 ? rows : [0, 0, 0, 0]), Math.max(1, rows.length / 4), 1, THREE.RGBAFormat, THREE.FloatType);
+    texture.needsUpdate = true;
+    return texture;
+  }
 }
 
 function instances(geometry: THREE.BufferGeometry, material: THREE.Material, matrices: readonly THREE.Matrix4[], layer: number = LAYERS.solid): THREE.InstancedMesh {

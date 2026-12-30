@@ -1,0 +1,134 @@
+/** A build on its way into the home: checked, photographed, shown and built, in Chrome. */
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'puppeteer-core';
+import type { ViteDevServer } from 'vite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { bookletPages } from '../../src/app/booklet.ts';
+import { openCatalog } from '../../src/catalog/open.ts';
+import { openLibrary } from '../../src/data/folder.ts';
+import { flattenBuild, parseBuild } from '../../src/format/build.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
+import { without } from '../../src/home/about.ts';
+import { addBuild } from '../../src/home/add-build.ts';
+import { MySets } from '../../src/home/my-sets.ts';
+import { Places } from '../../src/home/places.ts';
+import { Stock } from '../../src/home/stock.ts';
+import { startHome } from '../../src/server/home.ts';
+
+const library = openLibrary();
+const catalog = openCatalog();
+const file = join(import.meta.dirname, '../../examples/gate.json');
+const parsed = parseBuild(JSON.parse(readFileSync(file, 'utf8')));
+if (!parsed.ok) throw new Error('examples/gate.json is not valid');
+const { build } = parsed;
+const pieces = flattenBuild(build);
+const enough = pieces.map(({ part, color }) => ({ part, color, count: pieces.length }));
+
+const folder = mkdtempSync(join(tmpdir(), 'lego-builds-'));
+const shelf = join(folder, 'builds');
+const adding = { file, shelf, library, size: { width: 320, height: 240 }, samples: 4 };
+const mySets = new MySets(join(folder, 'sets.json'));
+let browser: Browser;
+let server: ViteDevServer;
+let address: string;
+beforeAll(async () => {
+  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), shelf, port: 5600 });
+  address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
+  browser = await launchChrome();
+});
+afterAll(async () => {
+  await browser.close();
+  await server.close();
+  rmSync(folder, { recursive: true });
+});
+
+async function open(path: string): Promise<{ page: Page; errors: string[] }> {
+  const page = await browser.newPage();
+  const errors: string[] = [];
+  page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(address + path, { waitUntil: 'domcontentloaded' });
+  return { page, errors };
+}
+const bodyOf = (page: Page): Promise<string> => page.$eval('body', (e) => e.innerText.replace(/\s+/g, ' '));
+
+it('writes nothing for a build that does not pass, or has another name than an address can have', async () => {
+  const { report, written } = await addBuild({ ...adding, name: 'gate', inventory: [] });
+  expect([report.verdict, written, existsSync(shelf)]).toEqual(['fail', [], false]);
+  await expect(addBuild({ ...adding, name: '../gate', inventory: enough })).rejects.toThrow(/not a name/);
+  // To look at while designing. The home still does not show it.
+  await addBuild({ ...adding, name: 'gate', inventory: [], anyway: true });
+  expect(existsSync(join(shelf, 'gate', 'cover.jpg'))).toBe(true);
+  const { page } = await open('/builds/gate');
+  expect(await bodyOf(page)).toContain('There is no build "gate" that is ready to be shown.');
+  rmSync(shelf, { recursive: true });
+});
+
+it('leaves sub-assemblies out of a picture', () => {
+  const [assembly] = Object.keys(build.assemblies!);
+  const rest = flattenBuild(without(build, [assembly!]));
+  expect(rest.length).toBeLessThan(pieces.length);
+  expect(rest.every((p) => !p.path.includes('/'))).toBe(true);
+});
+
+it('shows a build once it is added, and keeps the words written for it', async () => {
+  expect((await addBuild({ ...adding, name: 'gate', inventory: enough })).written).toHaveLength(4);
+  const about = join(shelf, 'gate', 'about.json');
+  const words = JSON.parse(readFileSync(about, 'utf8')) as object;
+  writeFileSync(about, JSON.stringify({ ...words, story: 'Open to all.', page: '#f3b27a', pictures: [{ side: { angle: 180, height: 10 }, caption: 'From behind' }] }));
+  await addBuild({ ...adding, name: 'gate', inventory: enough });
+  expect(readdirSync(join(shelf, 'gate')).sort()).toEqual(['about.json', 'build.json', 'cover.jpg', 'picture-1.jpg', 'report.json']);
+
+  // No sets yet: the build is there, but not to be built.
+  const { page, errors } = await open('/');
+  expect(await bodyOf(page)).toMatch(/Open to all\. 8 pieces short Look around/);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('.pale')]);
+  expect(await bodyOf(page)).toContain('Eight pieces short');
+  await page.evaluate(() => document.querySelectorAll('img').forEach((i) => (i.loading = 'eager')));
+  await page.waitForFunction(() => [...document.images].every((i) => i.naturalWidth > 0), { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});
+
+it('goes from the page to the steps, and back to where one stopped', async () => {
+  const { page, errors } = await open('/builds/gate/steps#1');
+  const ready = (): Promise<unknown> => page.waitForFunction(() => 'stage' in globalThis);
+  await ready();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#number')!.textContent === '2');
+  await page.waitForNetworkIdle();
+  // From the 3D view the steps go on in the same place.
+  await page.goto('about:blank');
+  await page.goto(`${address}/builds/gate/steps#3d`);
+  await ready();
+  await page.click('#mode-steps');
+  expect(await page.$eval('#number', (e) => e.textContent)).toBe('2');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#leave')]);
+  expect(new URL(page.url()).pathname).toBe('/builds/gate/');
+  expect(new Places(join(folder, 'places.json')).of('gate', bookletPages(build).length)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+it('says which boxes to open, and not one too many', () => {
+  const stock = new Stock(library, catalog);
+  const [first, second] = [stock.box('60411-1').lines, stock.box('10281-1').lines].map((lines) => lines.filter((l) => l.count > 0));
+  const needs = (lines: typeof first, times: number) => lines!.flatMap(({ part, color, count }) => Array.from({ length: count * times }, (_, i) => ({ path: `${part}-${color}-${i}`, part, color })));
+  const mine = [{ set: '10281-1', boxes: 1 }, { set: '60411-1', boxes: 3 }];
+  expect(stock.boxesFor(needs(first, 2), mine)).toEqual([{ set: '60411-1', boxes: 2 }]);
+  expect(stock.boxesFor(needs(second, 1), mine)).toEqual([{ set: '10281-1', boxes: 1 }]);
+  expect(stock.boxesFor(needs(second, 2), mine)).toEqual([]);
+
+  // A part of a figure that only looks alike counts when the build names it.
+  const line = stock.box('60509-1').lines.find((l) => l.part === '76382' && l.count === 0)!;
+  const real = line.from[0]!;
+  const worn = (n: number, named = true) =>
+    Array.from({ length: n }, (_, i) => ({ path: `p${i}`, part: line.part, color: line.color, ...(named && { yours: { part: real.part } }) }));
+  const crew = [...mine, { set: '60509-1', boxes: 3 }];
+  expect(stock.boxesFor(worn(real.count + 1), crew)).toEqual([{ set: '60509-1', boxes: 2 }]);
+  expect(stock.boxesFor(worn(3 * real.count + 1), crew)).toEqual([]);
+  expect(stock.boxesFor(worn(1, false), crew)).toEqual([]);
+  // Counted again when a box goes.
+  expect(stock.shortages(needs(first, 2), mine)).toEqual([]);
+  expect(stock.shortages(needs(first, 2), [{ set: '60411-1', boxes: 1 }]).length).toBe(first!.length);
+});

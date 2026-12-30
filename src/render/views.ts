@@ -44,8 +44,11 @@ export function axes(view: View): Omit<CameraPose, 'position'> {
   };
 }
 
+/** Room around a build, as a factor. */
+export const MARGIN = 1.12;
+
 /** The closest camera that has all the points in the picture, with them centered. */
-export function frame(points: readonly Vec3[], view: View, fovDegrees: number, aspect: number, margin = 1.12): CameraPose {
+export function frame(points: readonly Vec3[], view: View, fovDegrees: number, aspect: number, margin = MARGIN): CameraPose {
   const { right, up, back } = axes(view);
   const tanY = Math.tan((fovDegrees * Math.PI) / 360) / margin;
   // Along each picture axis, the two outermost sight lines fix the middle and the distance.

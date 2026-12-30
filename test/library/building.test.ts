@@ -187,6 +187,21 @@ describe('order', () => {
     expect(ways.map((w) => w.path)).toEqual(['base', 'low', 'high', 'side']);
     expect(ways[1]).toEqual({ step: 1, path: 'low', way: [0, 1, 0], distance: 4 });
   });
+
+  // The rule lets the halves of these pass through each other, so nothing else would notice a wrong side.
+  const clip: Row = ['clip', '4085c', [0, 0, 0]];
+  const bar: Row = ['bar', '30374', [0, -30, -20]];
+  it.each<[string, Row, Row, number[]]>([
+    ['a bar into the mouth of a clip', clip, bar, [0, 0, 1]],
+    ['a clip onto a bar, mouth first', bar, clip, [0, 0, -1]],
+    ['the top of a hinge brick from above', ['base', '3937', [0, 0, 0]], ['top', '3938', [0, 0, 0]], [0, 1, 0]],
+    ['the fingers of a hinge toward each other', ['arm', '57360', [0, 0, 0]], ['other', '53923', [0, 0, -20], [-1, 0, 0, 0, 1, 0, 0, 0, -1]], [0, 0, 1]],
+    ['a ball toward its socket', ['socket', '14704', [0, 0, 0]], ['hook', '30395', [0, 4, -20]], [0, 0, 1]],
+    ['glass through the open side of its frame, not through its top', ['frame', '60592', [0, 0, 0]], ['glass', '60601', [0, 0, 0]], [0, 0, 1]],
+  ])('puts %s', (_, there, piece, way) => {
+    const found = waysIn(build([[there], [piece]]), library).at(-1)!.way!;
+    found.forEach((v, k) => expect(v).toBeCloseTo(way[k]!, 6));
+  });
 });
 
 describe('overlaps that are known to be the drawing\'s', () => {

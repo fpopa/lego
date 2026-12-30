@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Brick build</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body data-mode="loading">
     <canvas id="view" tabindex="0" role="img" aria-label="The build"></canvas>
 
     <header>
-      <h1 id="title"></h1>
+      <div class="title">
+        <a id="leave" href="./" aria-label="Back to the page of this build" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" /></svg></a>
+        <h1 id="title"></h1>
+      </div>
       <div class="modes" role="group" aria-label="View">
         <button type="button" id="mode-steps">Instructions</button>
         <button type="button" id="mode-3d">3D view</button>
@@ -34,7 +37,10 @@
       </div>
     </section>
 
-    <div class="tools" role="group" aria-label="Camera">
+    <p id="hidden" role="status" hidden><span id="hidden-text"></span><button type="button" id="look"></button></p>
+
+    <div class="tools" role="group" aria-label="Picture">
+      <button type="button" id="replay" aria-label="Show again how the new pieces go in" title="Show again how the new pieces go in" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg></button>
       <button type="button" id="closer" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
       <button type="button" id="farther" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
       <button type="button" id="reset" aria-label="Reset the view" title="Reset the view"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3M5 4v4.5h4.5" /></svg></button>
@@ -71,6 +77,6 @@
     </dialog>
 
     <p id="message" role="status">Getting the parts ready…</p>
-    <script type="module" src="./main.ts"></script>
+    <script type="module" src="/main.ts"></script>
   </body>
 </html>

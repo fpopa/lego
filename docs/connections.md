@@ -53,7 +53,7 @@ How the points were found:
 - **Holes for studs** come from the part's surface: a place where a stud of radius 6 and length 4 is free to enter and is touched on opposite sides. [`test/library/stud-fit.ts`](../test/library/stud-fit.ts) computes that, and a test compares it with the described holes of every owned part.
 - **Not counted as holes**: places half a stud off, between the tubes and walls; notches that let the stud of a neighbour pass; curves of arches that happen to be as wide as a stud. The test lists the parts where that was decided by eye.
 - **A hole that touches a stud on no side is dropped**, as in the open middle of 45677. One that touches it on one or two sides stays: other studs of the same brick hold it there.
-- **Pairs** (tyre and rim, glass and frame, visor and helmet, trigger and blaster) have a `group` of their own. Their places are those of LDraw's own assemblies, such as `42610c02.dat`, or the pivots drawn on both parts.
+- **Pairs** (tyre and rim, glass and frame, visor and helmet, trigger and blaster) have a `group` of their own. Their places are those of LDraw's own assemblies, such as `42610c02.dat`, those that a drawing's header names, as for the second pane of 73878, or the pivots drawn on both parts.
 
 Only holes for studs are checked against the shape. Clips, pins, bars and pairs were found by going through the owned parts' drawings, and tests join one of each kind. **A part from a set that we do not own yet may still be missing points**: add the set to `test/library/owned.ts` and the tests name the parts to look at.
 
