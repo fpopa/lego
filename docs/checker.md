@@ -11,7 +11,7 @@ npm run -s check-build -- examples/gate.json --json                       # for 
 
 In code: `await checkBuild(build, library, { rules, inventory, memory })` in [`src/checker/check.ts`](../src/checker/check.ts), after `parseBuild` and `checkPieces`.
 
-**Checking drafts of a design.** The command keeps what it worked out for a build file in `checks/` in the data folder, and the next run on the same file uses it. This changes no answer: what it keeps about parts is true in any build, and forces are only a place to start from. A change in the checker or a new download starts over, and the folder can be deleted at any time. In code, pass the same `new Memory()` ([`memory.ts`](../src/checker/memory.ts)) for every draft.
+**Checking drafts of a design.** This command and `npm run design` keep what they worked out for a build file in `checks/` in the data folder, and the next run on the same file uses it. This changes no answer: what it keeps about parts is true in any build, and forces are only a place to start from. A change in the checker or a new download starts over, and the folder can be deleted at any time. In code, pass the same `new Memory()` ([`memory.ts`](../src/checker/memory.ts)) for every draft.
 
 | Rule | Question |
 |---|---|
@@ -140,6 +140,7 @@ A torso, legs or a head that looks different from what is drawn passes only when
 - **A way in that needs two turns or a twist** counts as none.
 - **Room for fingers** is not looked at.
 - **Parts that need force to go together** come out as a collision, unless they are in the list of known overlaps.
+- **Dense Technic is slow.** Some 800 beams, pins and axles close together take 3 to 4 minutes, more than the minute that is aimed for (see Speed). The answers are as good as any.
 - **Suggested moves look at the pieces as they stand.** A move clears the pair and runs into nothing else, but it may not be what the design wants.
 
 ## Speed
