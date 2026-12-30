@@ -7,10 +7,11 @@ import { Studio } from '../render/studio.ts';
 import { axes } from '../render/views.ts';
 import { dot, IDENTITY, ORIGIN } from '../transform.ts';
 import type { Item } from './booklet.ts';
+import { quickPictures } from './samples.ts';
 
 /** Pixels, along the longer side. */
 const SIZE = 300;
-const QUICK_PICTURES = 48;
+const QUICK_PICTURES = quickPictures(48);
 const VIEW = { azimuth: 35, elevation: 28 };
 
 

@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join, posix } from 'node:path';
 import type { Browser, HTTPRequest, Page } from 'puppeteer-core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { buildsFor, exportSite, type Exported } from '../../site/export.ts';
 import { SitePictures, WIDTHS } from '../../site/pictures.ts';
 import { serveSite } from '../../site/serve.ts';
@@ -14,9 +14,10 @@ import { without, type Choice } from '../../site/choice.ts';
 import { findShortages } from '../../src/checker/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
-import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
 import { readShelf, SHELF } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
+import { closePages, openPage } from './pages.ts';
 
 /** One white pixel. */
 const PIXEL = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64');
@@ -52,6 +53,7 @@ beforeAll(async () => {
   ({ server, address } = await serveSite(out));
   browser = await launchChrome();
 }, 300_000);
+afterEach(() => closePages(browser));
 afterAll(async () => {
   await browser?.close();
   server?.close();

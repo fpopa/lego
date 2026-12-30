@@ -4,27 +4,32 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser } from 'puppeteer-core';
 import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
-import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
 import { MySets } from '../../src/home/my-sets.ts';
-import { Pictures, TABLES } from '../../src/home/pictures.ts';
+import { TABLES } from '../../src/home/pictures.ts';
 import { Places } from '../../src/home/places.ts';
 import { placesOn } from '../../src/home/table.ts';
 import { startHome } from '../../src/server/home.ts';
+import { closePages, openPage, picturesIn } from './pages.ts';
+
+vi.mock(import('../../src/headless/chrome.ts'), async (original) => (await import('./samples.ts')).drawsLess(await original()));
 
 const library = openLibrary();
 const folder = mkdtempSync(join(tmpdir(), 'lego-pieces-'));
 const mySets = new MySets(join(folder, 'sets.json'));
+const pictures = picturesIn(folder, library);
 let browser: Browser;
 let server: ViteDevServer;
 beforeAll(async () => {
   mySets.put('60411-1', 2);
   mySets.put('10281-1', 1);
-  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), port: 5800, cache: 'test-pieces' });
+  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), pictures, port: 5800, cache: 'test-pieces' });
   browser = await launchChrome();
 });
+afterEach(() => closePages(browser));
 afterAll(async () => {
   await browser.close();
   await server.close();
@@ -32,7 +37,6 @@ afterAll(async () => {
 });
 
 it('knows where in the picture each piece lies', async () => {
-  const pictures = new Pictures(library);
   const [red, green, blue] = [4, 2, 1];
   const items = [red!, green!, blue!].map((color) => ({ part: '3020', color, count: 30 }));
   const file = await pictures.of(items, TABLES.wide);
@@ -69,7 +73,6 @@ it('knows where in the picture each piece lies', async () => {
 });
 
 it('takes pictures of single pieces together, each its own', async () => {
-  const pictures = new Pictures(library);
   const files = await Promise.all([pictures.ofPiece('3020', 4), pictures.ofPiece('3020', 1), pictures.ofPiece('3001', 4), pictures.ofPiece('3020', 4, '#7cc0c4')]);
   expect(new Set(files.map((f) => readFileSync(f).toString('base64'))).size).toBe(4);
 });

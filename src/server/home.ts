@@ -37,15 +37,15 @@ export interface HomeOptions extends ServeOptions {
   readonly dismissed?: Dismissed;
   /** The folder with the builds. */
   readonly shelf?: string;
+  readonly pictures?: Pictures;
 }
 
-export function startHome({ library, catalog, mySets = new MySets(), places = new Places(), dismissed = new Dismissed(), shelf = SHELF, ...options }: HomeOptions): Promise<ViteDevServer> {
-  return serve(homePages(library, new Stock(library, catalog), mySets, places, dismissed, resolve(shelf)), options);
+export function startHome({ library, catalog, mySets = new MySets(), places = new Places(), dismissed = new Dismissed(), shelf = SHELF, pictures = new Pictures(library), ...options }: HomeOptions): Promise<ViteDevServer> {
+  return serve(homePages(library, new Stock(library, catalog), mySets, places, dismissed, resolve(shelf), pictures), options);
 }
 
-function homePages(library: Library, stock: Stock, mySets: MySets, places: Places, dismissed: Dismissed, folder: string): Plugin {
+function homePages(library: Library, stock: Stock, mySets: MySets, places: Places, dismissed: Dismissed, folder: string, pictures: Pictures): Plugin {
   const { contents } = stock;
-  const pictures = new Pictures(library);
   const answers = new BuildAnswers(library);
 
   let said = '';

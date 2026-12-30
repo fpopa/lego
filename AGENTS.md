@@ -53,6 +53,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
 | `test/library/` | The same code on the real part library |
+| `test/browser/` | The pages and pictures, in Chrome. Without a Mac's graphics chip these files run one after the other |
 | `builds/` | The finished builds, one folder each, written by `npm run add-build`. Only `about.json` is edited by hand |
 | `examples/` | Build files. Tests check that all are valid |
 
