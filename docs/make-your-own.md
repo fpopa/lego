@@ -4,7 +4,7 @@ From an empty folder to a new build in the app, for sets that nobody here has. Y
 
 ![The app with a new build on its first page: a light blue robot that sits in a meadow, with flowers on its head, in its chest and on its feet](images/readme/robot.jpg)
 
-*This one came out of trying this guide: a clean copy of the repo, two sets that none of the other builds use (10698 and 31058), and an agent that was given only the brief and these docs. 129 pieces, 25 steps, and all five checks pass. Its design is [`designs/robot.ts`](../designs/robot.ts).*
+*This one came out of trying this guide: a clean copy of the repo, two sets (10698 and 31058), and an agent that was given only the brief and these docs. 129 pieces, 25 steps, and all five checks pass. Its design is [`designs/robot.ts`](../designs/robot.ts).*
 
 **Read this first:**
 
@@ -17,7 +17,7 @@ From an empty folder to a new build in the app, for sets that nobody here has. Y
 You need [Node](https://nodejs.org) 24 or newer, Google Chrome, `git`, `unzip` and `tar`, and about 1 GB of disk. It was made and tried on one Mac with Apple silicon and Node 26; Linux and Windows have not been tried.
 
 ```sh
-git clone <the address of this repo> brick-builds
+git clone https://github.com/fpopa/lego.git brick-builds
 cd brick-builds
 npm install
 npm run data         # the part library: 140 MB to download, 640 MB on disk
@@ -107,7 +107,7 @@ Optional, and worth it for a build that you want to show. An agent that has work
 
 Ask two judges, each on its own. Here, two judges of the same build were never more than about an eighth of a point apart. Give the designer their reports, not only the scores, and let it mend the first two or three things. After that, more rounds bring less and less.
 
-Our own bar is 4.0 of 5 on average with nothing below 3. The first three large builds in this repo came to 3.94, 3.84 and 3.97, and the fourth to 3.69 on its first round: still short of it.
+Our own bar is 4.0 of 5 on average with nothing below 3. The six large builds in this repo came to between 3.41 and 3.97: still short of it.
 
 ## 6. Put it into the app
 

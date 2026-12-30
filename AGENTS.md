@@ -75,3 +75,5 @@ The app is plain TypeScript and CSS served by Vite, without a framework. The hom
 ## Branches and PRs
 
 Work in a worktree beside the repo, `git worktree add ../lego-wt/<branch> -b <branch>`, on a branch named after the issue, such as `lego-2-checker`. Open a PR to `main`; its title starts with the issue, `LEGO-2: ...`. Merge commits, no rebasing of pushed branches. After the merge, remove the worktree and the branch.
+
+No commit message and no PR text carries a link to an agent's session or a personal address. Commits use the no-reply address that is set in the repo's git config (`git config user.email`).

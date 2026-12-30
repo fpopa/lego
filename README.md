@@ -106,7 +106,7 @@ The toaster has gone off. One slice is wide awake. The other has pulled up the s
 
 ![The 14 sets of the first three large builds, each laid out by color, with its name, number and pieces](docs/images/readme/sets.jpg)
 
-Ordinary sets, most of them small. Every build was designed as if it were the only one, so two at once may run out of pieces.
+These are the 14 of the first three large builds. The other builds also use five that are not shown: 10698, 11198, 31010, 60447 and 60491. Ordinary sets, most of them small. Every build was designed as if it were the only one, so two at once may run out of pieces.
 
 <details>
 <summary>The same as a list</summary>
@@ -158,9 +158,11 @@ It runs in your browser, on your own computer.
 
 ## Start
 
-You need [Node](https://nodejs.org) 24 or newer, Google Chrome, `unzip` and `tar`, and about 1 GB of disk.
+You need [Node](https://nodejs.org) 24 or newer, Google Chrome, `git`, `unzip` and `tar`, and about 1 GB of disk.
 
 ```sh
+git clone https://github.com/fpopa/lego.git brick-builds
+cd brick-builds
 npm install
 npm run data         # downloads the part library: 140 MB, 640 MB unpacked
 npm run data:sets    # downloads the catalog of sets: 53 MB, 226 MB unpacked
@@ -178,7 +180,7 @@ Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a 
 ## What it does not prove
 
 - **None of the builds has been built with real bricks yet.** The checks are strict, but they are calculations. They look at a build at rest, not at play, and not at whether your fingers fit. [What else they cannot see](docs/checker.md#when-not-to-trust-it)
-- **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the first three large ones came to 3.94, 3.84 and 3.97, The Day Shift to 3.69, The Lodger to 3.63, and Afraid of the Dark to 3.41. No person has judged them that way.
+- **None of the large ones quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the first three large ones came to 3.94, 3.84 and 3.97, The Day Shift to 3.69, The Lodger to 3.63, and Afraid of the Dark to 3.41. Those last three were mended after that and not judged again, and the small ones were not judged. No person has judged any of them that way.
 - **New builds do not come at the push of a button.** A good one takes an AI agent, hours, and somebody who looks and decides.
 - **It was tried on one computer**: a Mac with Apple silicon, and Node 26. Linux and Windows have not been tried.
 - **Not every piece is known.** Stickers, some prints and some new parts have no shape in the library. Builds do without them.
