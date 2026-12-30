@@ -161,6 +161,10 @@ const OWN: Record<string, OwnConnections> = {
   '30248.dat': { add: studHoles('[pos=0 32 10] [grid=C 2 C 10 100 20]') }, // The groove under each skid.
   '30395.dat': { add: `${SPH} [gender=M] [radius=8]` },
   '69755.dat': { add: pivot('trigger-69755', 'M', '0 0 0') },
+  '73878.dat': {
+    // The second of its two windows. The drawing's own header places both; the shadow library has the first.
+    add: `${GEN} [group=win-1-2-2] [gender=F] [bounding=box 16.5 17.5 2] [match=group] [pos=48.5037 21.5 -20.0907] [ori=0.37460659 0 -0.92718385 0 1 0 0.92718385 0 0.37460659]`,
+  },
   '92590.dat': { add: `${CYL} [gender=F] [caps=none] [secs=R 6 2]` }, // The ring around the neck.
 };
 
