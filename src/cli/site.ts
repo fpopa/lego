@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { exportSite } from '../../site/export.ts';
 import { serveSite } from '../../site/serve.ts';
 import { FIRST, LATER } from '../../site/sets.ts';
-import { ADDRESS, REPO, SET_PAGES } from '../../site/settings.ts';
+import { ADDRESS, LEAD, PILE, REPO, SET_PAGES } from '../../site/settings.ts';
 import { openCatalog } from '../catalog/open.ts';
 import { openLibrary } from '../data/folder.ts';
 
@@ -22,7 +22,7 @@ try {
 }
 
 const out = resolve(import.meta.dirname, '../../site/dist');
-const { files } = await exportSite({ out, library: openLibrary(), catalog: openCatalog(), sets: FIRST, later: LATER, setPages: SET_PAGES, address: ADDRESS, repo: REPO, say: (line) => console.log(line) });
+const { files } = await exportSite({ out, library: openLibrary(), catalog: openCatalog(), sets: FIRST, later: LATER, setPages: SET_PAGES, pile: PILE, lead: LEAD, address: ADDRESS, repo: REPO, say: (line) => console.log(line) });
 const total = [...files.values()].reduce((sum, bytes) => sum + bytes, 0);
 console.log(`${files.size} files, ${(total / 1e6).toFixed(1)} MB, in ${out}`);
 if (values.serve) {

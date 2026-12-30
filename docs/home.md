@@ -26,8 +26,6 @@ What is not on the table is listed below it: pieces that are too large for it, a
 
 ## Your sets
 
-![Sets, out of their boxes](images/home-sets.jpg)
-
 Your sets, each shown as all of its pieces, laid out by color. Type the number on a box to find a set: its picture, name, year and number of pieces are shown before it is added. "1 box" under a set opens the buttons for more boxes, fewer, or removing it, which can be undone.
 
 **"Use its pieces"** is a switch on each set. Off, the set stays on your list, but its pieces count nowhere: not under "Pieces", not for any build, and not in `npm run add-build` or `npm run inventory -- --mine`. Use it for a set that is to stay whole.
@@ -54,8 +52,8 @@ A file that cannot be read is never taken for an empty list: the page says what 
 ## Adding a build
 
 ```sh
-npm run add-build -- designs/whale.json --name white-whale            # writes builds/white-whale/
-npm run add-build -- designs/whale.json --name white-whale --preview  # writes out/builds/white-whale/ instead
+npm run add-build -- designs/whale.json --name whale            # writes builds/whale/
+npm run add-build -- designs/whale.json --name whale --preview  # writes out/builds/whale/ instead
 npm run app -- --builds out/builds                                    # to look at a preview
 ```
 
@@ -83,7 +81,7 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
   }],
   "techniques": ["The tail is built sideways."],  // optional, three at most
   "afterwards": "Turn the lamp.",                 // optional: what to do with it when it is built
-  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Only the showcase page says it
+  "judged": 3.94,                                 // optional: the average that judges gave it, of 5. Kept for the record: neither the app nor the showcase page says it
   "changedSinceJudged": true,                     // optional, with "judged": changed after that score, and not judged again
   "website": false                                // optional: keeps it off the showcase page. It stays here and in the app
 }

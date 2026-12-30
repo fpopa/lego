@@ -21,16 +21,18 @@ section > h2, section > header h2, .brief h2 { font-size: clamp(34px, 4vw, 56px)
 
 .apart { margin-top: 20px; font-size: 15px; }
 
-/* The boxes. */
-.boxes-open ul { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 40px 20px; margin-top: 44px; }
-.boxes-open h3 { margin: 8px 0 4px; font-size: 17px; }
-.boxes-open li p { font-size: 14px; line-height: 1.35; color: var(--quiet); }
-
-.boxes-open li a { display: block; text-decoration: none; }
-.boxes-open li a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
-.boxes-open li img { transition: opacity 0.25s, filter 0.25s; }
-.boxes-open .needs { margin-top: 14px; }
-.off img { opacity: 0.32; filter: grayscale(1); }
+/* The sets: one line for each. */
+.set-list { padding-bottom: 72px; }
+.set-list ul { list-style: none; columns: 2; column-gap: 72px; margin-top: 36px; border-top: 1px solid var(--line); }
+.set-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 20px; padding: 12px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.set-list h2 { font-size: 20px; line-height: 1.25; }
+.set-list h2 a { text-decoration: none; }
+.set-list h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.set-list li p { grid-column: 1; font-size: 15px; color: var(--quiet); }
+.set-list li .count { grid-area: 1 / 2; justify-self: end; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.set-list .switch { grid-area: 2 / 2; }
+.set-list .needs { margin-top: 14px; }
+.off :is(h2, p) { opacity: 0.4; }
 .switch[hidden] { display: none; }
 
 /* What is left when sets are switched off: in sight as long as the sets and the table are. */
@@ -125,9 +127,7 @@ section > h2, section > header h2, .brief h2 { font-size: clamp(34px, 4vw, 56px)
 .faults h3 { margin: 4px 0 8px; font-size: 21px; }
 .faults p { font-size: 16px; }
 .faults blockquote { margin-top: 14px; padding: 12px 14px; border-radius: 4px 14px 14px; background: #fff; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
-.whale { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; gap: 48px; margin-top: 88px; }
-.whale h2, .booklet h2 { font-size: clamp(27px, 2.8vw, 38px); }
-.whale p { margin-top: 14px; max-width: 32em; font-size: 19px; }
+.booklet h2 { font-size: clamp(27px, 2.8vw, 38px); }
 .booklet { margin: 88px calc(-1 * var(--side)) -96px; padding: 64px var(--side) 72px; background: var(--page); }
 .growth { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 12px; margin-top: 24px; }
 .growth a { display: block; text-decoration: none; }
@@ -154,7 +154,6 @@ footer p { margin-top: 12px; max-width: 54em; }
   .opening-scene .words { position: static; padding: 4px var(--side) 0; }
   .opening-scene .lead { max-width: 34em; }
   .opening-scene .tag { position: static; padding: 20px var(--side) 28px; }
-  .boxes-open ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cards ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cards li:nth-child(n):last-child { grid-column: auto; }
   .cards li:nth-child(odd):last-child { grid-column: span 2; }
@@ -172,9 +171,6 @@ footer p { margin-top: 12px; max-width: 54em; }
   .acts :is(.go, .outline) { padding: 0 14px; font-size: 16px; }
   .acts { gap: 8px; margin-top: 22px; }
   .apart { margin-top: 14px; }
-  .boxes-open ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 12px; }
-  .boxes-open h3 { font-size: 15px; }
-  .boxes-open li p { font-size: 13px; }
   :is(.pile, .picks) label span { min-height: 44px; padding: 0 16px; font-size: 16px; }
   .board { bottom: 10px; padding: 8px 18px; border-radius: 22px; font-size: 15px; line-height: 1.35; }
   .board strong { display: block; }
@@ -191,6 +187,9 @@ footer p { margin-top: 12px; max-width: 54em; }
   .kinds-of details[open] summary { width: 40%; margin-right: 14px; }
   .kinds-of h2 { margin-top: 8px; font-size: 20px; }
   .taken { mask-image: var(--tall); }
+  .set-list ul { columns: 1; margin-top: 24px; }
+  .set-list li { padding: 9px 0; }
+  .set-list h2 { font-size: 18px; }
   .cards ul { grid-template-columns: minmax(0, 1fr); }
   .cards li:nth-child(n):last-child { grid-column: auto; }
   .cards li { padding: 12px var(--side) 36px; }
@@ -204,7 +203,6 @@ footer p { margin-top: 12px; max-width: 54em; }
   .faults img { grid-row: span 2; align-self: center; }
   .faults h3 { align-self: end; }
   .faults blockquote { grid-column: 1 / -1; }
-  .whale { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 64px; }
   .booklet { margin: 64px calc(-1 * var(--side)) -64px; padding-block: 48px; }
   .growth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -218,5 +216,5 @@ footer p { margin-top: 12px; max-width: 54em; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .pile .table > picture img, .boxes-open li img, .laid path, .kinds-of details { transition: none; }
+  .pile .table > picture img, .laid path, .kinds-of details { transition: none; }
 }

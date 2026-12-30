@@ -71,24 +71,26 @@ export class SitePictures {
     return drawable(this.#stock.all(this.#sets)).filter(({ part }) => fitsOnTable(this.shapeOf(part)));
   }
 
-  /** A build, and behind it every piece that it leaves over. */
-  async opening(build: ShownBuild, tall: boolean): Promise<Buffer[]> {
+  /** A build, and behind it every piece that it leaves over, or nothing. */
+  async opening(build: ShownBuild, tall: boolean, pile = true): Promise<Buffer[]> {
     const { pieces, request } = tall
-      ? this.#scene(build, { size: SIZES.openingTall, area: { x: 60, y: 250, width: 1050, height: 790 }, view: { azimuth: 14, elevation: 26 }, aspect: 1.3, shift: 0 })
-      : this.#scene(build, { size: SIZES.opening, area: { x: 1210, y: 150, width: 1260, height: 1090 }, view: { azimuth: 16, elevation: 24 }, aspect: 2.5, shift: 420 });
+      ? this.#scene(build, { size: SIZES.openingTall, area: { x: 60, y: 250, width: 1050, height: 790 }, view: { azimuth: 14, elevation: 26 }, aspect: 1.3, shift: 0, pile })
+      : this.#scene(build, { size: SIZES.opening, area: { x: 1210, y: 150, width: 1260, height: 1090 }, view: { azimuth: 16, elevation: 24 }, aspect: 2.5, shift: 420, pile });
     const [all] = await this.#drawn(pieces, request, tall ? WIDTHS.openingTall : WIDTHS.opening);
     return all!;
   }
 
   /** The same as a JPEG, for where the address is shared: not everything that shows it reads WebP. */
-  async share(build: ShownBuild): Promise<Buffer> {
-    const { pieces, request } = this.#scene(build, { size: SIZES.share, area: { x: 270, y: 130, width: 660, height: 480 }, view: { azimuth: 16, elevation: 24 }, aspect: 2.5, shift: 0 });
+  async share(build: ShownBuild, pile = true): Promise<Buffer> {
+    const { pieces, request } = this.#scene(build, { size: SIZES.share, area: { x: 270, y: 130, width: 660, height: 480 }, view: { azimuth: 16, elevation: 24 }, aspect: 2.5, shift: 0, pile });
     const [[picture]] = (await this.#kept(['share', pieces, request], 1, 1, async () => [await takePictures(this.#model(pieces), { ...request, jpeg: 0.86 })])) as [[Buffer]];
     return picture;
   }
 
   /** `shift` moves the pieces behind it to the left, for a build that stands on the right. LDU. */
-  #scene({ pieces, about }: ShownBuild, { size: [width, height], area, view, aspect, shift }: { size: readonly [number, number]; area: Area; view: View; aspect: number; shift: number }): { pieces: PlacedPart[]; request: PictureRequest } {
+  #scene({ pieces, about }: ShownBuild, { size: [width, height], area, view, aspect, shift, pile: withPile }: { size: readonly [number, number]; area: Area; view: View; aspect: number; shift: number; pile: boolean }): { pieces: PlacedPart[]; request: PictureRequest } {
+    const request = { shots: [{ view }], width, height, area, framed: pieces.length, page: about.page, samples: 200, lines: 0.6 };
+    if (!withPile) return { pieces: [...pieces], request };
     const pile = this.pile();
     const counts = taken(pile, pieces, this.#library);
     const left = pile.map((l, i) => ({ ...l, count: l.count - counts[i]! })).filter((l) => l.count > 0);
@@ -98,7 +100,7 @@ export class SitePictures {
     const middle = ({ min, max }: Reach): number => (min[0] + max[0]) / 2;
     const by: Vec3 = [middle(build) - middle(table) - shift, build.max[1] - table.max[1], build.max[2] + 50 - table.min[2]];
     const behind = rows.map((p): PlacedPart => ({ ...p, path: `left/${p.path}`, position: [p.position[0] + by[0], p.position[1] + by[1], p.position[2] + by[2]] }));
-    return { pieces: [...pieces, ...behind], request: { shots: [{ view }], width, height, area, framed: pieces.length, page: about.page, samples: 200, lines: 0.6 } };
+    return { pieces: [...pieces, ...behind], request };
   }
 
   pileOf(tall: boolean): Promise<Buffer[]> {

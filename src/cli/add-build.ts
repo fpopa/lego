@@ -1,4 +1,4 @@
-/** Puts a finished build into the home: npm run add-build -- designs/whale.json --name white-whale [--preview] */
+/** Puts a finished build into the home: npm run add-build -- designs/whale.json --name whale [--preview] */
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { openCatalog } from '../catalog/open.ts';

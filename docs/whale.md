@@ -1,12 +1,12 @@
 # The White Whale Who Came Home
 
-**Set aside on 2026-12-30.** It passes all five rules, but a judge who had not designed it gave it 3.1 of 5, and 2 for finish; the bar is 4.0 with nothing below 3. The [canal street](street.md) was built instead. What was learned is under [Taking it up again](#taking-it-up-again).
+It passes all five rules. A judge who had not designed it gave it 3.1 of 5, and 2 for finish; the bar is 4.0 with nothing below 3. So it was left aside at first, and the [canal street](street.md) was designed next. Since 2026-12-31 it is among the finished builds, as it was: the owner wanted it there. What would make it better is under [Taking it up again](#taking-it-up-again).
 
 ![Six sides](images/whale.jpg)
 
 The whale that once sank ships now carries a lighthouse on its back, to bring them home. Its keepers live in its belly: lift the island off to look in.
 
-571 pieces of 85 kinds, 110 steps, 10 sub-assemblies; 33 cm long, 23 cm high, 21 cm across the flippers. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/whale.ts`; `npm run app -- designs/whale.json --open` shows the steps.
+571 pieces of 85 kinds, 110 steps, 10 sub-assemblies; 33 cm long, 23 cm high, 21 cm across the flippers. Twelve boxes together have every piece: 10713, 11036, 11040, 11045, 11206, 40904, 60304, 60411 twice, 60442, 60455 and the freight train, 60509. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/whale.ts`; `npm run app -- designs/whale.json --open` shows the steps.
 
 ![The home in the belly, with the island off](images/whale-inside.jpg)
 
@@ -26,7 +26,7 @@ The whale that once sank ships now carries a lighthouse on its back, to bring th
 - The flukes lie flat. Their hinge clicks in steps of 22.5 degrees, and one click up looks like a bird.
 - The flukes and the sea show their studs: white and turquoise have few tiles.
 - The flippers sit in clips. The checker says they hold; a hand may push them down.
-- The checker looks at a build at rest. Lifting the whale by its body was not tested.
+- The checker looks at a build at rest. Lifting the whale by its body or its flippers was not tested: move it by its base.
 - Both figures wear the same rescue uniform, the only one in the boxes.
 
 ## Taking it up again
