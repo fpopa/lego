@@ -2,7 +2,7 @@ import type { Design } from '../src/design/design.ts';
 import { facing, isBar, isClip, isStud, nth, type Builder, type Pick } from '../src/design/builder.ts';
 import type { Transform, Vec3 } from '../src/transform.ts';
 
-const [BLACK, GREEN, RED, PINK, BRIGHT, YELLOW, WHITE, LIME, SACK, BROWN, LIGHT, NAVY, DARK, TONGUE, TAN, LEAF] = [0, 2, 4, 5, 10, 14, 15, 27, 28, 70, 71, 272, 288, 320, 19, 326];
+const [BLACK, GREEN, RED, PINK, BRIGHT, YELLOW, WHITE, LIME, SACK, GUM, LIGHT, SHADE, NAVY, DARK, TONGUE, LEAF, TAN] = [0, 2, 4, 5, 10, 14, 15, 27, 28, 36, 71, 72, 272, 288, 320, 326, 19];
 const front: Pick = facing(isStud, [0, 0, -1]);
 /** Quarter turns of what slopes down to the right, to the back, to the left. */
 const [RIGHT, BACK, LEFT] = [1, 2, 3];
@@ -25,42 +25,36 @@ const putter = (b: Builder): Put => (part, color, x, z, level, turn = 0) => b.pu
 function head(b: Builder): void {
   const put = putter(b);
   b.step('The roof of the mouth');
-  put('3001', RED, 1, 1, 9);
-  put('3003', RED, 5, 1, 9);
-  for (const x of [2, 4, 6]) put('3004', DARK, x, 0, 9);
-  put('3039', GREEN, 3, 0, 12);
-  put('3001', GREEN, 5, 0, 12, 1);
-  put('3004', RED, 7, 1, 9, 1);
-  for (const x of [2, 4, 6]) put('3004', DARK, x, 3, 9);
-  put('3039', GREEN, 3, 2, 12, BACK);
-  for (const z of [0, 2]) put('3004', BRIGHT, 7, z, 12, 1);
+  put('3001', GREEN, 5, 0, 9, 1);
+  put('3003', GREEN, 3, 1, 9);
+  // Beside these studs the snout is narrow: there is room for the gold tooth when the mouth shuts.
+  put('3039', GREEN, 4, 0, 12);
+  put('3039', GREEN, 4, 2, 12, BACK);
+  for (const z of [0, 2]) put('3004', DARK, 7, z, 9, 1);
+  for (const z of [0, 2]) put('3003', GREEN, 6, z, 12);
   b.step('The snout');
-  for (const z of [0, 3]) {
-    put('3005', LIME, 1, z, 9);
-    put('3040b', GREEN, 1, z, 12, LEFT);
-  }
-  put('3004', BRIGHT, 2, 1, 12, 1);
+  for (const x of [2, 3]) put('3004', BRIGHT, x, 1, 12, 1);
   put('3039', GREEN, 0, 1, 12, LEFT);
+  put('3021', GREEN, 1, 1, 15);
+  for (const x of [1, 2]) put('3004', BRIGHT, x, 1, 9, 1);
   // The square holes in the backs of these bricks are the nostrils.
   for (const z of [1, 2]) put('4070', GREEN, 0, z, 9, 1);
   b.step('One eye sleeps, one does not');
-  const near = put('4070', GREEN, 5, 0, 15);
-  const far = put('4070', GREEN, 5, 3, 15, BACK);
-  put('3004', BRIGHT, 5, 1, 15, 1);
+  const near = put('4070', GREEN, 6, 0, 15);
+  const far = put('4070', GREEN, 6, 3, 15, BACK);
+  put('3004', DARK, 6, 1, 15, 1);
   b.put('98138p0c', WHITE, 0, 0, { on: b.surface(near, front) });
   b.put('98138p07', WHITE, 0, 0, { on: b.surface(far, front) });
-  put('2431', GREEN, 5, 0, 18, 1);
+  put('2431', GREEN, 6, 0, 18, 1);
   b.step('Upper teeth');
   for (const z of [1, 2]) put('36841', WHITE, 0, z, 8, RIGHT);
-  for (const z of [0, 3]) {
-    for (const x of [2, 4, 6]) put('36841', WHITE, x, z, 8, z === 0 ? BACK : 0);
-    for (const x of [1, 3, 5]) put('24866', GREEN, x, z, 8);
-  }
+  for (const [x, z] of [[2, 1], [5, 0]] as const) put('36841', WHITE, x, z, 8, BACK);
+  for (const [x, z] of [[3, 2], [6, 3]] as const) put('36841', WHITE, x, z, 8);
   b.step('Its half of the hinges');
   for (const z of [0, 2]) put('60471', BLACK, 7, z, 8, 1);
 }
 
-// The crocodile lies along x with its snout at 0. The front is z = 0. It is four studs wide, and each foot stands out by three.
+// The crocodile lies along x with its snout at 0. The front is z = 0. Its body is four studs wide.
 export default {
   title: 'The Gold Tooth',
   description: 'A burglar tiptoes into the mouth of a sleeping crocodile, for the one tooth of gold. From this side it does sleep.',
@@ -69,52 +63,49 @@ export default {
   design(b: Builder) {
     const put = putter(b);
     b.step('The lower jaw');
-    put('3032', YELLOW, 1, 0, 0);
-    put('3034', LIGHT, 7, 1, 0);
-    for (const z of [0, 2]) for (const x of [2, 6]) put('3001', LIME, x, z, 1);
+    put('3029', SHADE, 1, 0, 0);
+    for (const z of [0, 2]) put('3001', LIME, 2, z, 1);
+    put('3001', LIME, 6, 0, 1, 1);
     for (const z of [0, 3]) put('3005', LIME, 1, z, 1);
     put('3660b', LIME, 0, 1, 1, LEFT);
     put('1748', LEAF, 0, 1, 4, LEFT);
     b.step('The belly');
-    put('3795', BROWN, 15, 1, 0);
-    for (const z of [0, 2]) put('3001', LIME, 14, z, 1);
-    for (const x of [10, 12]) { put('3660b', BROWN, x, 0, 1); put('3660b', BROWN, x, 2, 1, BACK); }
-    b.step('Feet');
-    for (const x of [8, 14]) for (const z of [-2, 4]) {
-      put('2450', BROWN, x - 1, z < 0 ? -3 : 4, 0, z < 0 ? 3 : 2);
-      put('3003', GREEN, x, z, 1);
+    put('3034', LIGHT, 13, 1, 0);
+    put('3001', LIME, 8, 0, 1, 1);
+    for (const z of [0, 2]) put('3001', LIME, 10, z, 1);
+    for (const x of [14, 16]) for (const z of [0, 2]) put('3003', LIME, x, z, 1);
+    b.step('Arms and legs');
+    for (const x of [8, 16]) put('2456', BRIGHT, x, -1, 4, 1);
+    for (const x of [8, 16]) for (const z of [-2, 4]) {
+      put('3040b', GREEN, x, z, 1, z < 0 ? 0 : BACK);
+      put('32607', GREEN, x, z < 0 ? -2 : 5, 0, z < 0 ? 3 : 2);
     }
-    b.step('Legs');
-    for (const x of [8, 14]) for (const z of [-2, 2]) put('3001', DARK, x, z, 4, 1);
-    for (const x of [8, 14]) for (const z of [-2, 4]) put('3039', LIME, x, z, 7, z < 0 ? 0 : BACK);
-    b.step('The back');
+    b.step('The flanks');
     for (const z of [0, 2]) put('3001', GREEN, 10, z, 4);
-    for (const z of [0, 2]) put('2456', BRIGHT, 10, z, 7);
-    put('3020', TAN, 10, 1, 10);
-    for (const x of [10, 11, 12, 13]) put('93273', BROWN, x, 0, 10);
-    for (const z of [0, 2]) put('85984', GREEN, 14, z, 10, RIGHT);
+    put('3001', GREEN, 14, 0, 4, 1);
+    b.step('The back');
+    for (const z of [0, 2]) put('3001', DARK, 10, z, 7);
+    for (const x of [14, 16]) put('3001', DARK, x, 0, 7, 1);
+    for (const x of [8, 16]) for (const z of [-1, 4]) put('85984', GREEN, x, z, 7, z < 0 ? 0 : BACK);
     b.step('The tail');
-    put('3003', LIME, 18, 1, 1);
-    put('3002', LIME, 20, 2, 1);
-    put('3021', GREEN, 21, 2, 0);
-    put('3004', DARK, 16, 1, 4, 1);
-    put('3001', GREEN, 17, 1, 4);
-    put('3004', LIME, 23, 3, 1);
-    put('24866', GREEN, 23, 2, 1);
-    b.step('Spikes');
-    for (const z of [0, 1, 2, 3]) put('49668', BROWN, 15, z, 10, RIGHT);
-    for (const z of [1, 2]) put('49668', BROWN, 20, z, 7, RIGHT);
-    put('85984', GREEN, 21, 2, 4, RIGHT);
-    put('85984', GREEN, 22, 3, 4, BACK);
+    put('3002', LIME, 18, 1, 1);
+    for (const z of [1, 2]) put('3004', DARK, 18, z, 4);
+    put('3005', LIME, 21, 1, 1);
+    put('3004', LIME, 21, 2, 1);
+    for (const z of [1, 2]) put('3004', DARK, 20, z, 4);
+    put('3710', TAN, 22, 2, 0);
+    put('3004', LIME, 23, 2, 1);
+    put('3004', DARK, 22, 2, 4);
+    b.step('One row of scales, from the neck to the tail');
+    for (const [x, level] of [[11, 10], [14, 10], [17, 10], [20, 7]] as const) put('85984', RED, x, 1, level, RIGHT);
+    for (const [x, level] of [[23, 7], [24, 4], [25, 1]] as const) put('54200', RED, x, 2, level, RIGHT);
     b.step('Lower teeth, and one of gold');
     put('69729', TONGUE, 2, 1, 4);
-    for (const z of [0, 3]) {
-      for (const x of [1, 3, 5, 7]) {
-        if (z === 0 && x === 3) put('3005', YELLOW, x, z, 4);
-        else put('59900', WHITE, x, z, 4);
-      }
-      for (const x of [2, 4, 6]) put('54200', z === 0 ? PINK : RED, x, z, 4, z === 0 ? 0 : BACK);
-    }
+    for (const x of [1, 6, 7]) put('59900', WHITE, x, 0, 4);
+    for (const x of [1, 3, 5, 7]) put('59900', WHITE, x, 3, 4);
+    for (const x of [2, 3, 5]) put('54200', GUM, x, 0, 4);
+    for (const x of [2, 4, 6]) put('54200', PINK, x, 3, 4, BACK);
+    for (const level of [4, 7]) put('3005', YELLOW, 4, 0, level);
     b.step('The hinges');
     for (const z of [0, 2]) put('92582', BLACK, 8, z, 7, 2);
     put('2431', GREEN, 9, 0, 8, 1);

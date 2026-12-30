@@ -208,7 +208,7 @@ test.each([['whale', whale], ['sewing', sewing], ['robot', robot], ['tooth', too
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);
 
-test('the mouth of the crocodile shuts, and opens as far as it stands, without touching anything', async () => {
+test('the mouth of the crocodile shuts, and opens beyond where it stands, without touching anything', async () => {
   const build = runDesign(tooth, library, new Stock(countPieces(tooth.sets, catalog, library).lines));
   const at = async (open: number, burglar: boolean): Promise<string[]> => {
     const steps = build.steps
@@ -219,9 +219,9 @@ test('the mouth of the crocodile shuts, and opens as far as it stands, without t
     if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems));
     return (await checkBuild(parsed.build, library, { rules })).rules.map((r) => `${r.rule}: ${r.verdict}`);
   };
-  for (let open = 0; open <= 45; open += 4.5) expect([open, ...(await at(open, false))]).toEqual([open, ...SOUND]);
-  // The hinge clicks at 22.5 and 45 degrees. At the first the teeth have him.
-  expect([(await at(45, true))[0], (await at(22.5, true))[0]]).toEqual(['collision: pass', 'collision: fail']);
+  for (let open = 0; open <= 67.5; open += 4.5) expect([open, ...(await at(open, false))]).toEqual([open, ...SOUND]);
+  // The hinge clicks every 22.5 degrees. At the first click the teeth have the burglar.
+  expect([(await at(67.5, true))[0], (await at(45, true))[0], (await at(22.5, true))[0]]).toEqual(['collision: pass', 'collision: pass', 'collision: fail']);
 });
 
 test('the street passes all five rules, also with the hidden house lifted out', async () => {
