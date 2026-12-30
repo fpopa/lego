@@ -1,15 +1,15 @@
 import type { Design } from '../src/design/design.ts';
 import { course, PLATES, type Palette } from '../src/design/courses.ts';
 import { facing, isStud, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
-import { add, column, dot, scale, type Mat3, type Transform, type Vec3 } from '../src/transform.ts';
+import { add, column, scale, type Mat3, type Transform, type Vec3 } from '../src/transform.ts';
 import { SETS } from './sets.ts';
 
 const P = 8;
 /** Quarter turns: of the slopes that rise to the bow, and of the cannon, to point over it. */
 const SLOPE = 3;
 const CANNON = 1;
-/** Where the hand and the line are on the fishing rod, from its origin toward the tip. */
-const ROD = { grip: -194, tip: -6 };
+/** Where the hand is on the fishing rod, from its origin at the tip. */
+const ROD_GRIP = -194;
 const [BLACK, RED, WHITE, GRAY, BROWN, LIGHT] = [0, 4, 15, 72, 70, 71];
 const [CLEAR, BLUE, YELLOW, GREEN, DARK_PINK] = [47, 43, 46, 2, 5];
 /** `G` is for what nobody sees. */
@@ -115,25 +115,27 @@ function hull(b: Builder): void {
     for (const x of [0, 4]) b.put('2431', GRAY, x, z, { level: 5 });
   }
   for (let z = 1; z < 11; z += 2) b.put('2412b', BLACK, 0, z, { level: 5, turn: 1 });
-  // The slanting walls of the bow stand on their own, each with its two posts, until the rail reaches over them.
+  // The slanting walls of the bow are built on their own, each with its two posts, and set in from the side. The rail then holds them.
   for (const w of [NEAR, FAR]) {
     b.step(w === NEAR ? 'The bow, starboard' : 'The bow, port');
-    const posts = POSTS.filter(([, z]) => (z < 6) === (w === NEAR));
-    onWall(b, w, '77845', BLACK, w === NEAR ? 0 : 2, 4, 0, 1);
-    onWall(b, w, '35480', GRAY, w === NEAR ? 4 : 0, 2, 0, 1);
-    onWall(b, w, '3010', RED, 1, 4, 1, 3);
-    onWall(b, w, '3710', WHITE, 1, 4, 4, 1);
-    for (const at of [1, 3]) onWall(b, w, '3004', RED, at, 2, 5, 3);
-    for (const [x, z] of posts) {
-      b.put('3062b', BLACK, x, z, { level: 1 });
-      // The band goes on around the posts.
-      b.put('6141', LIGHT, x, z, { level: 4 });
-      b.put('3062b', BLACK, x, z, { level: 5 });
-    }
-    b.step('The rail around the bow');
+    b.assembly(w === NEAR ? 'starboard' : 'port', w === NEAR ? 'Bow wall, starboard' : 'Bow wall, port', () => {
+      b.step('A slanting wall');
+      onWall(b, w, '77845', BLACK, w === NEAR ? 0 : 2, 4, 0, 1);
+      onWall(b, w, '35480', GRAY, w === NEAR ? 4 : 0, 2, 0, 1);
+      onWall(b, w, '3010', RED, 1, 4, 1, 3);
+      onWall(b, w, '3710', WHITE, 1, 4, 4, 1);
+      for (const at of [1, 3]) onWall(b, w, '3004', RED, at, 2, 5, 3);
+      for (const [x, z] of POSTS.filter(([, z]) => (z < 6) === (w === NEAR))) {
+        b.put('3062b', BLACK, x, z, { level: 1 });
+        // The band goes on around the posts.
+        b.put('6141', LIGHT, x, z, { level: 4 });
+        b.put('3062b', BLACK, x, z, { level: 5 });
+      }
+    });
     b.put('77845', BLACK, 21, w === NEAR ? 0 : 11, { level: 8 });
     onWall(b, w, '3010', RED, 1, 4, 8, 3);
   }
+  b.step('The rail around the bow');
   // The middle stands a plate higher: a plate with round ends ties the two posts together.
   onWall(b, STEM, '3005', RED, 1, 1, 5, 3);
   fender(b, onWall(b, STEM, '11211', RED, 2, 2, 5, 3), '58090', '17485', BLACK);
@@ -199,8 +201,8 @@ function house(b: Builder): void {
   b.put('3795', WHITE, wx, wz + 2, { level: 18 });
   for (const z of [0, 4]) b.put('3022', WHITE, wx + 2, wz + z, { level: 18 });
   for (const [x, z] of [[1, 0], [4, 0], [0, 1], [5, 1], [0, 4], [5, 4], [1, 5], [4, 5]] as const) b.put('98138', BLUE, wx + x, wz + z, { level: 18 });
-  // Only what the windows show of the captain: a yellow coat, a head and a cap.
-  b.put('3022', 14, wx + 2, wz + 2, { level: 19 });
+  // Only what the windows show of the captain: a white jersey, a head and a cap.
+  b.put('3022', WHITE, wx + 2, wz + 2, { level: 19 });
   const neck: Transform = { position: [cx + 10, -20 * P - 24, cz - 10], rotation: TURNS[1]! };
   b.place('3626cp72', 14, neck);
   b.place('2514', LIGHT, neck);
@@ -232,7 +234,7 @@ const [GX, GZ] = [-3, -3];
 const GRASS = [
   '................',
   '....LLLLL.......',
-  '..LLLLLLLLLL....',
+  '..LLLLLLLLLLLL..',
   '.LLLLLLLLLLLLL..',
   '.LLLLLLLLLLLLLL.',
   '.LLLLLLLLLLLLLL.',
@@ -423,25 +425,13 @@ function island(b: Builder): void {
   const body = b.place('76382puj', RED, above(32));
   b.place('3626cp76', 14, above(56));
   b.place('87991', 19, above(56));
-  const rod = held(b, body, '71505', BLACK, ROD.grip);
-  // The line hangs from the rod's tip at a right angle.
-  const rodAxis = column(rod.rotation, 1);
-  const fall = scale([0, 1, 0], 1 / Math.hypot(rodAxis[0], rodAxis[2]));
-  const down = add(fall, scale(rodAxis, -dot(fall, rodAxis)));
-  const side = cross(down, rodAxis);
-  const hang: Mat3 = [side[0], down[0], rodAxis[0], side[1], down[1], rodAxis[1], side[2], down[2], rodAxis[2]];
-  b.place('3484', BROWN, { rotation: hang, position: add(rod.position, scale(rodAxis, -ROD.tip)) });
-  // His bucket, with water in it.
-  b.put('3062b', LIGHT, 4, -1, { level: 16 });
-  b.put('98138', 1, 4, -1, { level: 19 });
+  held(b, body, '71505', BLACK, ROD_GRIP);
   b.step('A mailbox');
-  b.put('3062b', BROWN, -2, 5, { level: 16 });
-  const box = b.put('4345b', LIGHT, -2, 5, { level: 19 });
-  b.place('4346', LIGHT, box);
-  b.put('3068b', RED, -2, 5, { level: 25 });
+  for (const level of [16, 19]) b.put('3062b', BROWN, 3, 2, { level });
+  b.place('37352', RED, { position: [3.5 * 20, -25 * P, 2.5 * 20], rotation: TURNS[1]! });
   b.step('Flowers');
-  // Tall ones in a pot by the corner of the cabin.
-  const pot = b.put('3062b', 1, 5, 5, { level: 16 });
+  // Tall ones in a pot, where they hide nothing.
+  const pot = b.put('3062b', 1, 8, 0, { level: 16 });
   const stem = b.place('24855', GREEN, { position: add(pot.position, [0, -16, 0]), rotation: TURNS[2]! });
   for (const [from, along, tall] of STEMS) {
     const up = scale(along, 1 / Math.hypot(...along));
@@ -452,9 +442,9 @@ function island(b: Builder): void {
       rotation: [right[0], -up[0], back[0], right[1], -up[1], back[1], right[2], -up[2], back[2]],
     });
   }
-  for (const [x, z] of [[-1, 2], [5, 0], [10, 3], [3, 4], [9, 12], [-1, 12]] as const) b.put('24866', GREEN, x, z, { level: 16 });
-  for (const [x, z] of [[4, 2], [8, 3], [4, 13]] as const) b.put('32607', GREEN, x, z, { level: 16 });
-  for (const [x, z] of [[4, 7], [7, 1], [10, 1], [-1, 3], [6, 12]] as const) b.put('24866', DARK_PINK, x, z, { level: 16 });
+  for (const [x, z] of [[-1, 2], [5, 0], [10, 3], [3, 5], [9, 12], [-1, 12]] as const) b.put('24866', GREEN, x, z, { level: 16 });
+  for (const [x, z] of [[-2, 6], [8, 3], [4, 13]] as const) b.put('32607', GREEN, x, z, { level: 16 });
+  for (const [x, z] of [[4, 7], [10, 1], [-1, 3], [6, 12], [4, -1], [2, 6]] as const) b.put('24866', DARK_PINK, x, z, { level: 16 });
 }
 
 export default {
@@ -467,6 +457,7 @@ export default {
     house(b);
     foredeck(b);
     sailor(b);
+    b.step('The island goes on board');
     b.assembly('island', 'The island', () => island(b));
   },
 } satisfies Design;
