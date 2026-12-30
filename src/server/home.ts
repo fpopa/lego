@@ -11,16 +11,16 @@ import type { SetInfo } from '../catalog/contents.ts';
 import type { Line, Unmapped } from '../catalog/inventory.ts';
 import { KINDS } from '../catalog/kinds.ts';
 import { picturesOf } from '../home/about.ts';
-import { buildPage, buildsPage, dismissedPage, type BuildOnPage, type ColorShare, type Owned } from '../home/builds-page.ts';
+import { buildPage, buildsPage, dismissedPage, type BuildOnPage, type ColorShare, type Owned, type SupplyOnPage } from '../home/builds-page.ts';
 import { Dismissed } from '../home/dismissed.ts';
 import type { Html } from '../home/html.ts';
 import { isColored, rankOf, type Laid } from '../home/layout.ts';
-import { lookUp, MySets, type MySet } from '../home/my-sets.ts';
+import { isInUse, lookUp, MOST_BOXES, MySets, type MySet } from '../home/my-sets.ts';
 import { drawable, Pictures, RAINBOW, TABLES } from '../home/pictures.ts';
 import { piecesPage, type ColorTile, type Found, type PieceTile, type TableOnPage } from '../home/pieces-page.ts';
 import { amountOf, select, totals, type Wanted } from '../home/pieces.ts';
 import { Places } from '../home/places.ts';
-import { setsPage, type ShownSet } from '../home/sets-page.ts';
+import { setsPage, type Changed, type ShownSet } from '../home/sets-page.ts';
 import { messagePage } from '../home/shell.ts';
 import { readShelf, SHELF, type Shelf, type ShownBuild } from '../home/shelf.ts';
 import { Stock } from '../home/stock.ts';
@@ -63,9 +63,19 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     return build;
   };
 
-  const ownedOf = (sets: readonly MySet[]): Owned => ({ sets: sets.length, pieces: stock.all(sets).pieces.count });
+  const ownedOf = (sets: readonly MySet[]): Owned => {
+    const used = sets.filter(isInUse).length;
+    return { sets: used, off: sets.length - used, pieces: stock.all(sets).pieces.count };
+  };
+  const supplyOf = ({ pieces, report }: ShownBuild, sets: readonly MySet[]): SupplyOnPage | undefined => {
+    const supply = stock.supply(pieces, sets, report.sets);
+    if (!supply) return undefined;
+    const named = ({ set, boxes }: MySet) => ({ id: set, set: set.replace(/-1$/, ''), name: contents.find(set)!.name, boxes });
+    return { off: supply.off.map(named), more: supply.more.map((s) => ({ ...named(s), another: sets.some((m) => m.set === s.set) })), nowhere: supply.nowhere };
+  };
   const nameOf = (code: number): string => colorName(library.colors.get(code)!.name);
-  const onPage = ({ name, build, pieces, about }: ShownBuild, sets: readonly MySet[]): BuildOnPage => {
+  const onPage = (shown: ShownBuild, sets: readonly MySet[]): BuildOnPage => {
+    const { name, build, pieces, about } = shown;
     const counts = new Map<number, number>();
     for (const { color } of pieces) counts.set(color, (counts.get(color) ?? 0) + 1);
     const colors = [...counts].map(([code, count]): ColorShare => ({ value: library.colors.get(code)!.value, name: nameOf(code), count }));
@@ -80,13 +90,38 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     }));
     const steps = bookletPages(build).length;
     const step = places.of(name, steps);
-    return { name, title: build.title, about, pieces: pieces.length, colors: colors.sort((a, b) => rankOf(a.value) - rankOf(b.value)), missing, steps, ...(step !== undefined && { step }) };
+    return { name, title: build.title, about, pieces: pieces.length, colors: colors.sort((a, b) => rankOf(a.value) - rankOf(b.value)), missing, supply: supplyOf(shown, sets), steps, ...(step !== undefined && { step }) };
   };
 
-  const setShown = (info: SetInfo, boxes: number): ShownSet => {
+  const setShown = (info: SetInfo, boxes: number, use = true): ShownSet => {
     const box = stock.box(info.set);
     const drawn = drawable(box).reduce((sum, { count }) => sum + count, 0);
-    return { ...info, boxes, pieces: box.pieces.count, undrawn: box.pieces.count - drawn };
+    return { ...info, boxes, use, pieces: box.pieces.count, undrawn: box.pieces.count - drawn };
+  };
+
+  /** What a change of one set did: compares the list with what it was when `was` boxes of the set counted. */
+  const changeOf = (set: string, was: number): Changed | undefined => {
+    const info = contents.find(set);
+    if (info?.set !== set || !Number.isInteger(was) || was < 0 || was > MOST_BOXES) return undefined;
+    const mine = mySets.all();
+    const now = mine.find((s) => s.set === set);
+    const count = now && isInUse(now) ? now.boxes : 0;
+    // Sent twice: nothing changed the second time.
+    if (count === was && count > 0) return undefined;
+    const others = mine.filter((s) => s !== now);
+    const away = new Set(dismissed.all());
+    const builds = shelf().shown.filter((b) => !away.has(b.name));
+    // Everything of before first: the pieces are counted once for each list.
+    const ready = (list: readonly MySet[]): Set<ShownBuild> => new Set(builds.filter((b) => stock.shortages(b.pieces, list).length === 0));
+    const before = ready(was > 0 ? [...others, { set, boxes: was }] : others);
+    const after = ready(mine);
+    const named = (some: readonly ShownBuild[]) => some.map((b) => ({ name: b.name, title: b.build.title }));
+    return {
+      name: info.name,
+      pieces: (count - was) * stock.box(set).pieces.count,
+      can: named(builds.filter((b) => after.has(b) && !before.has(b))),
+      cannot: named(builds.filter((b) => before.has(b) && !after.has(b))),
+    };
   };
 
   const sets = (query: URLSearchParams): Html => {
@@ -94,17 +129,19 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     const unknown: { set: string; boxes: number }[] = [];
     for (const mine of mySets.all()) {
       const info = contents.find(mine.set);
-      if (info) known.unshift(setShown(info, mine.boxes));
+      if (info) known.unshift(setShown(info, mine.boxes, isInUse(mine)));
       else unknown.push(mine);
     }
     const typed = query.get('find');
     const answer = typed === null ? undefined : lookUp(typed, contents);
     const [gone, had] = [contents.find(query.get('removed') ?? ''), Number(query.get('had'))];
+    const changed = query.has('was') ? changeOf(query.get('changed') ?? '', Number(query.get('was'))) : undefined;
     return setsPage({
       sets: known,
       unknown,
       ...(answer && { search: { typed: typed!, answer: answer.found ? { ...answer, shown: setShown(answer.set, 0) } : answer } }),
-      ...(gone && had > 0 && { removed: { set: gone.set, name: gone.name, boxes: had } }),
+      ...(gone && had > 0 && { removed: { set: gone.set, name: gone.name, boxes: had, use: query.get('use') !== 'no' } }),
+      ...(changed && { changed }),
     });
   };
 
@@ -126,7 +163,8 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
   };
 
   const pieces = (query: URLSearchParams): Html => {
-    const mine = mySets.all();
+    const listed = mySets.all();
+    const mine = listed.filter(isInUse);
     const inventory = stock.all(mine);
     const all = select(inventory, {});
     const tile = (l: Line): PieceTile => ({ part: l.part, color: l.color, name: partName(l.name), colorName: colorName(l.colorName), count: amountOf(l) });
@@ -172,6 +210,7 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
     pictures.prepare(found ? [...(found.piece ? [found.piece, ...found.piece.others] : found.tiles)] : large);
     return piecesPage({
       pieces: inventory.pieces.count,
+      off: listed.length - mine.length,
       colors: [...totals(all.lines, (l) => l.color)].map(([c, n]) => colorTile(c, n)).sort((a, b) => rankOf(a.value) - rankOf(b.value)),
       kinds: kindsOf(all.lines),
       tables: tablesOf(mine),
@@ -182,15 +221,23 @@ function homePages(library: Library, stock: Stock, mySets: MySets, places: Place
   };
 
   const putSet = (form: URLSearchParams): string => {
-    const [set, count, had] = [form.get('set') ?? '', Number(form.get('boxes') || NaN), Number(form.get('had'))];
+    const [set, had, use] = [form.get('set') ?? '', Number(form.get('had')), form.get('use')];
+    if (use !== null && use !== 'yes' && use !== 'no') throw new Refused(400, 'The pieces of a set are used, or they are not.');
+    const old = mySets.all().find((s) => s.set === set);
+    // Without a number of boxes it is the switch.
+    const count = form.has('boxes') || use === null ? Number(form.get('boxes') || NaN) : undefined;
     // Whatever is on the list already can be taken off it, also when the catalog lost it.
-    if (count > 0 && contents.find(set)?.set !== set) throw new Refused(400, `The catalog has no set ${set}.`);
+    if (count !== undefined && count > 0 && contents.find(set)?.set !== set) throw new Refused(400, `The catalog has no set ${set}.`);
     try {
-      mySets.put(set, count);
+      if (count === undefined) mySets.switch(set, use === 'yes');
+      else mySets.put(set, count, use === null ? undefined : use === 'yes');
     } catch (error) {
       throw error instanceof RangeError ? new Refused(400, `${error.message}.`) : error;
     }
-    return count === 0 ? `/sets?removed=${encodeURIComponent(set)}&had=${had}` : `/sets#set-${encodeURIComponent(set)}`;
+    const id = encodeURIComponent(set);
+    const change = `changed=${id}&was=${old && isInUse(old) ? old.boxes : 0}`;
+    if (count !== 0) return `/sets?${change}#set-${id}`;
+    return `/sets?${change}&removed=${id}&had=${had}${old && !isInUse(old) ? '&use=no' : ''}`;
   };
 
   const builds = (query: URLSearchParams): Html => {

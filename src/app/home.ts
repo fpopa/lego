@@ -59,7 +59,7 @@ async function send(form: HTMLFormElement): Promise<void> {
   const response = await show(get ? fetch(addressOf(form)) : fetch(form.action, { method: 'POST', body: fieldsOf(form) }));
   if (response) history.replaceState(null, '', get ? response.url : location.pathname);
   // What an undo brought back.
-  if (response && !document.activeElement?.closest('main')) document.getElementById(`dismiss-${fieldsOf(form).get('build')}`)?.focus({ preventScroll: true });
+  if (response) document.getElementById(`dismiss-${fieldsOf(form).get('build')}`)?.focus({ preventScroll: true });
 }
 
 document.addEventListener('submit', (event) => {
@@ -68,8 +68,18 @@ document.addEventListener('submit', (event) => {
   // From another page the browser goes there. The home stays: only one build leaves it, or comes back.
   if (pathname !== location.pathname && !(pathname === '/dismissed' && location.pathname === '/')) return;
   event.preventDefault();
+  // Safari does not focus a button that is clicked, and the keyboard's place would be lost.
+  event.submitter?.focus({ preventScroll: true });
   // When the server is gone, the browser says so better than we could.
   send(form).catch(() => form.submit());
+});
+
+// The note at the bottom about the last change.
+document.addEventListener('click', (event) => {
+  const close = (event.target as Element).closest('[data-close]');
+  if (!close) return;
+  event.preventDefault();
+  close.closest('.undo')!.remove();
 });
 
 // --- the pieces: from one selection to the next, under the same picture ---

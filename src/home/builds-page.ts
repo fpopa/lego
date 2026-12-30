@@ -1,9 +1,9 @@
 /** The home with the builds, the page of each, and the list of the dismissed ones, from data to HTML. No disk, no catalog. */
 import type { About } from './about.ts';
 import { picturesOf } from './about.ts';
-import { amount, capital, counted, figures, html, type Html } from './html.ts';
+import { amount, capital, counted, figures, html, listed, type Html } from './html.ts';
 import { WIDE } from './layout.ts';
-import { findForm, NAME, page } from './shell.ts';
+import { findForm, GUIDE, NAME, page } from './shell.ts';
 
 export interface ColorShare {
   /** Such as "#B40000". */
@@ -31,13 +31,36 @@ export interface BuildOnPage {
   /** In the order of the rainbow. */
   readonly colors: readonly ColorShare[];
   readonly missing: readonly Missing[];
+  /** Where the missing pieces are. */
+  readonly supply?: SupplyOnPage | undefined;
   readonly steps: number;
   /** Where the user stopped. */
   readonly step?: number;
 }
 
+export interface SupplyOnPage {
+  /** On the list, but switched off. */
+  readonly off: readonly Supplier[];
+  /** What the user does not have: `another` when it is one more box of a set on the list. */
+  readonly more: readonly (Supplier & { readonly another: boolean })[];
+  /** So many pieces are in none of these. */
+  readonly nowhere: number;
+}
+
+export interface Supplier {
+  /** The catalog's number, such as "60411-1". */
+  readonly id: string;
+  /** As on the box, such as "60411". */
+  readonly set: string;
+  readonly name: string;
+  readonly boxes: number;
+}
+
+/** What may be used. */
 export interface Owned {
   readonly sets: number;
+  /** So many more sets are on the list, but switched off. */
+  readonly off: number;
   readonly pieces: number;
 }
 
@@ -54,13 +77,57 @@ export interface Away {
   readonly last?: Named;
 }
 
-/** Every build a page of its own color. Those that the sets suffice for come first. */
+/** Every build that the sets in use suffice for is a page of its own color. The others wait below, in a list. */
 export function buildsPage(builds: readonly BuildOnPage[], owned: Owned, away: Away = { count: 0 }): Html {
   if (builds.length === 0) return away.count > 0 ? allDismissedPage(away) : emptyPage(owned);
-  const sorted = [...builds].sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0));
-  return page({ title: NAME, place: 'Builds', color: sorted[0]!.about.page }, html`<div class="spreads">${sorted.map((b, i) => spread(b, owned, i))}</div>
+  const ready = builds.filter((b) => b.missing.length === 0);
+  const waiting = builds.filter((b) => b.missing.length > 0).sort((a, b) => lacking(a.missing) - lacking(b.missing));
+  return page({ title: NAME, place: 'Builds', ...(ready[0] && { color: ready[0].about.page }) }, html`${ready.length > 0 ? html`<div class="spreads">${ready.map((b, i) => spread(b, owned, i))}</div>` : noneReady(owned)}
+${waiting.length > 0 && html`<section class="waiting-builds"><h2>${ready.length > 0 ? 'Not yet, with the sets in use' : 'What each build lacks'}</h2>
+  <ul class="rows">${waiting.map(row)}</ul></section>`}
 ${away.count > 0 && html`<p class="away"><a href="/dismissed">${capital(counted(away.count, 'dismissed build'))}</a></p>`}
 ${undoNote(away)}`);
+}
+
+function noneReady({ sets, off }: Owned): Html {
+  if (sets === 0 && off === 0) return invitation();
+  return html`<section class="opening"><h1>${sets === 0 ? 'All your sets are switched off' : 'No build fits these sets yet'}</h1>
+  <p class="lead">${sets === 0 ? 'Their pieces count nowhere until you switch a set on.' : html`Below is what each one lacks. For a build from exactly your pieces, an AI agent has to design one: ${GUIDE} says how.`}</p>
+  <p class="acts"><a class="go" href="/sets">${sets === 0 ? 'Choose sets to use' : 'Change your sets'}</a></p></section>`;
+}
+
+function invitation(): Html {
+  return html`<section class="opening"><h1>What could your bricks become?</h1>
+  <p class="lead">Tell this book which sets you have. It shows which builds need nothing but their pieces.</p>
+  ${findForm()}</section>`;
+}
+
+/** A build that cannot be built now: there to be seen, and quieter than those that can. */
+function row(b: BuildOnPage): Html {
+  const at = `/builds/${b.name}`;
+  return html`<li id="${b.name}" style="--page: ${b.about.page}"><a href="${at}" tabindex="-1" aria-hidden="true">${picture(b, 'cover.jpg', '', true)}</a>
+    <div><h3><a href="${at}">${b.title}</a></h3>
+    <p><a class="short" href="${at}#missing">${short(b.missing)}</a> of ${figures(b.pieces)}. ${b.supply && where(b.supply, lacking(b.missing), SHOWN_SUPPLIERS)}</p>
+    <div class="acts"><a class="plain" href="${at}/steps#3d">Look around</a>${dismiss(b)}</div></div></li>`;
+}
+
+/** So many sets are named on the first page. The page of a build names all. */
+const SHOWN_SUPPLIERS = 2;
+
+/** Which sets would give the missing pieces: first those that only have to be switched on. */
+function where({ off, more, nowhere }: SupplyOnPage, missing: number, most = Infinity): Html {
+  const name = (s: Supplier): Html => html`${s.name} (${s.set}${s.boxes > 1 && `, ${counted(s.boxes, 'box', 'boxes')}`})`;
+  const names = (sets: readonly Supplier[], show: (s: Supplier) => Html): Html =>
+    listed(sets.length > most + 1 ? [...sets.slice(0, most).map(show), `${counted(sets.length - most, 'more set')}`] : sets.map(show));
+  const [fresh, again] = [more.filter((s) => !s.another), more.filter((s) => s.another)];
+  const it = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+  const places = [
+    off.length > 0 && html`${names(off, (s) => html`<a href="/sets#set-${s.id}">${s.name}</a>`)}, which ${it(off.length, 'is', 'are')} switched off`,
+    fresh.length > 0 && html`${names(fresh, name)}, which you do not have`,
+    again.length > 0 && html`${names(again, (s) => html`${it(s.boxes, 'another box', `${counted(s.boxes, 'more box', 'more boxes')}`)} of ${s.name}`)}`,
+  ].filter((p) => p !== false);
+  if (places.length === 0) return html`None of the sets we know for this build has ${it(missing, 'it', 'them')}.`;
+  return html`${nowhere > 0 ? `All but ${figures(nowhere)}` : it(missing, 'It', 'They')} ${it(missing - nowhere, 'is', 'are')} in ${places.map((p, i) => [i > 0 && '; and in ', p])}.`;
 }
 
 function allDismissedPage(away: Away): Html {
@@ -83,7 +150,7 @@ export function dismissedPage(builds: readonly (Named & { readonly about: About 
     { title: 'Dismissed builds', place: 'Builds' },
     html`<section class="dismissed"><h1>Dismissed builds</h1>
   <p class="lead">${builds.length === 0 ? 'There are none.' : 'They stay off the first page until you bring them back.'}</p>
-  <ul>${builds.map(
+  <ul class="rows">${builds.map(
     (b) => html`<li style="--page: ${b.about.page}"><a href="/builds/${b.name}" tabindex="-1" aria-hidden="true">${picture(b, 'cover.jpg', '', true)}</a>
     <div><h2><a href="/builds/${b.name}">${b.title}</a></h2>${bringBack(b)}</div></li>`,
   )}</ul>
@@ -104,19 +171,18 @@ function bringBack(b: Named): Html {
   return dismissForm(b, false, html`<button class="plain" aria-label="Bring back ${b.title}">Bring back</button>`);
 }
 
-function emptyPage({ sets, pieces }: Owned): Html {
+function emptyPage(owned: Owned): Html {
+  const { sets, pieces } = owned;
   if (sets === 0) {
     return page(
       { title: NAME, place: 'Builds' },
-      html`<section class="opening"><h1>What could your bricks become?</h1>
-  <p class="lead">Tell this book which sets you have. It shows builds that need nothing but their pieces.</p>
-  ${findForm()}</section>`,
+      noneReady(owned),
     );
   }
   return page(
     { title: NAME, place: 'Builds' },
     html`<section class="opening"><h1>${figures(pieces)} pieces, <span class="whole">and a first page</span> still blank</h1>
-  <p class="lead">No build is ready yet. Each one is designed for the pieces you have, and gets its page here once it is proven: every piece fits, holds, can be put on by hand, and is in your sets.</p>
+  <p class="lead">No build is ready yet. Each one is designed for the pieces you have, and gets its page here once it is proven: every piece fits, holds, can be put on by hand, and is in your sets. An AI agent does the designing: ${GUIDE} says how.</p>
   <p class="acts"><a class="go" href="/sets">See your ${counted(sets, 'set')}</a></p></section>
 <div class="picture wide"><img src="/pictures/colors.png" width="${WIDE.width}" height="${WIDE.height}" alt="The colored pieces from your sets, laid out as a rainbow"></div>`,
   );
@@ -186,25 +252,31 @@ function colorList(colors: readonly ColorShare[]): Html {
 }
 
 function acts(b: BuildOnPage, dismissed = false): Html {
-  const { name, missing, steps, step } = b;
+  const { name, missing, steps, step, pieces } = b;
   const away = dismissed ? bringBack(b) : dismiss(b);
   const to = `/builds/${name}`;
   const look = html`<a class="outline" href="${to}/steps#3d">Look around</a>`;
   if (missing.length > 0) return html`<div class="acts"><a class="pale" href="${to}#missing">${short(missing)}</a>${look}${away}</div>`;
   // Whoever is on the first step has not started, and whoever is on the last is done.
   const under = step !== undefined && step > 1 && step < steps;
-  return html`<div class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}${away}</div>`;
+  return html`<p class="ready">You have all ${figures(pieces)} pieces.</p>
+    <div class="acts"><a class="go" href="${to}/steps#${under ? step : 1}">${under ? `Go on at step ${step}` : 'Build it'}</a>${look}${under && html`<a class="plain" href="${to}/steps#1">From the start</a>`}${away}</div>`;
 }
 
 function short(missing: readonly Missing[]): string {
-  return `${amount(missing.reduce((sum, m) => sum + m.needed - m.there, 0), 'piece')} short`;
+  return `${amount(lacking(missing), 'piece')} short`;
 }
 
-function missingPart({ name, missing }: BuildOnPage): Html {
-  const count = missing.reduce((sum, m) => sum + m.needed - m.there, 0);
+function lacking(missing: readonly Missing[]): number {
+  return missing.reduce((sum, m) => sum + m.needed - m.there, 0);
+}
+
+function missingPart({ name, missing, supply }: BuildOnPage): Html {
+  const count = lacking(missing);
   return html`<section class="missing" id="missing">
   <h2>${capital(counted(count, 'piece'))} short</h2>
-  <p>Everything else is in your sets. ${count === 1 ? 'This one is' : 'These are'} not:</p>
+  <p>${supply && where(supply, count)}</p>
+  <p>Everything else is in the sets in use. Missing ${count === 1 ? 'is' : 'are'}:</p>
   <ul>${missing.map(
     (m) => html`<li><img src="/pictures/pieces/${m.part}/${m.color}.png?for=${name}" width="150" height="120" alt="" loading="lazy">
     <div><strong>${m.needed - m.there}× ${m.name}</strong>

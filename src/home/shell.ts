@@ -44,6 +44,9 @@ export function messagePage(title: string, message: string): Html {
   return page({ title }, html`<section class="message"><h1>${title}</h1><p class="lead">${message}</p><p><a class="go" href="/">To the builds</a></p></section>`);
 }
 
+/** How a new build comes about. The app cannot make one, and says so. */
+export const GUIDE = html`<a href="https://github.com/fpopa/lego/blob/main/docs/make-your-own.md">docs/make-your-own.md</a>`;
+
 /** The way to add a set. `typed` is what was looked for last. */
 export function findForm(typed?: string): Html {
   return html`<form class="find" action="/sets" method="get" role="search">

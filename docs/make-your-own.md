@@ -29,16 +29,18 @@ The app runs on your own computer, and so does everything else in this guide exc
 
 ## 2. Tell it your sets
 
-Open "Sets", type the number on a box, and add it. "1 box" under a set is for having more than one. The list stays on your computer, in `~/.brick-builds/sets.json`.
+Open "Sets", type the number on a box, and add it. "1 box" under a set is for having more than one. Switch off "Use its pieces" under a set that is to stay whole: it stays on the list, but no build may use it. The list stays on your computer, in `~/.brick-builds/sets.json`.
 
-The builds that come with this repo are made of other people's boxes, so the app will say how many pieces you lack. "Dismiss" puts them away.
+The builds that come with this repo are made of other people's boxes, so the app will say how many pieces you lack, and which sets have them. "Dismiss" puts them away. Adding a set can complete one of these builds, and the app tells you when it does. It never makes a new design: that is what the rest of this guide is for.
 
 For the agent, and to see what you have to work with:
 
 ```sh
-npm run inventory -- 10698 31058:2           # your own numbers; :2 is two boxes
-npm run inventory -- 10698 31058:2 --list    # every piece, by shape and color
+npm run inventory -- --mine           # the sets in the app, without those switched off
+npm run inventory -- --mine --list    # every piece, by shape and color
 ```
+
+It first names the sets it counts, such as `10698-1 31058-1:2`; `:2` is two boxes. You can also name sets yourself: `npm run inventory -- 10698 31058:2`.
 
 - **"Connections not described"**, at the end, lists parts that the checker cannot answer for, such as some tires and window panes. A build with them may never pass. The brief tells the agent to leave them out; [connections.md](connections.md#our-own-data) says how to describe one.
 - "Unsure" pieces are in some versions of a set only. Builds do not rely on them.
@@ -135,7 +137,7 @@ Open the build and choose "Build it". Then get out the boxes. Its page says whic
 | Pictures fail, or Chrome is not found | Name the program: `CHROME_PATH=/path/to/chrome npm run render -- ...` |
 | `not in stock: ...` | The design uses pieces that you do not have. The agent has to change the design, not the list |
 | `connection: unknown` | A part whose connections nobody described: take another one |
-| `add-build` says `inventory: fail`, `design` does not | The design names other sets than your list in the app. Make the two the same |
+| `add-build` says `inventory: fail`, `design` does not | The design names other sets than those in use in your app. Make the two the same: `npm run inventory -- --mine` names yours |
 | A build is not in the app | The terminal where `npm run app` runs names it, with the reason |
 
 A trial that must not touch your own list can have another: `BRICK_SETS_FILE=trial.json npm run app`.

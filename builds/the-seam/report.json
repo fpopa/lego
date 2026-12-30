@@ -28,5 +28,51 @@
       "verdict": "pass",
       "summary": "634 pieces of 197 kinds needed, 0 missing; 6 may look different from the picture"
     }
+  ],
+  "sets": [
+    {
+      "set": "11036-1",
+      "boxes": 1
+    },
+    {
+      "set": "60509-1",
+      "boxes": 1
+    },
+    {
+      "set": "11045-1",
+      "boxes": 1
+    },
+    {
+      "set": "60304-1",
+      "boxes": 1
+    },
+    {
+      "set": "11040-1",
+      "boxes": 1
+    },
+    {
+      "set": "10713-1",
+      "boxes": 1
+    },
+    {
+      "set": "40904-1",
+      "boxes": 1
+    },
+    {
+      "set": "60411-1",
+      "boxes": 2
+    },
+    {
+      "set": "60442-1",
+      "boxes": 1
+    },
+    {
+      "set": "60455-1",
+      "boxes": 1
+    },
+    {
+      "set": "11206-1",
+      "boxes": 1
+    }
   ]
 }

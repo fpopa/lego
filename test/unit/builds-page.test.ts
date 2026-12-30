@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { contrast, INK } from '../../src/home/about.ts';
-import { buildPage, buildsPage, dismissedPage, type BuildDetails } from '../../src/home/builds-page.ts';
+import { buildPage, buildsPage, dismissedPage, type BuildDetails, type SupplyOnPage } from '../../src/home/builds-page.ts';
 import { Dismissed } from '../../src/home/dismissed.ts';
 import { TABLE } from '../../src/home/layout.ts';
 import { Places } from '../../src/home/places.ts';
 
-const owned = { sets: 2, pieces: 500 };
+const owned = { sets: 2, off: 0, pieces: 500 };
 const whale: BuildDetails = {
   name: 'white-whale',
   title: 'The <Whale>',
@@ -24,6 +24,7 @@ const short: BuildDetails = {
   ...whale,
   name: 'short',
   boxes: [],
+  supply: { off: [{ id: '200-1', set: '200', name: 'Bridge', boxes: 1 }], more: [], nowhere: 1 },
   missing: [
     { part: '3001', color: 4, name: 'Brick 2 x 4', colorName: 'Red', needed: 3, there: 2, instead: ['Blue'] },
     { part: '3003', color: 4, name: 'Brick 2 x 2', colorName: 'Red', needed: 1, there: 0, instead: [] },
@@ -32,7 +33,7 @@ const short: BuildDetails = {
 const text = (page: { text: string }): string => page.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 it('is an invitation as long as there is no build', () => {
-  expect(text(buildsPage([], { sets: 0, pieces: 0 }))).toMatch(/What could your bricks become\?.* Add a set/);
+  expect(text(buildsPage([], { sets: 0, off: 0, pieces: 0 }))).toMatch(/What could your bricks become\?.* Add a set/);
   const waiting = buildsPage([], owned);
   expect(text(waiting)).toMatch(/500 pieces, and a first page still blank No build is ready yet\..* See your two sets/);
   expect(waiting.text).not.toContain('/builds/');
@@ -45,7 +46,31 @@ it('puts the builds that the sets suffice for first, and offers only those to bu
   expect(page.text).toContain('href="/builds/white-whale/steps#1">Build it');
   expect(page.text).toContain('href="/builds/short#missing">2 pieces short');
   expect(page.text).not.toContain('/builds/short/steps#1');
+  expect(text(page)).toContain('You have all 120 pieces.');
   expect(text(page)).toContain('120 of your 500 pieces');
+  // The other one is in the list below, not a page of its own.
+  expect(page.text.match(/class="spread"/g)).toHaveLength(1);
+  expect(text(page)).toMatch(/Not yet, with the sets in use .*2 pieces short of 120\. All but 1 is in Bridge ?, which is switched off\./);
+});
+
+it('names the sets that would give the missing pieces', () => {
+  const [bridge, tower, boat, train] = ['Bridge', 'Tower', 'Boat', 'Train'].map((name, i) => ({ id: `${i + 1}00-1`, set: `${i + 1}00`, name, boxes: 1, another: false }));
+  const says = (supply: SupplyOnPage): string => text(buildsPage([{ ...short, supply }], owned)).replace(/ ([,;.])/g, '$1');
+  const page = buildsPage([{ ...short, supply: { off: [bridge!, tower!], more: [], nowhere: 0 } }], owned);
+  expect(page.text).toContain('<a href="/sets#set-100-1">Bridge</a>');
+  expect(says({ off: [bridge!, tower!], more: [], nowhere: 0 })).toContain('They are in Bridge and Tower, which are switched off.');
+  expect(says({ off: [bridge!], more: [tower!, { ...boat!, another: true }], nowhere: 0 })).toContain('They are in Bridge, which is switched off; and in Tower (200), which you do not have; and in another box of Boat.');
+  // Many are only counted, but all are named on the page of the build.
+  const many = { off: [], more: [bridge!, tower!, boat!, train!], nowhere: 0 };
+  expect(says(many)).toContain('They are in Bridge (100), Tower (200) and two more sets, which you do not have.');
+  expect(text(buildPage({ ...short, supply: many }, owned))).toContain('Boat (300) and Train (400)');
+  expect(says({ off: [], more: [], nowhere: 2 })).toContain('None of the sets we know for this build has them.');
+});
+
+it('says so when no build can be built, and points to the guide', () => {
+  expect(text(buildsPage([short], owned))).toMatch(/No build fits these sets yet .*an AI agent has to design one: docs\/make-your-own\.md says how\..*What each build lacks/);
+  expect(text(buildsPage([short], { sets: 0, off: 2, pieces: 0 }))).toContain('All your sets are switched off');
+  expect(text(buildsPage([short], { sets: 0, off: 0, pieces: 0 }))).toContain('What could your bricks become?');
 });
 
 it('goes on where the user stopped, unless that is the start or the end', () => {
@@ -56,7 +81,7 @@ it('goes on where the user stopped, unless that is the start or the end', () => 
 it('says on the page of a build which pieces are missing, or which boxes to open', () => {
   expect(text(buildPage(whale, owned))).toMatch(/From the front.*What it is made of White 120.*Boxes to open Lantern 100, two boxes.*When it is built Sail\. Checked on 30 December 2026/);
   const page = text(buildPage(short, owned));
-  expect(page).toMatch(/Two pieces short Everything else is in your sets\. These are not: 1× Brick 2 x 4 Red\. It takes 3, and you have 2\. To spare in Blue\. 1× Brick 2 x 2 Red\. It takes 1, and you have none\./);
+  expect(page).toMatch(/Two pieces short All but 1 is in Bridge ?, which is switched off\. Everything else is in the sets in use\. Missing are: 1× Brick 2 x 4 Red\. It takes 3, and you have 2\. To spare in Blue\. 1× Brick 2 x 2 Red\. It takes 1, and you have none\./);
   expect(page).not.toContain('Boxes to open');
 });
 

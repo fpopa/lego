@@ -55,7 +55,9 @@ section { padding: 48px var(--side) 96px; }
 
 .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 32px; padding: 14px 0; border-block: 1px solid var(--line); font-size: 18px; }
 .undo { position: fixed; z-index: 1; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 18px; padding: 8px 26px; border-radius: 28px; background: var(--ink); color: #fff; }
-.undo button { white-space: nowrap; }
+.undo :is(button, .plain) { white-space: nowrap; }
+/* What a change did can take two lines. */
+.undo p { max-width: 34em; padding: 6px 0; line-height: 1.4; }
 .undo :focus-visible { outline-color: #fff; }
 .found { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 40px; padding: 28px 0; border-block: 1px solid var(--line); }
 .found h2 { font-size: clamp(30px, 3.4vw, 48px); }
@@ -65,6 +67,12 @@ section { padding: 48px var(--side) 96px; }
 
 .grid { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px 32px; margin-top: 56px; }
 .grid li { color: var(--quiet); }
+/* Off: still there, and faint. */
+.off .picture { opacity: 0.32; filter: grayscale(1); }
+.switch { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; font-weight: 600; color: var(--ink); text-align: left; }
+.switch:focus-visible { outline-offset: 0; border-radius: 14px; }
+.switch::before { content: ''; flex: none; box-sizing: border-box; width: 44px; height: 26px; border: 2px solid var(--ink); border-radius: 13px; background: radial-gradient(circle at 11px 50%, var(--ink) 6.5px, #0000 7px); }
+.switch[aria-checked='true']::before { background: radial-gradient(circle at 29px 50%, #fff 6.5px, #0000 7px) var(--ink); }
 .grid h2 { margin: 12px 0 4px; font-size: 22px; line-height: 1.2; color: var(--ink); }
 /* The newest one is large, where there is a row to stand beside it. */
 .grid li:first-child:not(:last-child) { grid-area: span 2 / span 2; }
@@ -110,9 +118,21 @@ summary::after { content: ''; width: 7px; height: 7px; border: solid; border-wid
 
 .away { padding: 24px var(--side); }
 .away a { display: inline-block; padding: 10px 0; color: var(--quiet); }
-.dismissed ul { list-style: none; display: grid; gap: 24px; margin-top: 40px; }
-.dismissed li { display: flex; align-items: center; gap: 28px; }
-.dismissed li > a { flex: none; width: clamp(130px, 24vw, 260px); background: var(--page); }
+.ready { margin-top: 18px; font-weight: 600; }
+.ready + .acts { margin-top: 14px; }
+/* Builds in a list, small: the dismissed ones, and those that lack pieces. */
+.waiting-builds { padding-block: 56px 40px; }
+.waiting-builds h2 { font-size: 32px; }
+.rows { list-style: none; display: grid; gap: 24px; margin-top: 40px; }
+.rows li { display: flex; align-items: center; gap: 28px; }
+.rows h3 { margin: 0; font: 400 clamp(20px, 2.2vw, 26px)/1.15 'Young Serif', Georgia, serif; }
+.rows h3 a { text-decoration: none; }
+.rows p { margin-top: 8px; max-width: 44em; color: var(--quiet); }
+.rows .short { font-weight: 600; color: var(--ink); }
+.rows .acts { margin-top: 2px; gap: 0 24px; }
+.rows .acts .plain { margin: 0; }
+.waiting-builds .build { opacity: 0.6; }
+.rows li > a { flex: none; width: clamp(130px, 24vw, 260px); background: var(--page); }
 .dismissed h2 { font-size: clamp(22px, 2.6vw, 32px); }
 .dismissed h2 a { text-decoration: none; }
 .dismissed button { min-height: 44px; }
@@ -212,6 +232,8 @@ footer { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); font
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .names { columns: 1; }
   .find input { flex: 1; width: 0; }
+  .rows li { align-items: flex-start; gap: 18px; }
+  .rows li > a { width: 110px; }
   .lead { font-size: 18px; }
   .found { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; margin-top: 36px; font-size: 15px; }
