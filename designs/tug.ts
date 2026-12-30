@@ -313,17 +313,17 @@ const SOIL = GRASS.map((line, z) => [...line].map((_, x) => {
 /** The studs of the earth below, drawn like the grass: the brown slopes are hollow in their middle. */
 const EARTH = [
   '................',
-  '.......ss..ss...',
-  '................',
-  '................',
-  '....ss.ss..ss...',
+  '......ssssssss..',
+  '......ssssssss..',
+  '......ssssssss..',
+  '....ssssssssss..',
   '....ss.ssssssss.',
   ...Array.from({ length: 6 }, () => '...s..sssssssss.'),
   '....ss.ssssssss.',
-  '....ss.ss..ss...',
+  '....ss.ssssss...',
   '................',
   '................',
-  '.......ss..ss...',
+  '.......ssssss...',
   '................',
 ];
 
@@ -356,12 +356,15 @@ function island(b: Builder): void {
   course(b, 8, ['........K', '........K', row(9, 'K'), row(9, 'K'), '........K', '........K'], C, { x: 2, z: 3 });
   for (const x of [2, 6]) { b.put('43713', GRAY, x, -1, { level: 8 }); b.put('43713', GRAY, x, 7, { level: 8, turn: 2 }); }
   b.step('Earth');
-  for (const x of [3, 7]) for (const z of [-2, 10]) {
-    b.put('4871', BROWN, x, z, { level: 11 });
-    // Plates fill its hollow, which would show from the side.
-    if (z < 0) for (const level of [12, 13]) b.put('3022', GRAY, x, z + 1, { level });
-    else b.put('3022', BLACK, x, z + 1, { level: 12 });
-  }
+  for (const x of [3, 7]) for (const z of [-2, 10]) b.put('4871', BROWN, x, z, { level: 11 });
+  b.step('One face of rock');
+  // Black ones close the gaps. Nothing is under them: they hang from the plate in the hollow.
+  for (const x of [2, 5, 6, 9]) b.put('32802', BLACK, x, -2, { level: 11 });
+  for (const level of [12, 13]) b.put('3034', LIGHT, 2, -1, { level });
+  b.step('And at the back');
+  for (const x of [5, 6]) b.put('32802', BLACK, x, 10, { level: 11 });
+  b.put('3795', LIGHT, 3, 11, { level: 12 });
+  b.step('Earth');
   for (const z of [3, 5, 7]) b.put('4871', BROWN, -1, z, { level: 11, turn: 1 });
   for (const x of [3, 5, 7, 9]) for (const z of [2, 6]) b.put('3001', BLACK, x, z, { level: 11, turn: 1 });
   for (const z of [1, 9]) b.put('3003', BLACK, 0, z, { level: 11 });
