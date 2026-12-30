@@ -306,8 +306,11 @@ export function edgeLines(): THREE.ShaderMaterial {
   });
 }
 
-/** Darkens the backdrop where the build keeps light from the floor, and shows nothing else. */
-export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLight: { value: number }; strength: { value: number } } } {
+/**
+ * Darkens the backdrop where the build keeps light from the floor, and shows nothing else. `fadeOver`
+ * is the size of the picture in pixels, for shadows that end before its edges do; 0 is for all of them.
+ */
+export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLight: { value: number }; strength: { value: number }; fadeOver: { value: THREE.Vector2 } } } {
   const material = new THREE.MeshLambertMaterial({
     color: 'white',
     transparent: true,
@@ -316,15 +319,23 @@ export function shadowFloor(): THREE.MeshLambertMaterial & { userData: { fullLig
     blendSrc: THREE.ZeroFactor,
     blendDst: THREE.SrcColorFactor,
   });
-  const uniforms = { fullLight: { value: 1 }, strength: { value: 0.75 } };
+  const uniforms = { fullLight: { value: 1 }, strength: { value: 0.75 }, fadeOver: { value: new THREE.Vector2() } };
   material.userData = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { fillLight });
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nuniform float fillLight;\nvoid main() {')
+      .replace('void main() {', 'uniform float fullLight;\nuniform float strength;\nuniform float fillLight;\nuniform vec2 fadeOver;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
-        'gl_FragColor = vec4( vec3( 1.0 - strength + strength * ( reflectedLight.directDiffuse + fillLight ) / ( fullLight + fillLight ) ), 1.0 );',
+        /* glsl */ `
+          vec3 light = 1.0 - strength + strength * ( reflectedLight.directDiffuse + fillLight ) / ( fullLight + fillLight );
+          if ( fadeOver.x > 0.0 ) {
+            // How far in from the nearest edges of the picture.
+            vec2 at = gl_FragCoord.xy / fadeOver;
+            vec2 inside = smoothstep( 0.0, 0.14, min( at, 1.0 - at ) );
+            light = mix( vec3( 1.0 ), light, inside.x * inside.y );
+          }
+          gl_FragColor = vec4( light, 1.0 );`,
       );
   };
   return material as ReturnType<typeof shadowFloor>;
