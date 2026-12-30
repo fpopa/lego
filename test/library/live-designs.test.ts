@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import canal from '../../designs/canal.ts';
 import clock from '../../designs/clock.ts';
+import dayShift from '../../designs/day-shift.ts';
 import robot from '../../designs/robot.ts';
 import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
@@ -18,7 +19,7 @@ import { Stock } from '../../src/design/stock.ts';
 const library = openLibrary();
 const catalog = openCatalog();
 
-test.each([['clock', clock], ['whale', whale], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['tug', tug], ['street', street]] as const)(
+test.each([['clock', clock], ['whale', whale], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['tug', tug], ['street', street], ['day-shift', dayShift]] as const)(
   'nothing is told of the %s, and watching it changes no byte of its file', async (name, design) => {
     const { lines } = countPieces(design.sets, catalog, library);
     const stock = new Stock(lines);
