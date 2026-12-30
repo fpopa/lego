@@ -48,6 +48,23 @@ export function describeInventory(inventory: Inventory, library: Library): strin
   return `${out.join('\n')}\n`;
 }
 
+/** Every piece a build may rely on, by kind and shape, each with its colors: to choose a design by what there is. */
+export function listPieces({ lines }: Inventory, library: Library): string {
+  const out: string[] = [];
+  for (const kind of KINDS) {
+    const parts = [...Map.groupBy(lines.filter((l) => l.kind === kind && l.count > 0), (l) => l.part).values()];
+    if (parts.length === 0) continue;
+    out.push(...(out.length > 0 ? [''] : []), `## ${kind}`, '');
+    for (const own of parts.sort((a, b) => sum(b, 'count') - sum(a, 'count'))) {
+      const { part, name } = own[0]!;
+      const colors = [...own].sort((a, b) => b.count - a.count).map((l) => `${l.count} ${spaced(l.colorName)} (${l.color})`);
+      const unknown = library.connections(part).length === 0 ? '; connections not described' : '';
+      out.push(`- ${part} ${name.replaceAll(/ +/g, ' ')}: ${colors.join(', ')}${unknown}`);
+    }
+  }
+  return `${out.join('\n')}\n`;
+}
+
 function owned(rows: readonly (Line | Unmapped)[]): number {
   return rows.reduce((n, row) => n + row.count + ('similar' in row ? row.similar : 0), 0);
 }

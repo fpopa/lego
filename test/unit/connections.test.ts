@@ -4,7 +4,7 @@ import { parseLDrawFile } from '../../src/ldraw/file.ts';
 import type { OwnConnections } from '../../src/ldraw/own-connections.ts';
 import { fakeLibrary } from './fake-library.ts';
 
-const STUD = '0 !LDCAD SNAP_CYL [ID=studC] [gender=M] [caps=one] [secs=R 6 4]';
+const STUD = '0 !LDCAD SNAP_CYL [secs=R 6 4] [caps=one] [id=knob] [gender=M]';
 const use = (file: string, matrix = '1 0 0 0 1 0 0 0 1', at = '0 0 0') => `1 16 ${at} ${matrix} ${file}`;
 
 /** Connections of a part whose official file and shadow are given, with a few files it can use. */
@@ -108,8 +108,8 @@ describe('connections', () => {
   });
 
   it('starts a centered shape half its length back along its axis', () => {
-    const [clip] = read([], ['0 !LDCAD SNAP_CLP [radius=4] [length=8] [center=true] [pos=0 2 -20] [ori=0 1 0 -1 0 0 0 0 1]']);
-    expect([clean(clip!.axis), clean(clip!.position)]).toEqual([[-1, 0, 0], [4, 2, -20]]);
+    const [clip] = read([], ['0 !LDCAD SNAP_CLP [radius=4] [length=8] [center=true] [pos=0 3 -10] [ori=0 1 0 -1 0 0 0 0 1]']);
+    expect([clean(clip!.axis), clean(clip!.position)]).toEqual([[-1, 0, 0], [4, 3, -10]]);
   });
 
   it('centers hinge fingers on their position, unless told not to', () => {
@@ -141,7 +141,7 @@ describe('connections', () => {
   });
 
   it('lists a shape once when a part repeats what its sub-file says', () => {
-    expect(read([use('stud.dat')], [STUD.replace('[ID=studC] ', '')])).toHaveLength(1);
+    expect(read([use('stud.dat')], [STUD.replace('[id=knob] ', '')])).toHaveLength(1);
   });
 
   it('refuses a meta it does not know instead of skipping it', () => {
