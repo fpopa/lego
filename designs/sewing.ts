@@ -316,7 +316,8 @@ function table(b: Builder): void {
   for (let x = ROAD; x < ROAD + 8; x += 2) b.put('11211', GRAY, x, DEEP - 1, { level: 0, turn: 2 });
   for (let z = SIDE[0]; z < SIDE[1]; z += 2) b.put('11211', YELLOW, WIDE - 1, z, { level: 0, turn: 1 });
   // And a small cupboard, with a door that opens.
-  const cupboard = b.put('92410', RED, 2, 0, { level: 0 });
+  const [cx, cy, cz] = b.put('92410', RED, 2, 0, { level: 0 }).position;
+  b.place('4533', GRAY, { position: [cx + 24, cy + 4, cz - 17], rotation: ajar(0) });
   // The front corners by hand, so that each leg is locked to both walls beside it.
   const corners = [
     ['3003', NOUGAT, 0, 0, 0, 0], ['3004', BLACK, 1, 1, 3, 1], ['3010', BLACK, 2, 2, 3, 0], ['3004', NOUGAT, 0, 0, 3, 0], ['3005', NOUGAT, 0, 1, 3, 0], ['3001', NOUGAT, 0, 0, 6, 0],
@@ -370,9 +371,6 @@ function table(b: Builder): void {
   for (const z of [0, 8, 18]) b.put('10202', BROWN, 1, z, { level: TABLE });
   for (let z = 0; z < DEEP; z += 4) b.put('2431', BROWN, 0, z, { level: TABLE, turn: 1 });
   b.put('2431', BROWN, 6, Z, { level: TABLE, turn: 1 });
-  b.step('A door');
-  const [cx, cy, cz] = cupboard.position;
-  b.place('4533', GRAY, { position: [cx + 24, cy + 4, cz - 17], rotation: ajar(0) });
   b.step('Bobbins and cloth');
   b.put('3795', BROWN, 1, 6, { level: TABLE });
   for (const [x, z, color] of [[1, 6, BLUE], [2, 6, YELLOW], [1, 7, YELLOW], [2, 7, BLUE]] as const) {
