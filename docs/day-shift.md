@@ -1,10 +1,10 @@
 # The Day Shift
 
-![A small gilded theater: on the stage shines a sun with a face, and in the cellar below somebody polishes the moon](images/large/day-shift.jpg)
+![A small gilded theater: on the stage shines a sun with a face, and in the cellar below somebody polishes the moon](../builds/the-day-shift/cover.jpg)
 
 In the smallest theater in town the sun goes up on time, because somebody behind the stage turns the sky. While the sun is on, the moon hangs in the cellar and is polished for the evening.
 
-781 pieces of 91 kinds, 150 steps, six sub-assemblies: the sky with the sun in it, the crank, the stage, the top of the front, and the roof. From seventeen sets, none of them the train or its tracks. All five rules of the checker pass, nothing is `unknown`, and nothing lies loose for more than 4 steps. Made by `designs/day-shift.ts`; `npm run app -- designs/day-shift.json --open` shows the steps.
+781 pieces of 91 kinds, 150 steps, six sub-assemblies: the sky with the sun in it, the crank, the stage, the top of the front, and the roof. Sixteen boxes together have every piece: 10698, 10713, 11036, 11040, 11045, 11198, 11206, 31010, 40904, 60304, 60411 twice, 60442, 60447, 60455 and 60491. The freight train (60509) and the tracks (60205) stay whole. All five rules of the checker pass, nothing is `unknown`, and nothing lies loose for more than 4 steps. Made by `designs/day-shift.ts`; `npm run app -- designs/day-shift.json --open` shows the steps.
 
 ## What is on it
 

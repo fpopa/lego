@@ -1,0 +1,18 @@
+{
+  "story": "In the smallest theater in town the sun goes up on time, because somebody behind the stage turns the sky. While it shines, the moon hangs in the cellar and is polished for the evening.",
+  "page": "#a9bbe6",
+  "side": { "angle": 20, "height": 10 },
+  "pictures": [
+    { "side": { "angle": 205, "height": 18 }, "caption": "Behind the stage: the crank, the one who turns it, and the weather for other plays." },
+    { "side": { "angle": -30, "height": 1 }, "caption": "In the cellar the moon sleeps, and is polished." },
+    { "side": { "angle": 62, "height": 14 }, "caption": "Somebody with a flower waits at the stage door." },
+    { "side": { "angle": 160, "height": 48 }, "caption": "The roof lifts off. In the crate at the back are stars, for other nights.", "leaveOut": ["roof"] }
+  ],
+  "techniques": [
+    "The whole sky is one disc of bricks on one axle, with two bearings in a post.",
+    "The sun is heavier than the moon. Two clouds in the night keep the balance.",
+    "The stage, the top of the front and the roof are each built on the table."
+  ],
+  "afterwards": "Turn the crank from behind, and it is evening.",
+  "judged": 3.69
+}

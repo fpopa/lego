@@ -8,9 +8,9 @@ Tell it which sets you own, and an AI agent designs something new from their pie
 
 **[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md)
 
-## Six builds so far
+## Seven builds so far
 
-The three large ones use only pieces from the same 14 sets, the three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
+Three of the large ones use only pieces from the same 14 sets, the fourth takes its own from 15. The three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
 
 ### Number Five and a Half
 
@@ -41,6 +41,16 @@ The country is a quilt, and somebody has to sew the roads into it. A sewing mach
 | The machine at work | Step 105: the lid over the crank |
 |---|---|
 | ![A white and turquoise sewing machine that sews a road through a patchwork of fields](builds/the-seam/cover.jpg) | ![An instruction step: an arrow shows the lid coming down onto the head of the machine](docs/images/readme/seam-step.jpg) |
+
+### The Day Shift
+
+In the smallest theater in town the sun goes up on time, because somebody behind the stage turns the sky. While it shines, the moon hangs in the cellar and is polished for the evening.
+
+**781 pieces · 150 steps · 16 boxes of 15 sets, [named here](docs/day-shift.md)** · [how it is made, and its weak points](docs/day-shift.md)
+
+| By day the moon is in the cellar | Turn the crank, and it is evening |
+|---|---|
+| ![A small gilded theater: on the stage shines a sun with a face, and in the cellar below somebody polishes the moon](builds/the-day-shift/cover.jpg) | ![The sky halfway around, and then night on the stage with a sleeping moon](docs/images/large/day-shift-night.jpg) |
 
 ### The Gold Tooth
 
@@ -74,7 +84,7 @@ The toaster has gone off. One slice is wide awake. The other has pulled up the s
 
 ## The sets they are made from
 
-![The 14 sets of the three large builds, each laid out by color, with its name, number and pieces](docs/images/readme/sets.jpg)
+![The 14 sets of the first three large builds, each laid out by color, with its name, number and pieces](docs/images/readme/sets.jpg)
 
 Ordinary sets, most of them small. Every build was designed as if it were the only one, so two at once may run out of pieces.
 
@@ -141,14 +151,14 @@ Looking around, building and checking cost nothing and need no account.
 
 ## Make your own
 
-The three large builds here need the 14 sets above, the small ones need 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
+Three of the large builds here need the 14 sets above. The Day Shift needs [15 sets](docs/day-shift.md), and the small ones 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
 Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
 
 ## What it does not prove
 
 - **None of the builds has been built with real bricks yet.** The checks are strict, but they are calculations. They look at a build at rest, not at play, and not at whether your fingers fit. [What else they cannot see](docs/checker.md#when-not-to-trust-it)
-- **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the three large ones came to 3.94, 3.84 and 3.97. No person has judged them that way.
+- **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the first three large ones came to 3.94, 3.84 and 3.97, and The Day Shift to 3.69. No person has judged them that way.
 - **New builds do not come at the push of a button.** A good one takes an AI agent, hours, and somebody who looks and decides.
 - **It was tried on one computer**: a Mac with Apple silicon, and Node 26. Linux and Windows have not been tried.
 - **Not every piece is known.** Stickers, some prints and some new parts have no shape in the library. Builds do without them.
