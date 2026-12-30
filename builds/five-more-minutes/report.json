@@ -1,0 +1,38 @@
+{
+  "build": "ec0b55a6a99c6eb04992f70299ed2c532567cd18c5262b3bc7ceeee5297aeb35",
+  "pictures": "811c3a294e02f05869633286cb844bb8ac043aa142fb81e462bae3ef47dfaa70",
+  "checked": "2026-12-30",
+  "rules": [
+    {
+      "rule": "collision",
+      "verdict": "pass",
+      "summary": "107 pieces, 564 pairs close enough to touch"
+    },
+    {
+      "rule": "connection",
+      "verdict": "pass",
+      "summary": "107 pieces in 1 group: 156 pairs joined by described connections, 0 by shape, 0 undecided; 0 pieces have no described connections"
+    },
+    {
+      "rule": "stability",
+      "verdict": "pass",
+      "summary": "107 pieces, about 103.22 g; 29 stages of building looked at"
+    },
+    {
+      "rule": "order",
+      "verdict": "pass",
+      "summary": "29 steps, 2 assemblies built on their own"
+    },
+    {
+      "rule": "inventory",
+      "verdict": "pass",
+      "summary": "107 pieces of 42 kinds needed, 0 missing"
+    }
+  ],
+  "sets": [
+    {
+      "set": "10698-1",
+      "boxes": 1
+    }
+  ]
+}
