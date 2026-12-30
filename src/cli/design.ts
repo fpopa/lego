@@ -1,6 +1,6 @@
 /** Runs a design and reports on it. Writes the build file next to it. */
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { countPieces } from '../catalog/inventory.ts';
@@ -13,22 +13,29 @@ import { runDesign, type Design } from '../design/design.ts';
 import { Live, type Trouble } from '../design/live.ts';
 import { Stock } from '../design/stock.ts';
 import { flattenBuild, type Build } from '../format/build.ts';
+import { encodePng } from '../headless/png.ts';
+import { lookAt } from '../look/measures.ts';
+import { drawMarks } from '../look/picture.ts';
+import { Model } from '../look/view.ts';
 
 const SHOWN = 14;
 /** Of one line of a design: a course that is a plate too low would fill the list. */
 const SHOWN_OF_LINE = 3;
+/** Places of each measure that `--look` lists and marks. */
+const LOOKED_AT = 8;
 /** Rules whose findings `Live` tells, with what would work instead. */
 const LIVE: readonly RuleName[] = ['collision', 'connection', 'inventory'];
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { rules: { type: 'string' }, sketch: { type: 'boolean', default: false } },
+  options: { rules: { type: 'string' }, sketch: { type: 'boolean', default: false }, look: { type: 'boolean', default: false } },
 });
 const path = positionals[0];
 const rules = values.rules?.split(',') as RuleName[] | undefined;
 if (path === undefined || rules?.some((r) => !RULES.includes(r))) {
-  console.error(`Usage: npm run design -- designs/<name>.ts [--rules ${RULES.join(',')}] [--sketch]
-  --sketch   does not look at the pieces while they are placed, for a rough model that is only for looks`);
+  console.error(`Usage: npm run design -- designs/<name>.ts [--rules ${RULES.join(',')}] [--sketch] [--look]
+  --sketch   does not look at the pieces while they are placed, for a rough model that is only for looks
+  --look     also lists narrow gaps, plain walls and bare studs, with pictures in out/ that mark them; it never fails a build`);
   process.exit(2);
 }
 const { default: design } = (await import(pathToFileURL(resolve(path)).href)) as { default: Design };
@@ -71,6 +78,7 @@ for (const rule of report.rules) {
   if (rule.rule === 'inventory') for (const a of rule.accepted) console.log(`  accepted: ${a.message}`);
 }
 if (settled && settled.passedOver > 0) console.log(`placed loosely, and not sound: ${settled.passedOver}. The rules above count them all the same`);
+if (values.look) tellLooks();
 process.exitCode = failed ? 1 : 0;
 
 /** A design that stops half way has no build yet, but the line where it stopped, and what was wrong before. */
@@ -103,4 +111,30 @@ function tell(troubles: readonly Trouble[]): void {
     console.log(`  ${t.line}, step "${t.step}": ${t.message}`);
   }
   if (shown < troubles.length) console.log(`  and ${troubles.length - shown} more${[...ofLine].filter(([, n]) => n > SHOWN_OF_LINE).slice(0, 5).map(([line, n]) => `; ${n} in all from ${line}`).join('')}`);
+}
+
+/** For the eye to judge: none of it is wrong by itself. */
+function tellLooks(): void {
+  const model = new Model([...pieces.values()], library);
+  const { sides, measures } = lookAt(model);
+  console.log('To look at. These are not faults by themselves:');
+  for (const measure of measures) {
+    const picture = drawMarks(sides, measure, library, LOOKED_AT);
+    const file = `out/${basename(out, '.json')}-${measure.name}.png`;
+    if (picture) {
+      mkdirSync('out', { recursive: true });
+      writeFileSync(file, encodePng(picture.rgb, picture.width, picture.height));
+    }
+    console.log(`${measure.title}: ${measure.spots.length === 0 ? 'none' : `${measure.spots.length} ${measure.spots.length === 1 ? 'place' : 'places'}, marked in ${file}`}`);
+    measure.spots.slice(0, LOOKED_AT).forEach((spot, i) => {
+      const named = spot.pieces.slice(0, 3).map((n) => {
+        const p = model.pieces[n]!;
+        // The line that places it and the one that called it: more of them would drown the list.
+        const line = live?.lineOf(p.path)?.split(', ').slice(0, 2).join(', ');
+        return `${p.path} (${p.part} in ${p.color}${line === undefined ? '' : `, ${line}`})`;
+      });
+      const more = spot.pieces.length - named.length;
+      console.log(`  ${i + 1}. ${Math.round(spot.size)} ${measure.unit}, ${spot.note}; seen from ${[...spot.marks.keys()].join(', ')}: ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`);
+    });
+  }
 }
