@@ -419,6 +419,7 @@ function painter(b: Builder, x: number): void {
   row(14, 'ppppppp', 0);
   bow(b, x + 1, 14, PINK);
   for (const level of [14, 17]) b.put('3010', 226, x + 2, 2, { level });
+  for (const k of [2, 4]) b.put('3003', 226, x + k, 2, { level: 20 });
   b.step('Studio walls');
   row(17, 'p......', 1);
   row(20, 'p......', 2);
