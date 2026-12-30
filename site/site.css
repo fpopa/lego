@@ -3,9 +3,10 @@
 
 html { scroll-behavior: smooth; scroll-padding-top: 16px; background: var(--table); }
 h3, h4 { margin: 0; font-weight: 400; font-family: 'Young Serif', Georgia, serif; line-height: 1.2; letter-spacing: -0.008em; text-wrap: balance; }
-ol, fieldset, figure, blockquote, pre { margin: 0; padding: 0; border: 0; }
+ol, fieldset, figure, blockquote { margin: 0; padding: 0; border: 0; }
 ol { list-style: none; }
-section > h2, section > header h2 { font-size: clamp(34px, 4vw, 56px); }
+section > h1, section > header h1 { font-size: clamp(36px, 4.6vw, 64px); }
+section > h2, section > header h2, .brief h2 { font-size: clamp(34px, 4vw, 56px); }
 .skip { position: absolute; left: 16px; top: -80px; z-index: 3; padding: 12px 20px; border-radius: 24px; background: var(--ink); color: #fff; }
 .skip:focus { top: 16px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -37,7 +38,6 @@ section > h2, section > header h2 { font-size: clamp(34px, 4vw, 56px); }
 .board .plain { min-height: 44px; white-space: nowrap; color: #fff; }
 .board :focus-visible { outline-color: #fff; }
 .short { font-weight: 600; }
-.share .short { margin-top: 4px; }
 
 /* The pile. */
 .pile { padding-top: 0; padding-bottom: 40px; }
@@ -90,26 +90,43 @@ section > h2, section > header h2 { font-size: clamp(34px, 4vw, 56px); }
 .neighbours a:last-child { text-align: right; }
 .neighbours small { font-weight: 400; color: var(--quiet); }
 
-/* The builds. */
-.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
-.more { margin-top: 18px; }
-.spread .more a:not([class]) { text-decoration: underline; }
+/* The builds: a page of its own color for each, edge to edge. A row that is not full is filled by its last one. */
+.cards { padding: 0; }
+.cards ul { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards li { display: flex; flex-direction: column; padding: 20px 36px 40px; background: var(--page); }
+.cards li:nth-child(3n + 1):last-child { grid-column: span 3; }
+.cards li:nth-child(3n + 2):last-child { grid-column: span 2; }
+.cards .to { text-decoration: none; }
+.cards .to:hover h2 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.cards .build { width: calc(100% + 40px); max-width: 560px; margin-inline: -20px; }
+.cards h2 { font-size: clamp(25px, 2vw, 32px); }
+.cards p { margin-top: 10px; max-width: 26em; }
+.cards .count { margin: auto 0 0; padding-top: 10px; font-weight: 600; }
+.cards .acts { margin-top: 16px; }
+.cards .acts a { min-height: 46px; padding: 0 20px; }
+
+/* What the first page says in short, with a page of its own behind it. */
+.brief { padding-block: 72px 0; }
+.brief:last-child { padding-bottom: 88px; }
+.from-sets { display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); align-items: center; gap: 48px; }
+.brief .stages { margin-top: 32px; }
+.brief .acts { margin-top: 28px; }
+
 .acts { margin-top: 28px; }
 
 /* How it works. */
-.how { padding-top: 96px; }
 .stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 28px; margin-top: 44px; counter-reset: stage; }
 .stages li { counter-increment: stage; padding-top: 18px; border-top: 3px solid var(--ink); }
-.stages h3 { font-size: 27px; margin-bottom: 10px; }
-.stages h3::before { content: counter(stage) ' '; color: var(--quiet); }
+.stages :is(h2, h3) { font-size: 27px; margin-bottom: 10px; }
+.stages :is(h2, h3)::before { content: counter(stage) ' '; color: var(--quiet); }
 .rules-title { margin-top: 96px; font-size: clamp(27px, 2.8vw, 38px); }
 .rules-lead { margin-top: 12px; max-width: 36em; }
 .faults { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 28px; margin-top: 20px; }
-.faults h4 { margin: 4px 0 8px; font-size: 21px; }
+.faults h3 { margin: 4px 0 8px; font-size: 21px; }
 .faults p { font-size: 16px; }
 .faults blockquote { margin-top: 14px; padding: 12px 14px; border-radius: 4px 14px 14px; background: #fff; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .whale { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; gap: 48px; margin-top: 88px; }
-.whale h3, .booklet h3 { font-size: clamp(27px, 2.8vw, 38px); }
+.whale h2, .booklet h2 { font-size: clamp(27px, 2.8vw, 38px); }
 .whale p { margin-top: 14px; max-width: 32em; font-size: 19px; }
 .booklet { margin: 88px calc(-1 * var(--side)) -96px; padding: 64px var(--side) 72px; background: var(--page); }
 .growth { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 12px; margin-top: 24px; }
@@ -120,29 +137,17 @@ section > h2, section > header h2 { font-size: clamp(34px, 4vw, 56px); }
 .grows { background: var(--page); padding-block: 24px 72px; }
 .grows h2 { font-size: 32px; }
 
-/* What is not proven: as large as what is. */
-.unproven { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 80px; padding-block: 104px; background: var(--ink); color: #fff; }
-.unproven .lead { margin-top: 6px; }
-.unproven ul { margin-top: 24px; list-style: none; }
-.unproven li { padding: 14px 0; border-top: 1px solid #ffffff40; }
-.unproven :focus-visible { outline-color: #fff; }
-
-.yours { padding-block: 96px; }
-.ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 80px; margin-top: 48px; }
-.ways h3 { font-size: 27px; margin-bottom: 16px; }
-.ways p { margin-top: 16px; max-width: 34em; }
-.ways .acts { margin-top: 28px; }
-pre { padding: 22px 24px; border-radius: 14px; background: #fff; font: 15px/1.75 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; overflow-x: auto; }
 .needs { color: var(--quiet); }
 .back { padding: 0 var(--side) 48px; font-weight: 600; }
 
-footer { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px 80px; padding-block: 48px 56px; font-size: 15px; }
-footer h2 { font-size: 21px; color: var(--ink); }
-footer p { margin-top: 12px; }
-footer details p { margin-top: 4px; }
-.contact { grid-column: 1 / -1; padding-bottom: 40px; border-bottom: 1px solid var(--line); font-size: 18px; color: var(--ink); }
+.credits h2 { margin-top: 40px; font-size: 27px; }
+.credits p { margin-top: 12px; max-width: 44em; }
+
+footer { padding-block: 48px 40px; font-size: 15px; }
+footer p { margin-top: 12px; max-width: 54em; }
+.contact { margin-bottom: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--line); font-size: 18px; color: var(--ink); }
 .contact h2 { font-size: clamp(28px, 2.6vw, 38px); }
-.contact p { max-width: 38em; }
+.contact p { max-width: 38em; text-wrap: pretty; }
 
 @media (max-width: 1100px) {
   .opening-scene img { height: auto; }
@@ -150,6 +155,9 @@ footer details p { margin-top: 4px; }
   .opening-scene .lead { max-width: 34em; }
   .opening-scene .tag { position: static; padding: 20px var(--side) 28px; }
   .boxes-open ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cards ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards li:nth-child(n):last-child { grid-column: auto; }
+  .cards li:nth-child(odd):last-child { grid-column: span 2; }
   .stages, .faults { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 28px; }
   .growth { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -183,19 +191,22 @@ footer details p { margin-top: 4px; }
   .kinds-of details[open] summary { width: 40%; margin-right: 14px; }
   .kinds-of h2 { margin-top: 8px; font-size: 20px; }
   .taken { mask-image: var(--tall); }
-  .shelf { grid-template-columns: minmax(0, 1fr); }
-  .how { padding-top: 64px; }
-  .stages, .faults, .unproven, .ways, footer { grid-template-columns: minmax(0, 1fr); }
+  .cards ul { grid-template-columns: minmax(0, 1fr); }
+  .cards li:nth-child(n):last-child { grid-column: auto; }
+  .cards li { padding: 12px var(--side) 36px; }
+  .cards .build { width: calc(100% + 2 * var(--side)); max-width: none; margin-inline: calc(-1 * var(--side)); }
+  .brief { padding-block: 56px 0; }
+  .brief:last-child { padding-bottom: 64px; }
+  .from-sets { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .stages, .faults { grid-template-columns: minmax(0, 1fr); }
   .faults { gap: 28px; }
   .faults li { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; }
   .faults img { grid-row: span 2; align-self: center; }
-  .faults h4 { align-self: end; }
+  .faults h3 { align-self: end; }
   .faults blockquote { grid-column: 1 / -1; }
   .whale { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 64px; }
   .booklet { margin: 64px calc(-1 * var(--side)) -64px; padding-block: 48px; }
   .growth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .unproven, .yours { padding-block: 64px; }
-  pre { padding: 16px; font-size: 13px; }
 }
 /* Five links do not fit on a phone. The footer has this one on every page. */
 @media (max-width: 450px) {
@@ -203,7 +214,7 @@ footer details p { margin-top: 4px; }
   nav a:nth-last-child(2) { margin-right: -6px; }
 }
 @media (max-width: 370px) {
-  nav a[href$='#how'] { display: none; }
+  nav a[href$='/how/'] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

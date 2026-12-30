@@ -60,7 +60,7 @@ const read = (path: string): string => readFileSync(join(out, path), 'utf8');
 const ending = (end: string): string[] => [...exported.files.keys()].filter((f) => f.endsWith(end));
 
 it('shows the sets in use, and none that is switched off', () => {
-  const page = read('index.html');
+  const page = read('sets/index.html');
   for (const { set } of [...FIRST, ...LATER]) expect(page, set).toContain(`pictures/set-${set}-`);
   expect(page).not.toContain(OFF);
   expect([...exported.files.keys()].filter((f) => f.includes(OFF))).toEqual([]);
@@ -120,9 +120,9 @@ it('without lists of pieces has every set and build, no page or script of the se
     const readBare = (path: string): string => readFileSync(join(folder, path), 'utf8');
     checkLinks(bare, readBare);
     const names = [...bare.files.keys()];
-    expect(names.filter((f) => /^sets\/|^pictures\/pieces\/|choose/.test(f))).toEqual([]);
+    expect(names.filter((f) => /^sets\/|^pictures\/pieces\/|choose/.test(f))).toEqual(['sets/index.html']);
     expect(names.filter((f) => /^builds\//.test(f)).sort()).toEqual([...exported.files.keys()].filter((f) => /^builds\//.test(f)).sort());
-    const index = readBare('index.html');
+    const index = readBare('sets/index.html');
     for (const { set } of sets) expect(index, set).toContain(`pictures/set-${set}-`);
     expect(index).not.toMatch(/<script|class="switch"|Tap one/);
   } finally {
@@ -196,9 +196,18 @@ async function open(path: string, script = true): Promise<{ page: Page; asked: s
   return { page, asked, errors };
 }
 
-it('shows the first page without script, and lights up what a build takes', async () => {
+it('shows the first page without script, and every build on it', async () => {
   const { page, asked, errors } = await open('/', false);
-  expect(await page.$$eval('.spread h2', (all) => all.length)).toBe(builds.length);
+  expect(await page.$$eval('.cards h2', (all) => all.length)).toBe(builds.length);
+  expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
+  expect(asked.filter((url) => /build\.bin|viewer-.*\.js|choose/.test(url))).toEqual([]);
+  // Of the other pages.
+  expect(asked.filter((url) => /pictures\/(?:set-|fault-|whale|takes-)|-growth-/.test(url))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+it('lights up what a build takes, without script', async () => {
+  const { page, asked, errors } = await open('/sets/', false);
   expect(await page.$eval('.taken', (e) => getComputedStyle(e).maskImage)).toBe('none');
   await page.click(`.pile label:has([value=${builds[0]}])`);
   expect(await page.$eval('.taken', (e) => getComputedStyle(e).maskImage)).toContain(`takes-${builds[0]}`);
@@ -208,23 +217,22 @@ it('shows the first page without script, and lights up what a build takes', asyn
 });
 
 it('switches sets off at once, on this device only, and remembers it', async () => {
-  const { page, asked, errors } = await open('/');
+  const { page, asked, errors } = await open('/sets/');
   const board = (): Promise<string> => page.$eval('.board', (e) => (e.classList.contains('unseen') ? '' : (e as HTMLElement).innerText));
   expect(await board()).toBe('');
-  expect(asked.filter((url) => url.includes('/sets/'))).toEqual([]);
+  expect(asked.filter((url) => url.endsWith('.json'))).toEqual([]);
   // Every build needs some of these.
   await page.click('button[value="11036-1"]');
   await page.waitForFunction(() => document.querySelector('.pile .table')!.classList.contains('some-off'));
   expect(await board()).toContain('18 of 19 sets');
   expect(await page.$eval('#pieces h2', (e) => (e as HTMLElement).innerText)).toMatch(/^[\d,]+ pieces of 5,289$/);
-  expect(await page.$eval('[data-pieces]', (e) => e.textContent)).not.toBe(await page.$eval('.share p', (e) => /of the ([\d,]+)/.exec(e.textContent!)![1]));
   await page.waitForFunction(() => /^url/.test(document.querySelector<HTMLElement>('.pile .table')!.style.getPropertyValue('--tall')));
-  expect(await page.$$eval('.share .short:not([hidden])', (all) => all.length)).toBeGreaterThan(0);
+  expect(await page.$$eval('.pile .short:not([hidden])', (all) => all.length)).toBeGreaterThan(0);
 
   await page.goto(`${address}/sets/11036/`);
   expect(await page.$eval('.switch', (e) => e.getAttribute('aria-checked'))).toBe('false');
   await page.click('.switch');
-  await page.goto(`${address}/`);
+  await page.goto(`${address}/sets/`);
   expect(await board()).toBe('');
   expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
   expect(errors).toEqual([]);

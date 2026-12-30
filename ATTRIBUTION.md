@@ -13,7 +13,7 @@ The data is not in this repo: `npm run data` and `npm run data:sets` download it
   - [Creative Commons Attribution 2.0](https://creativecommons.org/licenses/by/2.0/) and Attribution 4.0 International.
 - Changes: the files are used as they come. The program converts them to triangles and edge lines when it runs. LDraw counts such a converted part as a derivative work that needs this attribution. A rendered image, and a model file that only refers to parts, it does not (`CAreadme.txt`). The pictures in this repo are such images, and the build files such models.
 - The app sends the converted shapes of the parts in a build to the browser. Its page therefore credits LDraw at the bottom, and under "Credits" names the authors of the parts. Keep that wherever shapes are sent.
-- The showcase page (`npm run site`) publishes them too, for the parts in the finished builds. It has the same credits in its viewer, at the bottom of every page, and in a `credits.txt` beside each file with shapes. There the places are also rounded, to 0.02 LDU ([docs/site.md](docs/site.md)).
+- The showcase page (`npm run site`) publishes them too, for the parts in the finished builds. It has the same credits in its viewer, in full on a page of their own that every page links to, and in a `credits.txt` beside each file with shapes. The bottom of every page names LDraw, its license and that the shapes are changed. There the places are also rounded, to 0.02 LDU ([docs/site.md](docs/site.md)).
 
 "LDraw" is a trademark owned and licensed by the Estate of James Jessiman.
 
