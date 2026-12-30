@@ -9,6 +9,17 @@ import type { Outlines } from './choice.ts';
 type Names = Pick<Library, 'canonical'>;
 type Needed = Pick<PlacedPart, 'part' | 'color' | 'yours'>;
 
+/** The pieces of a build, each real one that it names under the part that these lines have it as. LDraw may have its print by now. */
+export function asHeld<P extends Needed>(pieces: readonly P[], lines: readonly Pick<Line, 'part' | 'color' | 'from'>[], names: Names): P[] {
+  const printed = new Map(lines.flatMap(({ part, color, from }) => from.flatMap((s) => (s.plain === undefined ? [] : [[keyOf(s.plain, color, names, s.part), { part, exact: s.match === 'exact' }] as const]))));
+  return pieces.map((p) => {
+    const held = p.yours && printed.get(keyOf(p.part, p.color, names, p.yours.part));
+    if (!held) return p;
+    const { yours, ...rest } = p;
+    return { ...rest, part: held.part, ...(!held.exact && { yours }) } as P;
+  });
+}
+
 /** Of each kind in the pile, in its order, how many the build takes. Fails when the pile has too few. */
 export function taken(pile: readonly Laid[], build: readonly PlacedPart[], library: Names): number[] {
   const kind = (part: string, color: number): string => `${library.canonical(part) ?? part} ${color}`;

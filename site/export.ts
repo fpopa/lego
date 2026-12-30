@@ -29,7 +29,7 @@ import { credits } from './credits.ts';
 import { buildPage, creditsPage, howPage, indexPage, missingPage, numberOf, setsPage, type Fault, type Site, type SiteBuild, type SiteSet } from './pages.ts';
 import { SitePictures, WIDTHS } from './pictures.ts';
 import { setPage, setPages } from './set-pages.ts';
-import { givesOf, needsOf, outlinesOf, taken } from './stock.ts';
+import { asHeld, givesOf, needsOf, outlinesOf, taken } from './stock.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** The order on the page: from what anybody asks first to what few think of. */
@@ -101,6 +101,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
     writePicture('pile-tall', WIDTHS.pileTall, await pictures.pileOf(true));
   }
   const pile = pictures.pile();
+  const { lines, pieces } = stock.all(sets);
   const onTable = (['wide', 'tall'] as const).map((shape) => ({ shape, outlines: outlinesOf(pile, placesOn(pile, TABLES[shape], library, (part) => pictures.shapeOf(part)), TABLES[shape]) }));
   const onPage: SiteSet[] = [];
   // Chrome takes a while to start for each, so a few are made side by side.
@@ -127,7 +128,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
       await inParallel(picturesOf(b.about), 3, async ({ file }) => writePicture(`${b.name}-${file.replace('.jpg', '')}`, WIDTHS.photo, await pictures.photo(join(shelf, b.name, file))));
       const growth = growthOf(b);
       (await pictures.growth(b, growth.map((g) => g.pieces))).forEach((sizes, i) => writePicture(`${b.name}-growth-${i + 1}`, WIDTHS.small, sizes));
-      const counts = taken(pile, b.pieces, library);
+      const counts = taken(pile, asHeld(b.pieces, lines, library), library);
       if (withPile) for (const { shape, outlines } of onTable) write(`pictures/takes-${b.name}-${shape}.svg`, coverOf(outlines, (kind) => counts[kind]!));
       siteBuilds.push(describe(b, growth, library, stock, first, sets));
     }
@@ -136,7 +137,6 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   }
 
   say('The five rules');
-  const { lines, pieces } = stock.all(sets);
   const faults: Fault[] = [];
   for (const rule of FAULTS) {
     const fault = readParts(join(import.meta.dirname, 'faults', `${rule}.json`), library);
@@ -169,7 +169,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   write('credits/index.html', creditsPage(site).text);
   if (withPages) {
     say('The pages of the sets');
-    const parts = new Map(builds.map((b) => [b.name, b.pieces]));
+    const parts = new Map(builds.map((b) => [b.name, asHeld(b.pieces, lines, library)]));
     const all = setPages(onPage, siteBuilds.map((b) => ({ ...b, parts: parts.get(b.name)! })), stock, library, (part) => pictures.shapeOf(part));
     for (const s of all) write(`sets/${numberOf(s.set.set)}/index.html`, setPage(site, s).text);
     const kinds = [...new Map(all.flatMap((s) => s.kinds.map((k) => [k.id, k]))).values()];
@@ -193,7 +193,9 @@ export function choiceOf(sets: readonly MySet[], builds: readonly ShownBuild[], 
   const numbers = new Map<string, number>();
   const numbered = (counts: ReadonlyMap<string, number>, times = 1): number[] => [...counts].flatMap(([key, n]) => [numbers.get(key) ?? numbers.set(key, numbers.size).size - 1, n * times]);
   const onTable = new Map(pile.map(({ part, color }, i) => [`${part} ${color}`, i]));
-  const needs = builds.map((b) => numbered(needsOf(b.pieces, library)));
+  const { lines } = stock.all(sets);
+  const held = builds.map((b) => asHeld(b.pieces, lines, library));
+  const needs = held.map((pieces) => numbered(needsOf(pieces, library)));
   const needed = new Set(numbers.keys());
   return {
     sets: sets.map(({ set, boxes }) => {
@@ -209,7 +211,7 @@ export function choiceOf(sets: readonly MySet[], builds: readonly ShownBuild[], 
         }),
       };
     }),
-    builds: builds.map((b, i) => ({ name: b.name, title: b.build.title, needs: needs[i]!, takes: taken(pile, b.pieces, library).flatMap((n, kind) => (n > 0 ? [kind, n] : [])) })),
+    builds: builds.map((b, i) => ({ name: b.name, title: b.build.title, needs: needs[i]!, takes: taken(pile, held[i]!, library).flatMap((n, kind) => (n > 0 ? [kind, n] : [])) })),
   };
 }
 
