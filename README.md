@@ -8,9 +8,9 @@ Tell it which sets you own, and an AI agent designs something new from their pie
 
 **[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md)
 
-## Four builds so far
+## Five builds so far
 
-The three large ones use only pieces from the same 14 sets, the small one needs three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
+The three large ones use only pieces from the same 14 sets, the two small ones need two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
 
 ### Number Five and a Half
 
@@ -51,6 +51,16 @@ One tooth in the crocodile's mouth is of gold, and the crocodile is asleep. So a
 | From this side it sleeps | The mouth shuts, and the gold tooth stays outside |
 |---|---|
 | ![A green crocodile with its mouth wide open; a burglar with a crowbar stands on its chin, in front of a tall gold tooth](builds/the-gold-tooth/cover.jpg) | ![The same crocodile with its mouth shut and one eye closed](docs/images/small/tooth-shut.jpg) |
+
+### The Stand-in
+
+The cuckoo has gone travelling, so a frog does the hours, with a pizza for a pendulum. Around the back is the cuckoo's room, and somebody should look at what is in there.
+
+**171 pieces · 45 steps · two boxes: 31010 and 40904** · [how it is made, and its weak points](docs/clock.md)
+
+| Five to one. One o'clock is a cookie | The cuckoo's room, with the door open |
+|---|---|
+| ![A brown cuckoo clock with a green frog on its balcony, a white dial, and a pizza as its pendulum](builds/the-stand-in/cover.jpg) | ![The back of the clock: behind an open glass door are a map, a telescope and a pale green egg](docs/images/small/clock-room.jpg) |
 
 ## The sets they are made from
 
@@ -121,7 +131,7 @@ Looking around, building and checking cost nothing and need no account.
 
 ## Make your own
 
-The three large builds here need the 14 sets above, the small one needs 10698 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
+The three large builds here need the 14 sets above, the two small ones need 10698 and 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
 Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
 
