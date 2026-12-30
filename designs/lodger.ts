@@ -14,7 +14,6 @@ const C: Palette = {
   m: [LIGHT, DARK],
 };
 const near: Pick = facing(isStud, [0, 0, -1]);
-const times = (n: number, c: string): string => c.repeat(n);
 
 /** The house: 16 wide, 10 deep, walls two studs thick, open in front. */
 const [WIDE, DEEP] = [16, 10];
@@ -290,7 +289,7 @@ function sittingRoom(b: Builder): void {
   const her = person(b, { x: 4, z: 0, level: floor, turn: 1 }, {
     legs: ['73200b-f1', NAVY, { part: '970c05' }], torso: ['76382', 25, { part: '973c34h03pr0003', look: 'a print on the front' }], face: '3626cp76', hat: ['87990', 308],
   });
-  for (const side of [1, -1] as const) inHand(b, her, side, '3957b', WHITE, [0, -14, 0], 'y');
+  for (const side of [1, -1] as const) inHand(b, her, side, '30374', LIGHT, [0, 62, 0], 'y');
   b.step('A cupboard and a lamp');
   b.put('92410', RED, 12, 4, { level: floor, turn: 3 });
   b.put('3941', 46, 12, 4);
