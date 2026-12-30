@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true }));
 
 /** Runs a pile of so many 2 x 4 bricks as a design. */
-function run(bricks: number): string {
+function run(bricks: number, ...options: string[]): string {
   const file = join(folder, 'pile.ts');
   writeFileSync(
     file,
@@ -25,7 +25,7 @@ function run(bricks: number): string {
       design(b) { for (let i = 0; i < ${bricks}; i++) { b.step('Brick ' + i); b.put('3001', 4, 0, 0, i === 0 ? { level: 0 } : {}); } },
     };`,
   );
-  const { stdout, stderr } = spawnSync(process.execPath, [COMMAND, file], { encoding: 'utf8', env: { ...process.env, BRICK_DATA_DIR: join(folder, 'data') } });
+  const { stdout, stderr } = spawnSync(process.execPath, [COMMAND, file, ...options], { cwd: folder, encoding: 'utf8', env: { ...process.env, BRICK_DATA_DIR: join(folder, 'data') } });
   expect(stderr).toBe('');
   return stdout;
 }
@@ -46,4 +46,12 @@ it('goes on from the last run of a design, and says the same as without it', () 
   for (const [, mass] of content.saved.masses) mass.grams = 100;
   writeFileSync(file, JSON.stringify(content));
   expect(run(5)).toMatch(/stability: pass\. 5 pieces, about 500 g/);
+}, 60_000);
+
+it('says with --look what to look at, with pictures, and changes nothing else', () => {
+  const plain = run(5);
+  const looked = run(5, '--look');
+  expect(looked.startsWith(plain)).toBe(true);
+  expect(looked).toMatch(/Plain walls: \d places?, marked in out\/pile-walls\.png\n  1\. \d+ studs squared, Red; seen from .*: \S+ \(3001 in 4, .*pile\.ts:3\)/);
+  expect(readFileSync(join(folder, 'out', 'pile-walls.png')).subarray(1, 4).toString()).toBe('PNG');
 }, 60_000);
