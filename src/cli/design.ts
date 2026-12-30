@@ -8,6 +8,7 @@ import { openCatalog } from '../catalog/open.ts';
 import { checkBuild } from '../checker/check.ts';
 import { RULES, type RuleName } from '../checker/report.ts';
 import { openLibrary } from '../data/folder.ts';
+import { openMemory } from '../data/memory.ts';
 import { runDesign, type Design } from '../design/design.ts';
 import { Stock } from '../design/stock.ts';
 import { flattenBuild } from '../format/build.ts';
@@ -37,7 +38,9 @@ for (const m of missing) {
   console.log(`not in stock: ${m.part} ${library.info(m.part).name}, color ${m.color}: uses ${m.used}, has ${m.had}`);
 }
 let failed = missing.length > 0;
-const report = await checkBuild(build, library, { inventory: lines, ...(rules && { rules }) });
+const kept = openMemory(out);
+const report = await checkBuild(build, library, { inventory: lines, memory: kept.memory, ...(rules && { rules }) });
+kept.save();
 for (const rule of report.rules) {
   failed ||= rule.verdict !== 'pass';
   console.log(`${rule.rule}: ${rule.verdict}. ${rule.summary}`);

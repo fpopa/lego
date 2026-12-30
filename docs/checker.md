@@ -9,7 +9,9 @@ npm run check-build -- examples/gate.json --rules collision,connection    # only
 npm run -s check-build -- examples/gate.json --json                       # for a program
 ```
 
-In code: `await checkBuild(build, library, { rules, inventory })` in [`src/checker/check.ts`](../src/checker/check.ts), after `parseBuild` and `checkPieces`.
+In code: `await checkBuild(build, library, { rules, inventory, memory })` in [`src/checker/check.ts`](../src/checker/check.ts), after `parseBuild` and `checkPieces`.
+
+**Checking drafts of a design.** This command and `npm run design` keep what they worked out for a build file in `checks/` in the data folder, and the next run on the same file uses it. This changes no answer: what it keeps about parts is true in any build, and forces are only a place to start from. A change in the checker or a new download starts over, and the folder can be deleted at any time. In code, pass the same `new Memory()` ([`memory.ts`](../src/checker/memory.ts)) for every draft.
 
 | Rule | Question |
 |---|---|
@@ -74,6 +76,14 @@ A stage is the pieces that are there after a step. Each stage stands on a flat t
 
 The least force that is missing is looked for. If it is nothing, the stage holds. If not, the solution also tells how the pieces start to move, and from that the finding names what comes down and which joint gives way.
 
+**Large builds.** The whole calculation for every stage of a build of 700 pieces takes minutes. So a stage starts from the forces of the one before ([`statics.ts`](../src/checker/statics.ts)), and only the pieces around what is new are worked out again, down to the table. If that is not enough the area is widened, and at last everything is worked out. Neither the shortcuts nor the solver are trusted:
+
+- **A stage holds** only when the forces, added up again for every piece of the stage, balance to within 0.01 mN in all and keep their limits. The lightest pieces weigh about a hundred times that.
+- **It fails** only when one motion of the pieces is found in which the weights do more work than all forces of the stage can resist. Such a motion proves it, however it was found.
+- **Otherwise** the answer is `unknown`.
+
+Tests compare this with the whole calculation. No force above 100 N is looked for: with larger ones the solver loses its precision.
+
 **Constants**
 
 | Constant | Value | Source |
@@ -94,7 +104,7 @@ Our own choice, not measured. A build whose center of gravity is less than 2 LDU
 
 **What to do about `unknown`.** It should be rare. Of 14 published models with clips, hinges or pins, 7 passed and 6 failed for other reasons; the one `unknown` stood too close to tipping over. None hung on the grip of such a joint. Pieces weigh little, and a tenth of a stud's grip carries most of what hangs on a clip. The finding names the joint. Put a stud or a support beside it, or make what hangs there lighter or shorter.
 
-While the finished build fails, the steps towards it are not looked at, and after three failing steps the rest is left; the summary says so.
+While the finished build fails, the steps towards it are not looked at, and after three failing steps the rest is left; the summary says so. A finished build that is only `unknown` has all its steps looked at.
 
 ## Order
 
@@ -130,18 +140,21 @@ A torso, legs or a head that looks different from what is drawn passes only when
 - **A way in that needs two turns or a twist** counts as none.
 - **Room for fingers** is not looked at.
 - **Parts that need force to go together** come out as a collision, unless they are in the list of known overlaps.
+- **Dense Technic is slow.** Some 800 beams, pins and axles close together take 3 to 4 minutes, more than the minute that is aimed for (see Speed). The answers are as good as any.
 - **Suggested moves look at the pieces as they stand.** A move clears the pair and runs into nothing else, but it may not be what the design wants.
 
 ## Speed
 
-On this project's Mac (8 cores, one used), in seconds:
+The command with all rules but the inventory, in seconds, on this project's Mac (8 cores, one used, other work running):
 
-| Build | Collision and connection | Stability | Order |
+| Build | First time | The same again | One piece less in the middle step |
 |---|---:|---:|---:|
-| `examples/cottage.json`, 49 pieces in 15 steps | 0.3 | 0.7 | 0.1 |
-| A wall of 505 bricks in 51 steps | 1.3 | 2.7 | 0.4 |
-| The same with one brick in the air | | 5 | 0.5 |
-| Set 7140, 291 pieces of many kinds in one step | 3 | 6 | 4 |
-| Set 10174, 1,214 pieces in 34 steps | 13 | 71, without an answer | 73 |
+| `examples/cottage.json`, 49 pieces in 15 steps | 0.9 | 0.3 | |
+| A wall of 505 bricks in 51 steps | 4 | 1 | 2 |
+| `designs/whale.json`, 571 pieces in 110 steps, 10 assemblies | 13 | 3 | |
+| Two rough whales on one floor, 704 pieces in 79 steps | 18 | 2 | 3 |
+| The same with an arm that is `unknown` | 28 | 7 | 14 |
+| Two canal houses on one floor, 928 pieces in 78 steps | 14 to 22 | 2 to 4 | 7 to 9 |
+| The lower 800 pieces of set 10174, in 80 steps | 160 to 235 | 80 to 180 | 105 to 185 |
 
-Builds with mistakes are the slow ones, since every finding looks for a way out. Beyond about 500 pieces the solver may give up; stability is then `unknown` and says so.
+The last one is as hard as it gets: beams, pins and axles close together, 21 collisions, and 206 pieces that hang on axles, so nearly every stage takes two large calculations.

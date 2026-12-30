@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkBuild, waysIn } from '../../src/checker/check.ts';
+import { Memory } from '../../src/checker/memory.ts';
 import type { RuleName } from '../../src/checker/report.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { checkPieces, parseBuild, type Build } from '../../src/format/build.ts';
@@ -137,8 +138,14 @@ describe('order', () => {
       expect(rules[0]!.accepted[0]!.message).toMatch(/until step 3 joins it to the rest\. Joining it sooner/);
     });
 
-    it('refuses them when nothing ever joins them, or when they do not lie on the table', async () => {
-      expect((await check(build([plates, other]), 'order')).says).toHaveLength(2);
+    it('refuses only the one that nothing ever joins', async () => {
+      const { says, rules } = await check(build([plates, other]), 'order');
+      expect(says).toHaveLength(1);
+      expect(says[0]).toMatch(/^fail: Step 1: "right" does not join/);
+      expect(rules[0]!.accepted.map((a) => a.message)).toEqual(['Step 1: "left" lies on the table until step 2 joins it to the rest.']);
+    });
+
+    it('refuses them when they do not lie on the table', async () => {
       const high: Row[] = [['base', '3020', [0, 0, 0]], ['high', '3020', [0, -16, 0]]];
       const { says } = await check(build([high, [['between', '3020', [0, -8, 0]]]]), 'order');
       expect(says[0]).toMatch(/^fail: Step 1: "high" does not join/);
@@ -233,4 +240,40 @@ it('checks the steps of 500 pieces in seconds', async () => {
   expect(says).toEqual([]);
   // About 3 on this project's Mac.
   expect(seconds).toBeLessThan(30);
+});
+
+describe('a memory passed from one draft to the next', () => {
+  /** A wall of 2 x 4 bricks in bond, 10 long and 8 high, with a shelf that sticks out near the top. */
+  const wall = (change: (steps: Row[][]) => void = () => {}): Build => {
+    const steps: Row[][] = Array.from({ length: 8 }, (_, y) =>
+      Array.from({ length: 10 }, (_, x): Row => [`${y}-${x}`, '3001', [80 * x + 40 * (y % 2), -24 * y - 24, 0]]),
+    );
+    steps.push([['shelf', '3795', [760 + 80, -200, 0]]]);
+    change(steps);
+    return build(steps);
+  };
+  const drafts: [name: string, build: Build][] = [
+    ['the first', wall()],
+    ['the same again', wall()],
+    ['one brick less in the middle', wall((s) => s[3]!.splice(4, 1))],
+    ['a load on the shelf', wall((s) => s.push([['load', '3001', [860, -224, 0]]]))],
+    ['a load too many', wall((s) => s.push(Array.from({ length: 30 }, (_, i): Row => [`load-${i}`, '3001', [860, -224 - 24 * i, 0]])))],
+    ['a brick in the air', wall((s) => s[2]!.push(['air', '3001', [0, -600, 0]]))],
+    ['a step taken out', wall((s) => s.splice(8, 1))],
+    ['the first once more', wall()],
+  ];
+
+  it('changes no word of any answer', async () => {
+    let memory = new Memory();
+    const verdicts = new Set<string>();
+    for (const [name, draft] of drafts) {
+      const fresh = await checkBuild(draft, library);
+      expect(await checkBuild(draft, library, { memory }), name).toEqual(fresh);
+      verdicts.add(fresh.rules.find((r) => r.rule === 'stability')!.verdict);
+      // As the command does it: through a file.
+      memory = new Memory(JSON.parse(JSON.stringify(memory.save(100_000))));
+    }
+    expect([...verdicts].sort()).toContain('fail');
+    expect([...verdicts].sort()).toContain('pass');
+  });
 });

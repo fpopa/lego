@@ -4,39 +4,31 @@ import type { Highs } from 'highs';
 /** Minimize cost · x, where matrix · x = target and lower <= x <= upper. */
 export interface LinearProgram {
   readonly cost: Float64Array;
-  /** Rows of the matrix. */
-  readonly height: number;
   /** By column: the entries of column j are at `starts[j]` up to `starts[j + 1]`. */
   readonly starts: Int32Array;
   readonly rows: Int32Array;
   readonly values: Float64Array;
-}
-
-/** What changes from one question about a program to the next. */
-export interface Limits {
   readonly lower: Float64Array;
   readonly upper: Float64Array;
+  /** One for each row. */
   readonly target: Float64Array;
 }
 
+/** Not exact: whoever relies on it has to check it. */
 export interface Solution {
-  readonly cost: number;
+  /** Of every column. */
+  readonly values: Float64Array;
   /** Per row: how fast the cost would rise with its target. */
   readonly prices: Float64Array;
 }
 
-export interface OpenProgram {
-  /** Starts from the answer before, so a small change is answered quickly. */
-  /** Undefined when the solver finds no answer, which is a fault of its arithmetic: there always is one. */
-  solve(limits: Limits): Solution | undefined;
-  /** Frees its memory, which nothing else does. */
-  close(): void;
-}
+/** Undefined when the solver finds no answer, which is a fault of its arithmetic: here there always is one. */
+export type Solver = (program: LinearProgram) => Solution | undefined;
 
-export type Solver = (program: LinearProgram) => OpenProgram;
-
+/** Up to so many rows simplex is the quicker way. Beyond, it can take a thousand times longer. */
+const SMALL = 300;
 /** Of simplex, before it is given up. A limit in seconds would make the answer depend on the machine. */
-const STEPS = 1000;
+const STEPS = 2000;
 
 let loading: Promise<Highs> | undefined;
 
@@ -45,43 +37,40 @@ export async function loadSolver(): Promise<Solver> {
   // Its types describe the CommonJS file; the module that is loaded has the function as `default`.
   loading ??= import('highs').then((m) => (m.default as unknown as () => Promise<Highs>)());
   const highs = await loading;
-  return ({ cost, height, starts, rows, values }) => {
-    const numCols = cost.length;
-    const none = new Float64Array(height);
-    const zero = new Float64Array(numCols);
+  const { optimal, unknown } = highs.constants.modelStatus;
+  return ({ cost, starts, rows, values, lower, upper, target }) => {
+    const [numRows, numCols] = [target.length, cost.length];
     const model = highs.createModel({
       numCols,
-      numRows: height,
+      numRows,
       colCost: cost,
-      colLower: zero,
-      colUpper: zero,
-      rowLower: none,
-      rowUpper: none,
-      matrix: { format: 'csc', numRows: height, numCols, starts, indices: rows, values },
+      colLower: lower,
+      colUpper: upper,
+      rowLower: target,
+      rowUpper: target,
+      matrix: { format: 'csc', numRows, numCols, starts, indices: rows, values },
     });
-    model.options.set({ output_flag: false });
-    const attempt = (options: Parameters<typeof model.options.set>[0]): boolean => {
-      model.options.set(options);
+    const attempt = (options: Parameters<typeof model.options.set>[0]): Solution | undefined => {
+      model.options.set({ output_flag: false, ...options });
       try {
         model.run();
       } catch {
-        return false;
+        return undefined;
       }
-      return model.getModelStatus() === highs.constants.modelStatus.optimal;
+      const status = model.getModelStatus();
+      // `unknown`: it stopped close to an answer. That may be good enough.
+      if (status !== optimal && status !== unknown) return undefined;
+      const { colValue, rowDual } = model.getSolution();
+      return { values: colValue, prices: rowDual };
     };
-    const every = (n: number) => ({ kind: 'range', from: 0, to: n - 1 }) as const;
-    return {
-      solve({ lower, upper, target }) {
-        model.changeColsBounds(every(numCols), lower, upper);
-        model.changeRowsBounds(every(height), target, target);
-        // From the last answer by simplex: most often a few steps. When it takes many, or gets
-        // stuck, afresh by the other method.
-        const found =
-          attempt({ solver: 'simplex', presolve: 'off', simplex_iteration_limit: STEPS }) ||
-          (model.clearSolver(), attempt({ solver: 'ipm', presolve: 'on', simplex_iteration_limit: 20 * STEPS }));
-        return found ? { cost: model.getObjectiveValue(), prices: model.getSolution().rowDual } : undefined;
-      },
-      close: () => model.dispose(),
-    };
+    try {
+      const quick = numRows <= SMALL ? attempt({ solver: 'simplex', simplex_iteration_limit: STEPS }) : undefined;
+      if (quick) return quick;
+      model.clearSolver();
+      // Moving on from an inner point to a corner would take most of the time, and any answer will do.
+      return attempt({ solver: 'ipm', run_crossover: 'off' });
+    } finally {
+      model.dispose();
+    }
   };
 }

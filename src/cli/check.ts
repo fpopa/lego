@@ -10,6 +10,7 @@ import { checkBuild, type CheckOptions } from '../checker/check.ts';
 import { parseStock } from '../checker/inventory.ts';
 import { RULES, type RuleName } from '../checker/report.ts';
 import { openLibrary } from '../data/folder.ts';
+import { openMemory } from '../data/memory.ts';
 import { checkPieces, parseBuild } from '../format/build.ts';
 
 const started = performance.now();
@@ -26,7 +27,9 @@ if (!parsed.ok || problems.length > 0) {
   process.exit(2);
 }
 
-const { verdict, rules } = await checkBuild(parsed.build, library, options);
+const kept = openMemory(path);
+const { verdict, rules } = await checkBuild(parsed.build, library, { ...options, memory: kept.memory });
+kept.save();
 if (json) console.log(JSON.stringify({ verdict, rules }, null, 2));
 else {
   console.log(`${path}: ${verdict.toUpperCase()} (${((performance.now() - started) / 1000).toFixed(1)} s)`);
