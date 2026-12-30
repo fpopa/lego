@@ -21,10 +21,10 @@ describe('MySets', () => {
     const path = join(folder, 'new', 'sets.json');
     const mine = new MySets(path);
     mine.put('60411-1', 1);
-    mine.put('11045-1', 1);
+    mine.put('10281-1', 1);
     mine.put('60411-1', 2);
-    expect(new MySets(path).all()).toEqual([{ set: '60411-1', boxes: 2 }, { set: '11045-1', boxes: 1 }]);
-    expect(mine.put('60411-1', 0)).toEqual([{ set: '11045-1', boxes: 1 }]);
+    expect(new MySets(path).all()).toEqual([{ set: '60411-1', boxes: 2 }, { set: '10281-1', boxes: 1 }]);
+    expect(mine.put('60411-1', 0)).toEqual([{ set: '10281-1', boxes: 1 }]);
     expect(readdirSync(join(folder, 'new'))).toEqual(['sets.json']);
   });
 

@@ -54,7 +54,7 @@ The app is plain TypeScript and CSS served by Vite, without a framework. The hom
 ## Rules
 
 - **Units and axes are LDraw's everywhere:** LDU, and `-y` is up. Convert only at the edge of something that needs it.
-- **Never commit anyone's own list of sets.** It is in `~/.brick-builds/`; for tests and trials, `BRICK_SETS_FILE` names another file.
+- The home's list of sets is the user's own, in `~/.brick-builds/`. Tests and trials name another file with `BRICK_SETS_FILE`, so that they never change it.
 - **Never commit downloaded data**, nor pieces of it as test inputs: write small inputs by hand. Credit every source in `ATTRIBUTION.md`, after reading its terms.
 - **Do not fetch from rebrickable.com.** It refuses automated readers.
 - After a change in `src/render`, look at the pictures yourself: `npm run render -- examples/cottage.json --sheet`. Tests only show that something was drawn. After a change in `src/app` or `src/home`, look at what it changes at 1440 x 900 and at 390 x 844: a step and a sub-assembly, or the home.
