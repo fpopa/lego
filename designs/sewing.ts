@@ -156,8 +156,11 @@ function head(b: Builder): void {
   for (const i of [0, 1, 2, 3]) b.put('3665b', WHITE, x - 1, z + i, { level: TABLE + 22, turn: 3 });
   const holder = b.put('11211', WHITE, x + 1, z, { level: TABLE + 22 });
   lay(TABLE + 22, ['...W', '.XXW', '.XXW', '.WWW']);
-  b.step('Where the needle goes in');
+  b.step('Where the needle and the foot go in');
   b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 18 });
+  for (const i of [2, 3]) b.put('3023b', WHITE, x + 1, z + i, { level: TABLE + 18 });
+  for (const i of [1, 2]) b.put('3023b', WHITE, x + i, z + 2, { level: TABLE + 17, turn: 1 });
+  b.put('4032a', BLACK, x + 1, z + 2, { level: TABLE + 16 });
   b.put('4032a', BLACK, x + 1, z, { level: TABLE + 17 });
   b.put('4032a', LIGHT, x + 1, z, { level: TABLE + 16 });
   b.step('Its round front');
@@ -174,15 +177,12 @@ function foot(b: Builder): void {
   b.step('The foot');
   b.put('2420', BLACK, NEEDLE - 2, Z + 1, { level: TABLE + 2, turn: 3 });
   b.put('2420', BLACK, NEEDLE, Z + 1, { level: TABLE + 2, turn: 2 });
-  const holder = b.put('15573', LIGHT, NEEDLE - 1, Z + 2, { level: TABLE + 3 });
+  const ankle = b.put('87580', BLACK, NEEDLE - 1, Z + 2, { level: TABLE + 3 });
   for (const x of [NEEDLE - 2, NEEDLE + 1]) {
-    for (const z of [1, 2]) b.put('3070b', BLACK, x, Z + z, { level: TABLE + 3 });
+    b.put('85861', BLACK, x, Z + 2, { level: TABLE + 3 });
+    b.put('11477', BLACK, x, Z + 1, { level: TABLE + 3 });
   }
-  // Thick and white like the head, so that nobody takes it for a second needle.
-  let last = b.join('3005', WHITE, isStudHole, holder, nth(isStud, 0));
-  for (let i = 0; i < 3; i++) last = b.join('3005', WHITE, isStudHole, last, nth(isStud, 0));
-  for (let i = 0; i < 2; i++) last = b.join('85861', BLACK, isStudHole, last, nth(isStud, 0));
-  b.join('98138', BLACK, isStudHole, last, nth(isStud, 0));
+  b.join('3957b', WHITE, isStudHole, ankle, nth(isStud, 0));
 }
 
 /** The table: 29 studs wide and 24 deep. */
@@ -203,7 +203,7 @@ function table(b: Builder): void {
   const post = (x: number, z: number): boolean => rib(z, x) && [4, 12, 21].some((p) => x >= p && x < p + 2);
   const inDrape = (x: number, z: number): boolean => (z === 0 && x >= QUILT && x < WIDE - 2) || (z === DEEP - 1 && x >= ROAD && x < ROAD + 8);
   // It stands on legs; between them the wall is black and one stud further in.
-  const recess = (x: number, z: number): boolean => (x === 0 && z > 1 && z < DEEP - 2) || (z === 0 && x > 1 && x < QUILT)
+  const recess = (x: number, z: number): boolean => (x === 0 && z > 1 && z < DEEP - 2) || (z === 0 && x > 1 && x < QUILT - 1)
     || (z === DEEP - 1 && ((x > 1 && x < ROAD) || (x > ROAD + 7 && x < WIDE - 2))) || (x === WIDE - 1 && z > 1 && z < DEEP - 2);
   const leg = (x: number, z: number): boolean => (x < 2 || x >= WIDE - 2) && (z < 2 || z >= DEEP - 2);
   b.step('The table');
@@ -292,7 +292,10 @@ function drape(b: Builder): void {
   pinwheel(b, ahead, 4, 0, [ORANGE, WHITE]);
   roadway(b, ahead, 8, 0, 1);
   pinwheel(b, ahead, 16, 0, [TURQUOISE, ORANGE]);
-  [YELLOW, ORANGE, YELLOW, ORANGE].forEach((color, z) => b.put('85984', color, 20, z, { on: ahead, level: 1 }));
+  for (const z of [0, 2]) {
+    b.put('3022', YELLOW, 20, z, { on: ahead, level: 1 });
+    b.put('24866', z === 0 ? AQUA : TULIP, 20 + z / 2, z + 1, { on: ahead, level: 2 });
+  }
   const behind = b.surface(b.under(ROAD + 7, DEEP - 1, 3)!, nth(front, 0));
   b.put('3035', GRAY, 0, 0, { on: behind, level: 0 });
   for (const x of [0, 2, 4, 6]) b.put('87079', GRAY, x, 0, { on: behind, level: 1, turn: 1 });
@@ -364,17 +367,20 @@ function worker(b: Builder, x: number, z: number, turn: number, vest: keyof type
 }
 
 function crew(b: Builder): void {
-  b.step('The road crew');
+  b.step('Somebody watches the needle');
   const guard = worker(b, ROAD + 9, 14, 3, 'gray', [GRAY, '970c12'], '3626cp79', ['3833', WHITE]);
+  b.join('30162', LIGHT, nth(isBar, 1), guard, nth(isClip, 1), { slide: -2, turn: 180 });
+  b.step('Somebody clears the way');
   const digger = worker(b, QUILT + 5, 19, 1, 'gray', [GRAY, '970c12'], '3626cp76', ['16178p01', RED]);
-  const flagger = worker(b, ROAD + 10, 3, 0, 'blue', [272, '970c05'], '3626cp72', ['3833', WHITE]);
   b.join('92585', BLACK, isBar, digger, nth(isClip, 0));
-  b.join('30162', LIGHT, nth(isBar, 0), guard, nth(isClip, 0), { slide: -2, turn: 180 });
+  b.step('Somebody has picked flowers');
+  const flagger = worker(b, ROAD + 10, 3, 0, 'blue', [272, '970c05'], '3626cp72', ['3833', WHITE]);
   const stem = b.join('24855', GREEN, isBar, flagger, nth(isClip, 1), { slide: 3, turn: 270 });
   for (const [color, i] of [[RED, 0], [191, 2]] as const) b.join('32606', color, isThin('female'), stem, nth(isThin('male'), i));
-  const post = b.put('98549', LIGHT, ROAD - 2, 7, { level: TABLE + 2 });
+  b.step('A sign and cones');
+  // They stand along the stretch that is still to be sewn.
+  const post = b.put('98549', LIGHT, ROAD - 3, 7, { level: TABLE + 2 });
   b.join('30261p02', WHITE, isClip, post, isBar, { slide: 32, turn: 180 });
-  // Cones along the stretch that is still to be sewn.
   [13, 15, 17, 19, 21].forEach((z, i) => b.put('59900', i % 2 ? WHITE : RED, ROAD - 1, z, { level: TABLE + 2 }));
   [12, 17, 19, 21].forEach((z, i) => b.put('59900', i % 2 ? WHITE : RED, ROAD + 8, z, { level: TABLE + 2 }));
 }
@@ -384,7 +390,7 @@ export default {
   design(b: Builder) {
     const free = [b.stock.hold('3795', WHITE, 6), b.stock.hold('3034', WHITE, 4), b.stock.hold('3032', WHITE, 2), b.stock.hold('3029', WHITE, 1), b.stock.hold('3031', WHITE, 2), b.stock.hold('3710', WHITE, 24), b.stock.hold('3023b', WHITE, 10)];
     const kept = ([['3795', LIME, 2], ['3031', LIME, 2], ['3710', LIME, 8], ['3022', LIME, 2], ['3031', BROWN, 1], ['3795', BROWN, 4], ['3021', BROWN, 8],
-      ['3035', GREEN, 3], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2],
+      ['3035', GREEN, 3], ['3034', GREEN, 1], ['3795', STRAW, 2], ['3020', STRAW, 4], ['3023b', TULIP, 8], ['3666', TULIP, 1], ['3710', PINK, 3], ['3710', CORAL, 4], ['3023b', ORANGE, 1], ['3023b', BLACK, 6], ['2420', BLACK, 2], ['3022', YELLOW, 2],
       ['3032', LIGHT, 1], ['3020', AQUA, 1]] as const).map(([p, c, n]) => b.stock.hold(p, c, n));
     table(b);
     quilt(b, kept);
