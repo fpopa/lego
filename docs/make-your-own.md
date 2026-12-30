@@ -2,6 +2,10 @@
 
 From an empty folder to a new build in the app, for sets that nobody here has. You do not need to write code: an AI agent does the designing, and programs check its work. You choose, look and decide.
 
+![The app with a new build on its first page: a light blue robot that sits in a meadow, with flowers on its head, in its chest and on its feet](images/readme/robot.jpg)
+
+*This one came out of trying this guide: a clean copy of the repo, two sets that none of the other builds use (10698 and 31058), and an agent that was given only the brief and these docs. 129 pieces, 25 steps, and all five checks pass. Its design is [`designs/robot.ts`](../designs/robot.ts).*
+
 **Read this first:**
 
 - **You need an AI agent** that can run commands, write files and look at pictures. Everything here was made with [Claude Code](https://claude.com/claude-code). Others may do as well; nobody has tried. The agent is the only part that can cost money.
@@ -32,10 +36,11 @@ The builds that come with this repo are made of other people's boxes, so the app
 For the agent, and to see what you have to work with:
 
 ```sh
-npm run inventory -- 10698 31058:2     # your own numbers; :2 is two boxes
+npm run inventory -- 10698 31058:2           # your own numbers; :2 is two boxes
+npm run inventory -- 10698 31058:2 --list    # every piece, by shape and color
 ```
 
-- **"Connections not described"**, at the end, lists parts that the checker cannot answer for, such as some tires and window panes. A build with them will not pass. The brief tells the agent to leave them out; [connections.md](connections.md#our-own-data) says how to describe one.
+- **"Connections not described"**, at the end, lists parts that the checker cannot answer for, such as some tires and window panes. A build with them may never pass. The brief tells the agent to leave them out; [connections.md](connections.md#our-own-data) says how to describe one.
 - "Unsure" pieces are in some versions of a set only. Builds do not rely on them.
 - Look at the slopes, curves and tiles more than at the total. Plain bricks alone make plain walls.
 
@@ -137,4 +142,15 @@ A trial that must not touch your own list can have another: `BRICK_SETS_FILE=tri
 
 ## How long it takes, and what it costs
 
-@@COST@@
+Only what we have seen, all of it with Claude Code:
+
+| | Time | Used |
+|---|---|---|
+| The robot above, 129 pieces, one agent, one go | 10 minutes | About 200,000 tokens, as Claude Code counted them |
+| One judge of the robot, without reference pictures | Under half a minute | $0.23 at the prices of the API |
+| Each of the three large builds, 553 to 840 pieces | About four hours | Not recorded |
+
+- The robot is what one go gives: a face one likes, and arms that do not read as arms. The judge gave it 3.1 of 5.
+- The four hours run from the first rough model to the version in the app. They hold several rounds of judging and rebuilding, waits for both, and other agents at work on the same computer.
+- Expect several times the tokens of the robot for a large build. How many, we do not know. A subscription may limit how much you can use in a few hours; with an API key, set a limit before you start.
+- Checking and drawing are free and quick: seconds for a small build, up to half a minute for a large one.

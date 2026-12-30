@@ -1,6 +1,6 @@
 # Brief: judge a build
 
-*For the person: give everything below the line to an AI agent that has not seen this project, in a folder that holds only the pictures. How: [make-your-own.md](../make-your-own.md#5-have-it-judged). Put the names of the files at the end: an agent that cannot list the folder will otherwise miss some.*
+*For the person: give everything below the line to an AI agent that has not seen this project, in a folder that holds only the pictures. How: `docs/make-your-own.md`, part 5. Put the names of the files at the end: an agent that cannot list the folder will otherwise miss some.*
 
 ---
 

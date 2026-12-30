@@ -26,7 +26,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `npm run design -- designs/<name>.ts` | Runs a design, writes its build file and reports on stock and rules. Described in `docs/designing.md` |
 | `npm run check-build -- <build.json>` | Decides whether the build can really be built: `--rules` for some rules only, `--inventory` for the pieces. Described in `docs/checker.md` |
 | `npm run part -- <id>` | A part's size, origin and connection points |
-| `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own. Described in `docs/inventory.md` |
+| `npm run inventory -- <set>[:<boxes>]...` | The pieces of the sets you own; `--list` by shape and color. Described in `docs/inventory.md` |
 | `npm run survey` | Counts the connection data over all parts (half a minute) |
 
 ## Layout

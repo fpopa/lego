@@ -2,6 +2,31 @@
 
 A design is code that places parts, in [`designs/`](../designs). `npm run design -- designs/whale.ts` runs it, writes `designs/whale.json` next to it, and reports pieces, colors against stock, and what the checker says on all five rules (`--rules collision,connection` for a quick look). It exits with 1 when a piece is not in the boxes or a rule does not pass. Tests run several designs again and compare, so commit the `.json` that belongs to the code. For a design from your own sets: [make-your-own.md](make-your-own.md).
 
+The smallest design that works, for a set that you have. Save it as `designs/tower.ts`:
+
+```ts
+import type { Design } from '../src/design/design.ts';
+import { course } from '../src/design/courses.ts';
+import type { Builder } from '../src/design/builder.ts';
+
+const RED = 4;
+const AZURE = 322;
+
+export default {
+  title: 'A small tower',
+  description: 'Two layers of bricks and a roof.',
+  sets: [{ set: '10698-1', count: 1 }],
+  design(b: Builder) {
+    b.step('Walls');
+    for (const level of [0, 3]) course(b, level, ['RRRR', 'RRRR'], { R: RED });
+    b.step('Roof');
+    b.put('3020', AZURE, 0, 0);
+  },
+} satisfies Design;
+```
+
+A small one from start to end is [`designs/robot.ts`](../designs/robot.ts): 129 pieces from sets 10698 and 31058, with a face built sideways and a head that turns.
+
 Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design):
 
 | What | How |
@@ -13,6 +38,15 @@ Nothing is placed by typing coordinates in LDU. In [`src/design/`](../src/design
 | A sub-assembly | `b.assembly(key, title, () => { ... })`: what is placed inside is built on its own and goes on as one, in the running step. Places stay the same as outside |
 | Somebody to wear what LDraw lacks | `b.place('76382', WHITE, at, { yours: { part: '973c27h01pr4202', look: 'blue overalls' } })`, also in `put` and `join`: a torso, legs or a head that `npm run inventory` lists as similar, by its number there. The picture shows it plain, with its arms and hands in their colors, and the steps say "Yours has blue overalls" |
 | For later | `b.stock.hold(part, color, n)` keeps pieces back until the function it returns is called |
+
+**Which way it faces.** The front is where `z` is smallest. Slopes, curved slopes and bricks with a stud on one side all follow one rule: with `turn` 0 the low end, or the stud, is at the front, with 1 at the right, 2 at the back, 3 at the left. Wings and other shapes do not: look at a picture.
+
+Things that are easy to miss:
+
+- `facing` looks at the part as LDraw draws it, before it is turned. The side stud of a brick is `facing(isStud, [0, 0, -1])` whatever its `turn`.
+- `nth(isStud, 2)` counts in the order of the part's file, from 0. `npm run part -- <id>` prints that order, with the place of each stud.
+- **A turntable** (3680 and 3679): `join` by its pin puts the top 4 LDU too low. Place it where the base is: `const base = b.put('3680', ...); b.place('3679', color, base)`.
+- **At an angle**: a surface is only a place and a rotation, so you can write one by hand and build on it with `{ on }`. The head of the robot does.
 
 Limits:
 

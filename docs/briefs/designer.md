@@ -1,6 +1,6 @@
 # Brief: design a build from my sets
 
-*For the person: fill in the first part, then give this whole file to an AI agent that works in a checkout of this repo. How: [make-your-own.md](../make-your-own.md).*
+*For the person: fill in the first part, then give this whole file to an AI agent that works in a checkout of this repo. How: `docs/make-your-own.md`.*
 
 ## What I have and want
 
@@ -20,11 +20,11 @@ A build that would stand beside an official set of similar size, and that I am g
 1. `AGENTS.md`: the commands, the units, and which way is up.
 2. `docs/designing.md`: how a design is written. `src/design/builder.ts` has every call with its options.
 3. `docs/checker.md`: what each rule asks, and when not to trust it.
-4. One finished design, for how the calls are used: `designs/tug.ts`. It is made of other sets than mine, so do not copy its parts list, and do not import `designs/sets.ts`: put my sets into the design itself.
+4. `designs/robot.ts`, a small finished design, for how the calls are used; `designs/tug.ts` is a large one. They are made of other sets than mine, so do not copy their parts, and do not import `designs/sets.ts`: put my sets into the design itself.
 
 ## Work in this order
 
-1. **Inventory first.** Run `npm run -s inventory -- <my sets> --out out/pieces.json`. List what there is much of **by shape and color, not by set**: curves, slopes, tiles, round parts, parts with studs on their side. Plain bricks alone make plain walls. Leave out the parts under "Connections not described": the checker cannot answer for them. Then choose the subject that these pieces are good at.
+1. **Inventory first.** Run `npm run -s inventory -- <my sets> --list`. Note what there is much of **by shape and color, not by set**: curves, slopes, tiles, round parts, parts with studs on their side. Plain bricks alone make plain walls. Leave out the parts marked "connections not described": the checker cannot answer for them. Then choose the subject that these pieces are good at.
 2. **Three concepts**, each a rough model with a picture. Rough is enough. Show each picture to an agent that knows nothing of the work, with only the question "What is this?". Go on with the one that is recognized and has the best idea, and tell me what you chose and why. For a small build, one rough model and one such question will do.
 3. **One sample at final quality**: the hardest and most looked-at part, such as the face, the front or the mechanism. Look at it in close-up before you build the rest.
 4. **The whole.** Look at every side at eye level, at the back and at the underside.
@@ -55,8 +55,9 @@ What they praised: a story in one look, a clear silhouette, few colors used on p
 ## Finish
 
 1. `npm run design -- designs/NAME.ts` ends with five times `pass`.
-2. `npm run add-build -- designs/NAME.json --name NAME --preview`, then write `out/builds/NAME/about.json`: the story, the color of the page, the sides for the pictures and their captions. `docs/home.md` describes it. Run the command again for the new pictures, and look at each.
-3. Tell me: what it is, how many pieces and steps, what you could not check, and your own honest score with the worst points first.
+2. `npm run add-build -- designs/NAME.json --name NAME --preview`, then write `out/builds/NAME/about.json`: the story, the color of the page, the sides for the pictures and their captions. `docs/home.md` describes it. Run the command again for the new pictures, and look at each. `npm run app -- --builds out/builds` shows the page.
+3. If you can open a browser, go through the steps there and look at them: this is what I will build from. If you cannot, say so, and I will.
+4. Tell me: what it is, how many pieces and steps, what you could not check, and your own honest score with the worst points first.
 
 ## Limits
 

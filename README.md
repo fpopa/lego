@@ -113,11 +113,13 @@ Looking around, building and checking cost nothing and need no account.
 
 The three builds here need the 14 sets above. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
+Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
+
 ## What it does not prove
 
 - **None of the builds has been built with real bricks yet.** The checks are strict, but they are calculations. They look at a build at rest, not at play, and not at whether your fingers fit. [What else they cannot see](docs/checker.md#when-not-to-trust-it)
 - **None quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; the three came to 3.94, 3.84 and 3.97. No person has judged them that way.
-- **New builds do not come at the push of a button.** Each takes an AI agent, hours, and somebody who looks and decides.
+- **New builds do not come at the push of a button.** A good one takes an AI agent, hours, and somebody who looks and decides.
 - **It was tried on one computer**: a Mac with Apple silicon, and Node 26. Linux and Windows have not been tried.
 - **Not every piece is known.** Stickers, some prints and some new parts have no shape in the library. Builds do without them.
 
