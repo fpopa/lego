@@ -17,6 +17,8 @@ const side = z.strictObject({
 
 const about = z.strictObject({
   story: z.string().trim().min(1, 'must not be empty').max(400),
+  /** What it is, in one sentence, for a list. */
+  short: z.string().trim().min(1, 'must not be empty').max(90).optional(),
   /** The color of its pages. */
   page: z
     .string()
@@ -42,6 +44,11 @@ export function readAbout(json: unknown, build: Build): { ok: true; about: About
   const unknown = parsed.data.pictures.flatMap((p) => p.leaveOut ?? []).find((id) => build.assemblies?.[id] === undefined);
   if (unknown !== undefined) return { ok: false, why: `leaveOut: the build has no sub-assembly "${unknown}"` };
   return { ok: true, about: parsed.data };
+}
+
+/** One sentence: its own, or the first of the story. */
+export function shortOf({ short, story }: About): string {
+  return short ?? story.split(/(?<=[.!?]) /)[0]!;
 }
 
 /** To start from. */

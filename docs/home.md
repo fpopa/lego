@@ -73,6 +73,7 @@ It checks all five rules of the [checker](checker.md), with your sets in use as 
 ```jsonc
 {
   "story": "The whale that once sank ships now carries a lighthouse on its back.",  // one or two sentences
+  "short": "A whale carries a lighthouse on its back.",  // optional: what it is, in one sentence of 90 letters at most, for the list on the showcase page. Without it, the first sentence of the story
   "page": "#7cc0c4",                           // the color of its pages; too dark for the text is refused
   "side": { "angle": 35, "height": 18 },       // of the main picture: degrees around from the front, and up
   "pictures": [{                               // up to 12 more; may be empty
