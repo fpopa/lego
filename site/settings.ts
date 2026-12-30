@@ -4,4 +4,4 @@
 export const ADDRESS = 'https://lego.filippopa.com/';
 
 /** The code. */
-export const REPO = 'https://github.com/fpopa/lego';
+export { REPO } from '../src/home/shell.ts';

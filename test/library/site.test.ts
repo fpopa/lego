@@ -33,6 +33,7 @@ class BlankPictures extends SitePictures {
 const out = mkdtempSync(join(tmpdir(), 'lego-site-'));
 /** Those that are on the page. */
 const builds = readdirSync(SHELF).filter((name) => JSON.parse(readFileSync(join(SHELF, name, 'about.json'), 'utf8')).website !== false).sort();
+const OFF = '10281-1';
 let exported: Exported;
 let browser: Browser;
 let server: Server;
@@ -41,7 +42,8 @@ let address: string;
 beforeAll(async () => {
   const [library, catalog] = [openLibrary(), openCatalog()];
   const sets = SETS.map(({ set, count }) => ({ set, boxes: count }));
-  exported = await exportSite({ out, library, catalog, sets, address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
+  // One that is switched off, which the page must not have.
+  exported = await exportSite({ out, library, catalog, sets: [...sets, { set: OFF, boxes: 1, use: false }], address: ADDRESS, repo: REPO, pictures: new BlankPictures(library, new Stock(library, catalog), sets) });
   ({ server, address } = await serveSite(out));
   browser = await launchChrome();
 }, 300_000);
@@ -53,6 +55,13 @@ afterAll(async () => {
 
 const read = (path: string): string => readFileSync(join(out, path), 'utf8');
 const ending = (end: string): string[] => [...exported.files.keys()].filter((f) => f.endsWith(end));
+
+it('shows the sets in use, and none that is switched off', () => {
+  const page = read('index.html');
+  for (const { set } of SETS) expect(page, set).toContain(`pictures/set-${set}-`);
+  expect(page).not.toContain(OFF);
+  expect([...exported.files.keys()].filter((f) => f.includes(OFF))).toEqual([]);
+});
 
 it('has every file of every build', () => {
   expect(builds.length).toBeGreaterThan(0);

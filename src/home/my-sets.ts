@@ -11,13 +11,19 @@ export const MOST_BOXES = 99;
 
 const file = z.strictObject({
   version: z.literal(1),
-  sets: z.array(z.strictObject({ set: z.string().min(1), boxes: z.int().min(1).max(MOST_BOXES) })),
+  sets: z.array(z.strictObject({ set: z.string().min(1), boxes: z.int().min(1).max(MOST_BOXES), use: z.boolean().optional() })),
 });
 
 export interface MySet {
   /** The catalog's number, such as "60411-1". */
   readonly set: string;
   readonly boxes: number;
+  /** False when the user switched it off: it stays on the list, but its pieces count nowhere. In use when left out. */
+  readonly use?: boolean | undefined;
+}
+
+export function isInUse({ use }: Pick<MySet, 'use'>): boolean {
+  return use !== false;
 }
 
 /** In the home folder, or where BRICK_SETS_FILE says, so that tests and trials have a list of their own. */
@@ -50,12 +56,24 @@ export class MySets {
     }
   }
 
-  /** Sets how many boxes there are of a set, new or not. With 0 it is taken off the list. */
-  put(set: string, boxes: number): MySet[] {
+  /** Sets how many boxes there are of a set, new or not. With 0 it is taken off the list. Its switch stays as it is, unless `use` is given. */
+  put(set: string, boxes: number, use?: boolean): MySet[] {
     if (!Number.isInteger(boxes) || boxes < 0 || boxes > MOST_BOXES) throw new RangeError(`${boxes} is not a number of boxes from 0 to ${MOST_BOXES}`);
     const old = this.all();
     const at = old.findIndex((s) => s.set === set);
-    const sets = at < 0 ? [...old, { set, boxes }] : old.with(at, { set, boxes });
+    // Written only when it is off, so that a list without switches stays as it always was.
+    const mine: MySet = { set, boxes, ...((use ?? old[at]?.use) === false && { use: false }) };
+    return this.#keep(at < 0 ? [...old, mine] : old.with(at, mine));
+  }
+
+  /** Switches the pieces of a set on the list on or off. Throws a RangeError when it is not on the list. */
+  switch(set: string, use: boolean): MySet[] {
+    const mine = this.all().find((s) => s.set === set);
+    if (!mine) throw new RangeError(`${set} is not on your list`);
+    return this.put(set, mine.boxes, use);
+  }
+
+  #keep(sets: readonly MySet[]): MySet[] {
     const kept = sets.filter((s) => s.boxes > 0);
     keepJson(this.#path, { version: 1, sets: kept });
     return kept;

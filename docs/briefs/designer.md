@@ -4,7 +4,7 @@
 
 ## What I have and want
 
-- **My sets**, with the number of boxes: `<10698, 31058:2, ...>`
+- **My sets**, with the number of boxes: `<10698, 31058:2, ...; or: those in the app, which npm run inventory -- --mine names>`
 - **Size**: `<about 150 pieces for a first one; 400 to 800 for one to show>`
 - **Subject**: `<your choice, or: a creature, a machine, a vehicle, an object from daily life, a scene; and what I do not want>`
 - **Name**, in lower case with dashes: `<my-build>`
@@ -24,7 +24,7 @@ A build that would stand beside an official set of similar size, and that I am g
 
 ## Work in this order
 
-1. **Inventory first.** Run `npm run -s inventory -- <my sets> --list`. Note what there is much of **by shape and color, not by set**: curves, slopes, tiles, round parts, parts with studs on their side. Plain bricks alone make plain walls. Leave out the parts marked "connections not described": the checker cannot answer for them. Then choose the subject that these pieces are good at.
+1. **Inventory first.** Run `npm run -s inventory -- <my sets> --list`, or with `--mine` in place of the numbers for the sets in the app. A set that is switched off there is not to be used. Note what there is much of **by shape and color, not by set**: curves, slopes, tiles, round parts, parts with studs on their side. Plain bricks alone make plain walls. Leave out the parts marked "connections not described": the checker cannot answer for them. Then choose the subject that these pieces are good at.
 2. **Three concepts**, each a rough model with a picture. Rough is enough. Show each picture to an agent that knows nothing of the work, with only the question "What is this?". Go on with the one that is recognized and has the best idea, and tell me what you chose and why. For a small build, one rough model and one such question will do.
 3. **One sample at final quality**: the hardest and most looked-at part, such as the face, the front or the mechanism. Look at it in close-up before you build the rest.
 4. **The whole.** Look at every side at eye level, at the back and at the underside.

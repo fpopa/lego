@@ -297,7 +297,7 @@ npm install
 npm run data
 npm run data:sets
 npm run app -- --open</code></pre>
-      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing. Your list of sets stays on your computer.</p>
+      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing and which set has them. A set that is to stay whole can be switched off. Your list of sets stays on your computer.</p>
       <p class="needs">You need Node 24 or newer, Google Chrome, and about 1 GB for the parts and the catalog.</p>
     </div>
     <div>

@@ -4,13 +4,13 @@ import { parseArgs } from 'node:util';
 import { openCatalog } from '../catalog/open.ts';
 import { openLibrary } from '../data/folder.ts';
 import { addBuild } from '../home/add-build.ts';
-import { MySets, mySetsPath } from '../home/my-sets.ts';
+import { isInUse, MySets, mySetsPath } from '../home/my-sets.ts';
 import { SHELF } from '../home/shelf.ts';
 import { Stock } from '../home/stock.ts';
 
 const PREVIEW = 'out/builds';
 const USAGE = `Usage: npm run add-build -- <build.json> --name <name> [--preview]
-Checks all five rules, with your sets as the inventory. Only when each one passes it takes the
+Checks all five rules, with the sets that are in use in the app as the inventory. Only when each one passes it takes the
 pictures and writes builds/<name>/. Its about.json is yours to edit; run this again after a change of
 the page's color or the sides, and it takes the pictures anew.
   --preview   writes to ${PREVIEW}/ instead, also when a rule does not pass.
@@ -21,12 +21,15 @@ const { file, name, preview } = readArguments();
 try {
   const [library, sets] = [openLibrary(), new MySets().all()];
   if (sets.length === 0) throw new Error(`There are no sets in ${mySetsPath()}: add yours with npm run app`);
+  if (!sets.some(isInUse)) throw new Error(`All sets in ${mySetsPath()} are switched off: switch some on with npm run app`);
+  const stock = new Stock(library, openCatalog());
   const started = performance.now();
   const { report, written } = await addBuild({
     file,
     name,
     library,
-    inventory: new Stock(library, openCatalog()).all(sets).lines,
+    inventory: stock.all(sets).lines,
+    boxesFor: (pieces) => stock.boxesFor(pieces, sets),
     ...(preview ? { shelf: PREVIEW, anyway: true, aboutFrom: join(SHELF, name) } : { shelf: SHELF, aboutFrom: join(PREVIEW, name) }),
   });
   for (const { rule, verdict, summary, findings, accepted } of report.rules) {
