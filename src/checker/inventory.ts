@@ -32,7 +32,19 @@ interface Needed {
   readonly color: number;
 }
 
-export function checkInventory(pieces: readonly Needed[], stock: readonly Stock[], names: PartNames): RuleReport {
+/** A part in a color of which a build needs more than there are. */
+export interface Shortage {
+  /** The canonical id. */
+  readonly part: string;
+  readonly color: number;
+  readonly there: number;
+  /** Paths of all pieces that use it: more than are `there`. */
+  readonly users: readonly string[];
+  /** What the build leaves of the same part in other colors, the most first. */
+  readonly leftOver: readonly { readonly color: number; readonly count: number }[];
+}
+
+export function findShortages(pieces: readonly Needed[], stock: readonly Stock[], names: Pick<PartNames, 'canonical'>): { kinds: number; shortages: Shortage[] } {
   const idOf = (part: string): string => names.canonical(part) ?? part;
   const have = new Map<string, Map<number, number>>();
   for (const { part, color, count } of stock) {
@@ -41,38 +53,43 @@ export function checkInventory(pieces: readonly Needed[], stock: readonly Stock[
     if (!colors) have.set(id, (colors = new Map()));
     colors.set(color, (colors.get(color) ?? 0) + count);
   }
-  const need = new Map<string, Map<number, Needed[]>>();
-  for (const piece of pieces) {
-    const id = idOf(piece.part);
+  const need = new Map<string, Map<number, string[]>>();
+  for (const { path, part, color } of pieces) {
+    const id = idOf(part);
     let colors = need.get(id);
     if (!colors) need.set(id, (colors = new Map()));
-    colors.set(piece.color, [...(colors.get(piece.color) ?? []), piece]);
+    colors.set(color, [...(colors.get(color) ?? []), path]);
   }
 
-  const color = (code: number): string => `${code} (${names.colorName(code)})`;
-  const findings: Finding[] = [];
-  let missing = 0;
-  for (const [id, colors] of need) {
-    for (const [code, users] of colors) {
-      const there = have.get(id)?.get(code) ?? 0;
-      const short = users.length - there;
-      if (short <= 0) continue;
-      missing += short;
-      const spare = [...(have.get(id) ?? [])]
-        .map(([c, count]) => ({ c, left: count - (colors.get(c)?.length ?? 0) }))
-        .filter(({ left }) => left > 0)
-        .sort((p, q) => q.left - p.left);
-      const other =
-        spare.length > 0
-          ? `Left over of the same part: ${spare.slice(0, 5).map(({ c, left }) => `${left} in color ${color(c)}`).join(', ')}.`
-          : 'None is left over in another color either.';
-      findings.push({
-        verdict: 'fail',
-        pieces: users.map((u) => u.path),
-        message: `${short} short of part ${id} in color ${color(code)}: the build uses ${users.length} (${list(users.map((u) => u.path), 4)}), the inventory has ${there}. ${other}`,
-      });
+  const shortages: Shortage[] = [];
+  for (const [part, colors] of need) {
+    for (const [color, users] of colors) {
+      const there = have.get(part)?.get(color) ?? 0;
+      if (users.length <= there) continue;
+      const leftOver = [...(have.get(part) ?? [])]
+        .map(([c, count]) => ({ color: c, count: count - (colors.get(c)?.length ?? 0) }))
+        .filter(({ count }) => count > 0)
+        .sort((p, q) => q.count - p.count);
+      shortages.push({ part, color, there, users, leftOver });
     }
   }
-  const kinds = [...need.values()].reduce((sum, colors) => sum + colors.size, 0);
+  return { kinds: [...need.values()].reduce((sum, colors) => sum + colors.size, 0), shortages };
+}
+
+export function checkInventory(pieces: readonly Needed[], stock: readonly Stock[], names: PartNames): RuleReport {
+  const { kinds, shortages } = findShortages(pieces, stock, names);
+  const color = (code: number): string => `${code} (${names.colorName(code)})`;
+  const findings = shortages.map(({ part, color: code, there, users, leftOver }): Finding => {
+    const other =
+      leftOver.length > 0
+        ? `Left over of the same part: ${leftOver.slice(0, 5).map((l) => `${l.count} in color ${color(l.color)}`).join(', ')}.`
+        : 'None is left over in another color either.';
+    return {
+      verdict: 'fail',
+      pieces: users,
+      message: `${users.length - there} short of part ${part} in color ${color(code)}: the build uses ${users.length} (${list(users, 4)}), the inventory has ${there}. ${other}`,
+    };
+  });
+  const missing = shortages.reduce((sum, { users, there }) => sum + users.length - there, 0);
   return report('inventory', `${pieces.length} pieces of ${kinds} kinds needed, ${missing} missing`, findings);
 }

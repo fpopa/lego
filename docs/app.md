@@ -1,4 +1,6 @@
-# The app
+# The app for one build
+
+Without a build file, `npm run app` opens [the home](home.md).
 
 ```sh
 npm run app -- examples/cottage.json          # prints the address; --open opens the browser
@@ -30,7 +32,7 @@ The address holds the place (`#7`, `#3d`), so a reload stays there.
 
 ## How it works
 
-- `src/server/app.ts` starts [Vite](https://vite.dev), which serves the TypeScript as it is, without a build step. It adds one address, `/build.bin`: the build file with the shapes of the parts in it and nothing else from the library. Other folders are not served.
+- `src/server/serve.ts` starts [Vite](https://vite.dev), which serves the TypeScript as it is, without a build step. `src/server/app.ts` adds one address, `/build.bin`: the build file with the shapes of the parts in it and nothing else from the library. Other folders are not served.
 - The ways in come from the checker's `waysIn` ([checker.md](checker.md)), at a second address, `/ways.json`. They take up to a few seconds for a large build, so a thread of its own works them out (`src/server/ways.ts`), the page opens first and the arrows follow. After a minute it gives up, and the steps stay without arrows. An item without a known way in gets no arrow. `src/app/moves.ts` decides what is shown, and `src/render/marks.ts` which pieces get different marks.
 - `src/data/shapes.ts` keeps the shapes, ready for drawing, in `shapes/` in the data folder: about 60 MB for 150 parts. Working them out is most of the time it takes to open a build for the first time. A new download or a change in the code that makes them starts over, and what nobody has used for two weeks is deleted. The folder can be deleted at any time.
 - `src/app/booklet.ts` works out the pages and `camera.ts` where the camera goes. Neither draws anything; the tests are on these two.

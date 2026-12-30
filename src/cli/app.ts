@@ -1,10 +1,13 @@
-/** Opens a build in the browser: npm run app -- examples/cottage.json */
+/** Opens the home, or one build file: npm run app [-- examples/cottage.json] */
 import { parseArgs } from 'node:util';
+import { openCatalog } from '../catalog/open.ts';
 import { describeProblems, readBuild } from '../data/build-file.ts';
 import { openLibrary } from '../data/folder.ts';
 import { startApp } from '../server/app.ts';
+import { startHome } from '../server/home.ts';
 
-const USAGE = `Usage: npm run app -- <build.json> [options]
+const USAGE = `Usage: npm run app -- [build.json] [options]
+Without a build file it opens the home, with your sets.
   --port <n>   (default: 5173, or the next free one)
   --open       opens it in your browser`;
 
@@ -35,10 +38,16 @@ if (values.help) {
 }
 const file = positionals[0];
 const port = Number(values.port);
-if (file === undefined || positionals.length > 1 || !Number.isInteger(port)) fail(USAGE);
+if (positionals.length > 1 || !Number.isInteger(port)) fail(USAGE);
 
 const library = openLibrary();
-const result = readBuild(file, library);
-if (!result.ok) fail(describeProblems(file, result));
-const server = await startApp({ file, library, port, open: values.open });
-console.log(`"${result.build.title}" is at ${server.resolvedUrls!.local[0]}  (Ctrl+C stops it)`);
+const options = { library, port, open: values.open };
+if (file === undefined) {
+  const server = await startHome({ ...options, catalog: openCatalog() });
+  console.log(`Your sets are at ${server.resolvedUrls!.local[0]}  (Ctrl+C stops it)`);
+} else {
+  const result = readBuild(file, library);
+  if (!result.ok) fail(describeProblems(file, result));
+  const server = await startApp({ ...options, file });
+  console.log(`"${result.build.title}" is at ${server.resolvedUrls!.local[0]}  (Ctrl+C stops it)`);
+}

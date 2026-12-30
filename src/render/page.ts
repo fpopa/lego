@@ -18,6 +18,8 @@ export interface PictureRequest {
   readonly samples: number;
   /** Pictures per row: all shots go on one sheet. Without it, each shot is a picture of its own. */
   readonly columns?: number;
+  /** The color of the page the picture is for: it has no visible edge there. Without it, a photo studio. */
+  readonly page?: string;
 }
 
 declare global {
@@ -25,10 +27,11 @@ declare global {
   var takePictures: (model: string, request: PictureRequest) => string[];
 }
 
-globalThis.takePictures = (text, { shots, width, height, samples, columns }) => {
+globalThis.takePictures = (text, { shots, width, height, samples, columns, page }) => {
   const canvas = document.createElement('canvas');
   const studio = new Studio(canvas);
   studio.resize(width, height);
+  if (page !== undefined) studio.page = page;
   const model = unpack(Uint8Array.fromBase64(text).buffer) as RenderModel;
   studio.show(buildScene(model.pieces, new PartStore(model)));
   const take = ({ view }: Shot): HTMLCanvasElement => {

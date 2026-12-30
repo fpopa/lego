@@ -89,6 +89,7 @@ export class Studio {
   #pose: CameraPose | undefined;
   #area: Area = { x: 0, y: 0, width: 1, height: 1 };
   #count = 0;
+  #fades = false;
 
   constructor(canvas: HTMLCanvasElement, { shadowMap = 2048, floor = true }: StudioOptions = {}) {
     this.#key = lamp(shadowMap);
@@ -146,6 +147,15 @@ export class Studio {
     this.restart();
   }
 
+  /**
+   * For a picture that stands on a page of this color: the backdrop is exactly that, and so is the
+   * floor at the edges of the picture. Nothing shows where the picture ends.
+   */
+  set page(color: string) {
+    this.backdrop = { middle: color, rim: color };
+    this.#fades = true;
+  }
+
   /** For each new item of a build, the share of it that the other pieces leave in view. */
   visibleShares(build: BuildScene, view: View): number[] {
     return visibleShares(this.#renderer, build, view);
@@ -199,7 +209,9 @@ export class Studio {
       this.#aim(light, direction, strength * domeShare, build);
       fullLight += (Math.max(0, direction.y) * strength * domeShare) / Math.PI;
     });
-    (this.#floor.material as ReturnType<typeof shadowFloor>).userData.fullLight.value = fullLight;
+    const floor = (this.#floor.material as ReturnType<typeof shadowFloor>).userData;
+    floor.fullLight.value = fullLight;
+    if (this.#fades) floor.fadeOver.value.set(width, height);
 
     this.#renderer.setRenderTarget(this.#sum);
     if (i === 0) this.#renderer.clear();
