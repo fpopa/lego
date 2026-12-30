@@ -3,11 +3,12 @@ import { add, dot, length, scale, type Vec3 } from '../transform.ts';
 import { Groups, type Link } from './connection.ts';
 import { GAP, gripSpots, isUpright, ring, type Contact } from './contact.ts';
 import { hasStud } from './mate.ts';
-import { list, report, show, type Finding, type RuleReport } from './report.ts';
-import type { Pair, Piece, Scene } from './scene.ts';
+import { list, report, show, type Finding, type RuleReport, type Verdict } from './report.ts';
+import type { Held, Memory } from './memory.ts';
+import { placeKey, type Pair, type Piece, type Scene } from './scene.ts';
 import type { Solver } from './solver.ts';
 import type { Stages } from './stages.ts';
-import { across, cross, GROUND, Statics, velocity, type Balance, type Body, type Force, type Motion } from './statics.ts';
+import { across, cross, GROUND, Statics, velocity, type Balance, type Body, type Force, type Motion, type Range, type Start } from './statics.ts';
 
 /** Millinewton that friction holds at one spot where a brick touches a stud: measured, arXiv 2505.05469 and 2402.10711. */
 export const STUD_GRIP = 980;
@@ -32,7 +33,7 @@ interface Hold {
   readonly kind: Kind;
   /** Of the grip: less where one spot has to hold two ways at once. */
   readonly share: number;
-  /** Left out of the first, quick look. */
+  /** See `Force`. */
   readonly extra?: boolean;
 }
 
@@ -48,31 +49,39 @@ interface Joint {
   readonly doubt?: string;
 }
 
-/** After this many steps that do not hold, the rest is left for the next time. */
+/** After this many steps that fail, the rest is left for the next time. */
 const ENOUGH = 3;
 
-export function checkStability(all: readonly Stages[], open: Solver): RuleReport {
+/** Of a remembered force: enough to balance without working anything out again. */
+const DIGITS = 10;
+
+const RESTING: Motion = { move: [0, 0, 0], spin: [0, 0, 0] };
+const FALLING: Motion = { move: [0, 1, 0], spin: [0, 0, 0] };
+
+export function checkStability(all: readonly Stages[], solve: Solver, memory: Memory): RuleReport {
   const findings: Finding[] = [];
   const skipped: string[] = [];
   let count = 0;
   for (const stages of all) {
-    const model = new Model(stages, open);
+    const model = new Model(stages, solve, memory.held.get(stages.assembly ?? ''));
     const last = stages.steps.length - 1;
     const inHand = stages.assembly !== undefined;
-    const told = new Set<string>();
-    const check = (step: number): number => {
+    const told = new Map<string, Verdict>();
+    /** Whether something fails in this stage. What was said of a piece is said once, unless it gets worse. */
+    const check = (step: number): boolean => {
       count++;
-      const found = model.check(step, nameOf(stages, step, last), inHand).filter((f) => !f.pieces.some((p) => told.has(p)));
-      found.forEach((f) => f.pieces.forEach((p) => told.add(p)));
-      findings.push(...found);
-      return found.length;
+      const found = model.check(step, nameOf(stages, step, last), inHand);
+      const fresh = found.filter((f) => !f.pieces.some((p) => told.get(p) === 'fail' || told.get(p) === f.verdict));
+      fresh.forEach((f) => f.pieces.forEach((p) => told.set(p, f.verdict)));
+      findings.push(...fresh);
+      return fresh.some((f) => f.verdict === 'fail');
     };
-    // The finished model first: while it does not hold there is no use in the steps towards it.
-    let wrong = check(last) > 0 && last > 0 ? ENOUGH : 0;
+    // The finished model first: while it falls there is no use in the steps towards it.
+    let wrong = check(last) && last > 0 ? ENOUGH : 0;
     let step = 0;
-    for (; step < last && wrong < ENOUGH; step++) if (check(step) > 0) wrong++;
+    for (; step < last && wrong < ENOUGH; step++) if (check(step)) wrong++;
+    memory.held.set(stages.assembly ?? '', model.held());
     if (step < last) skipped.push(`${inHand ? `assembly "${stages.assembly}"` : 'the build'} from step ${step + 1} on`);
-    model.close();
   }
   const scene = all.at(-1)!.scene;
   const grams = scene.pieces.reduce((sum, p) => sum + scene.mass(p).grams, 0);
@@ -194,8 +203,8 @@ const STILL = 1e-5;
 
 interface Acting extends Force {
   readonly hold: Hold;
-  /** Only in this stage: what stands on the table, and what a hand holds, changes. */
-  readonly step?: number;
+  /** Only in these stages: what stands on the table, and what a hand holds, changes. */
+  readonly steps?: Set<number>;
   readonly by?: 'table' | 'hand';
   /** Of a joint that may not hold at all. */
   readonly doubtful: boolean;
@@ -210,12 +219,15 @@ class Model {
   readonly #since: readonly number[];
   readonly #feet: readonly (readonly { readonly body: number; readonly at: Vec3 }[])[];
   readonly #forces: readonly Acting[];
-  readonly #open: Solver;
-  readonly #quick: { readonly forces: readonly Acting[]; readonly statics: Statics };
-  #full: Statics | undefined;
+  readonly #statics: Statics;
+  /** The answer for each stage with little grip, in the order in which they were looked at. */
+  readonly #found = new Map<number, Start>();
+  /** The last answer with little grip, and with much. */
+  readonly #last: Partial<Record<Level, Balance>> = {};
+  /** What `#found` was in an earlier check. */
+  readonly #before: ReadonlyMap<number, Start>;
 
-  constructor({ scene, links, steps }: Stages, open: Solver) {
-    this.#open = open;
+  constructor({ scene, links, steps }: Stages, solve: Solver, before: Held | undefined) {
     this.#pieces = scene.pieces;
     this.#joints = findJoints(scene, links);
     this.#bodies = scene.pieces.map((p) => {
@@ -227,26 +239,64 @@ class Model {
     this.#feet = steps.map((_, step) => feet(scene, scene.pieces.filter((p) => this.#isHere(p.index, step))));
 
     const forces: Acting[] = this.#joints.flatMap(({ a, b, holds, doubt }) =>
-      holds.map((hold) => ({ a: a.index, b: b.index, at: hold.at, way: hold.way, hold, doubtful: doubt !== undefined && hold.kind !== 'push' })),
+      holds.map((hold) => ({ a: a.index, b: b.index, at: hold.at, way: hold.way, extra: hold.extra ?? false, hold, doubtful: doubt !== undefined && hold.kind !== 'push' })),
     );
+    // One force for all the stages it acts in, so that the answer for one stage is a start for the next.
+    const table = new Map<string, Set<number>>();
+    const hands = new Map<number, Set<number>>();
     steps.forEach((_, step) => {
       for (const { body, at } of this.#feet[step]!) {
+        const key = `${body} ${at.join(' ')}`;
+        const known = table.get(key);
+        if (known) {
+          known.add(step);
+          continue;
+        }
         const hold: Hold = { at, way: [0, -1, 0], kind: 'push', share: 1 };
-        forces.push({ a: GROUND, b: body, at, way: hold.way, hold, step, by: 'table', doubtful: false });
+        table.set(key, new Set([step]));
+        forces.push({ a: GROUND, b: body, at, way: hold.way, hold, steps: table.get(key)!, by: 'table', doubtful: false });
       }
       const heaviest = this.#bodies.reduce((p, b, i) => (this.#isHere(i, step) && (p < 0 || b.weight > this.#bodies[p]!.weight) ? i : p), -1);
+      const known = hands.get(heaviest);
+      if (known) {
+        known.add(step);
+        return;
+      }
+      hands.set(heaviest, new Set([step]));
       const grip: Hold[] = [];
       weld(this.#bodies[heaviest]!.center, grip);
-      for (const hold of grip) forces.push({ a: GROUND, b: heaviest, at: hold.at, way: hold.way, hold, step, by: 'hand', doubtful: false });
+      for (const hold of grip) forces.push({ a: GROUND, b: heaviest, at: hold.at, way: hold.way, hold, steps: hands.get(heaviest)!, by: 'hand', doubtful: false });
     });
     this.#forces = forces;
-    const few = forces.filter((f) => !f.hold.extra && f.by !== 'hand');
-    this.#quick = { forces: few, statics: new Statics(this.#bodies, few, open) };
+    this.#statics = new Statics(this.#bodies, forces, solve);
+    this.#before = before ? unpack(before, this.#between()) : new Map();
   }
 
-  close(): void {
-    this.#quick.statics.close();
-    this.#full?.close();
+  /** For the next check of this build, or of one that is nearly the same. */
+  held(): Held {
+    const changes: [number, boolean, number[]][] = [];
+    let last: Float64Array = new Float64Array(this.#forces.length);
+    // What was not looked at this time is still the best start for when it is.
+    for (const [step, { holds, forces }] of new Map([...this.#before, ...this.#found])) {
+      const changed: number[] = [];
+      forces.forEach((f, j) => f !== last[j] && changed.push(j, Number(f.toPrecision(DIGITS))));
+      changes.push([step, holds, changed]);
+      last = forces;
+    }
+    return { between: this.#between(), changes };
+  }
+
+  /** Forces between the same pieces in the same places follow each other, and get one name. */
+  #between(): [name: string, count: number][] {
+    const names = this.#pieces.map((p) => `${p.part} ${placeKey(p)}`);
+    const out: [string, number][] = [];
+    for (const { a, b, by } of this.#forces) {
+      const name = a === GROUND ? `${by} ${names[b]}` : `${names[a]} ${names[b]}`;
+      const same = out.at(-1);
+      if (same?.[0] === name) same[1]++;
+      else out.push([name, 1]);
+    }
+    return out;
   }
 
   #isHere(piece: number, step: number): boolean {
@@ -255,18 +305,42 @@ class Model {
 
   /** `inHand`: a sub-assembly can be held while it is built, so it need not stand. */
   check(step: number, when: string, inHand: boolean): Finding[] {
-    // Forces that balance without the rest being looked at balance with them too.
-    if (this.#balance(this.#quick.statics, this.#quick.forces, step, 'little', 'table')?.holds) return [];
-    this.#full ??= new Statics(this.#bodies, this.#forces, this.#open);
-    const ask = (level: Level, by: 'table' | 'hand'): Balance | undefined => this.#balance(this.#full!, this.#forces, step, level, by);
-    let careful = ask('little', 'table');
-    if (careful?.holds) return [];
-    if (inHand) careful = ask('little', 'hand');
-    if (careful?.holds) return [];
-    const hopeful = ask('much', inHand ? 'hand' : 'table');
+    const loose = this.#loose(step, inHand);
+    const falling = loose.size > 0 ? this.#explain(step, when, 'fail', this.#pieces.map((_, i) => (loose.has(i) ? FALLING : RESTING))) : [];
+    return [...falling, ...this.#checkRest(step, when, inHand, loose)];
+  }
+
+  #checkRest(step: number, when: string, inHand: boolean, loose: ReadonlySet<number>): Finding[] {
+    const ask = (level: Level, by: 'table' | 'hand', weaker?: Balance): Balance | undefined => {
+      const found = this.#balance(step, level, by, loose, weaker);
+      if (found && level === 'little') {
+        this.#found.delete(step);
+        this.#found.set(step, found);
+      }
+      if (found) this.#last[level] = found;
+      return found;
+    };
+    const standing = ask('little', 'table');
+    if (standing?.holds) return [];
+    const by = inHand ? 'hand' : 'table';
+    // First whether it fails for sure, which most drafts that get here do.
+    const hopeful = ask('much', by, standing);
     if (hopeful && !hopeful.holds) return this.#explain(step, when, 'fail', hopeful.motions);
+    const careful = inHand ? ask('little', by) : standing;
+    if (careful?.holds) return [];
     // It holds with much grip, or the solver could not say: either way it is only sure that little is not enough.
     return careful ? this.#explain(step, when, 'unknown', careful.motions) : [this.#noAnswer(step, when)];
+  }
+
+  /** Pieces to which no force at all leads from the table, nor from the hand. They fall, and need no calculation. */
+  #loose(step: number, inHand: boolean): ReadonlySet<number> {
+    const ground = this.#pieces.length;
+    const reached = (['table', ...(inHand ? (['hand'] as const) : [])] as const).map((by) => {
+      const groups = new Groups(this.#pieces.length + 1);
+      for (const f of this.#forces) if (this.#acts(f, step, 'much', by)) groups.unite(f.a === GROUND ? ground : f.a, f.b);
+      return (i: number): boolean => groups.of(i) === groups.of(ground);
+    });
+    return new Set(this.#pieces.map((_, i) => i).filter((i) => this.#isHere(i, step) && !reached.some((is) => is(i))));
   }
 
   #noAnswer(step: number, when: string): Finding {
@@ -274,17 +348,24 @@ class Model {
     return { verdict: 'unknown', pieces, message: `${when}, it could not be worked out whether the build holds.` };
   }
 
-  #balance(statics: Statics, forces: readonly Acting[], step: number, level: Level, by: 'table' | 'hand'): Balance | undefined {
-    const isHere = (i: number): boolean => i === GROUND || this.#isHere(i, step);
-    return statics.balance(isHere, (j) => {
-      const f = forces[j]!;
+  #acts(f: Acting, step: number, level: Level, by: 'table' | 'hand'): boolean {
+    if (f.by) return f.by === by && f.steps!.has(step);
+    return this.#isHere(f.a, step) && this.#isHere(f.b, step) && !(f.doubtful && level === 'little');
+  }
+
+  /** `without`: pieces that are left out, with nothing between them and the others. */
+  #balance(step: number, level: Level, by: 'table' | 'hand', without: ReadonlySet<number>, weaker?: Balance): Balance | undefined {
+    const isHere = (i: number): boolean => this.#isHere(i, step) && !without.has(i);
+    const limits = (j: number): Range => {
+      const f = this.#forces[j]!;
       const { kind, share } = f.hold;
-      const acts = f.by ? f.by === by && f.step === step : isHere(f.a) && isHere(f.b) && !(f.doubtful && level === 'little');
-      if (!acts) return [0, 0];
+      if (!this.#acts(f, step, level, by) || without.has(f.b)) return [0, 0];
       if (kind === 'push') return [0, Infinity];
       const most = kind === 'fixed' ? Infinity : LEVELS[level][kind] * share;
       return [-most, most];
-    });
+    };
+    const starts = [level === 'little' ? this.#before.get(step) : undefined, this.#last[level], weaker && { holds: true, forces: weaker.forces }].filter((s) => s !== undefined);
+    return this.#statics.balance(isHere, limits, starts);
   }
 
   /** From how the pieces start to move: which ones come down together, and what gives way. */
@@ -364,6 +445,32 @@ class Model {
     const parts = [...(studs > 0 ? [`${studs} ${studs === 1 ? 'stud' : 'studs'}`] : []), ...new Set(others)];
     return doubt ?? parts.join(', ');
   }
+}
+
+/** By step, the forces of an earlier check, in the order of this one. What was not there before is 0. */
+function unpack({ between, changes }: Held, now: readonly (readonly [name: string, count: number])[]): Map<number, Start> {
+  let total = 0;
+  const places = new Map<string, { at: number; count: number }>();
+  for (const [name, count] of now) {
+    places.set(name, { at: total, count });
+    total += count;
+  }
+  const to: number[] = [];
+  for (const [name, count] of between) {
+    const place = places.get(name);
+    for (let n = 0; n < count; n++) to.push(place?.count === count ? place.at + n : -1);
+  }
+  const out = new Map<number, Start>();
+  let forces = new Float64Array(total);
+  for (const [step, holds, changed] of changes) {
+    forces = forces.slice();
+    for (let n = 0; n < changed.length; n += 2) {
+      const j = to[changed[n]!]!;
+      if (j >= 0) forces[j] = changed[n + 1]!;
+    }
+    out.set(step, { holds, forces });
+  }
+  return out;
 }
 
 function why(joints: readonly Joint[]): string {

@@ -4,6 +4,7 @@ import type { Library } from '../ldraw/library.ts';
 import { checkCollision } from './collision.ts';
 import { checkConnection, findLinks } from './connection.ts';
 import { checkInventory, type Stock } from './inventory.ts';
+import { Memory } from './memory.ts';
 import { checkOrder, findWaysIn, type WayIn } from './order.ts';
 import { RULES, worst, type RuleName, type RuleReport, type Verdict } from './report.ts';
 import { Scene } from './scene.ts';
@@ -23,22 +24,24 @@ export interface CheckOptions {
   readonly rules?: readonly RuleName[];
   /** The pieces there are. */
   readonly inventory?: readonly Stock[];
+  /** Pass the same one for every draft of a design, and only what is new in it is worked out. Of the same library. */
+  readonly memory?: Memory;
 }
 
 /** The build must have passed `parseBuild` and `checkPieces`. */
 export async function checkBuild(build: Build, library: Library, options: CheckOptions = {}): Promise<CheckReport> {
-  const { inventory } = options;
+  const { inventory, memory = new Memory() } = options;
   const wanted = new Set(options.rules ?? RULES.filter((r) => r !== 'inventory' || inventory));
   const parts = flattenBuild(build);
   const reports: RuleReport[] = [];
   if (RULES.some((r) => r !== 'inventory' && wanted.has(r))) {
-    const scene = new Scene(parts, library);
+    const scene = new Scene(parts, library, memory);
     const links = findLinks(scene);
     if (wanted.has('collision')) reports.push(checkCollision(scene, links));
     if (wanted.has('connection')) reports.push(checkConnection(scene, links));
     if (wanted.has('stability') || wanted.has('order')) {
-      const stages = findStages(build, scene, links, library);
-      if (wanted.has('stability')) reports.push(checkStability(stages, await loadSolver()));
+      const stages = findStages(build, scene, links, library, memory);
+      if (wanted.has('stability')) reports.push(checkStability(stages, await loadSolver(), memory));
       if (wanted.has('order')) reports.push(checkOrder(stages));
     }
   }
@@ -52,6 +55,7 @@ export async function checkBuild(build: Build, library: Library, options: CheckO
 
 /** How each piece and sub-assembly of a valid build goes on, for showing it. Plain data. */
 export function waysIn(build: Build, library: Library): WayIn[] {
-  const scene = new Scene(flattenBuild(build), library);
-  return findWaysIn(findStages(build, scene, findLinks(scene), library));
+  const memory = new Memory();
+  const scene = new Scene(flattenBuild(build), library, memory);
+  return findWaysIn(findStages(build, scene, findLinks(scene), library, memory));
 }
