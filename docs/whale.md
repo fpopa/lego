@@ -1,6 +1,6 @@
 # The White Whale Who Came Home
 
-**Set aside on 2026-12-30.** It passes all five rules, but a judge who had not designed it gave it 3.1 of 5, and 2 for finish; a build ships at 4.0 with nothing below 3. The canal street is built instead. What was learned is under [Taking it up again](#taking-it-up-again).
+**Set aside on 2026-12-30.** It passes all five rules, but a judge who had not designed it gave it 3.1 of 5, and 2 for finish; a build ships at 4.0 with nothing below 3. The [canal street](street.md) was built instead. What was learned is under [Taking it up again](#taking-it-up-again).
 
 ![Six sides](images/whale.jpg)
 
