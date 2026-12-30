@@ -74,8 +74,9 @@ function sendText(response: ServerResponse, status: number, text: string): void 
 }
 
 export function appData(build: Build, library: Library, shapeOf: (part: string) => PartShape): AppData {
-  const { parts, colors } = renderModel(flattenBuild(build), library, shapeOf);
-  const infos = Object.keys(parts).map((id) => library.info(id));
+  const pieces = flattenBuild(build);
+  const { parts, colors } = renderModel(pieces, library, shapeOf);
+  const infos = [...new Set(pieces.map(({ part }) => part))].map((id) => library.info(id));
   return {
     build,
     parts,

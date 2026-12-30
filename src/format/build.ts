@@ -19,16 +19,30 @@ const mat3 = z
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/, 'must be letters, digits, "-", "_" or "."');
 
+const color = z
+  .int()
+  .nonnegative()
+  .refine((c) => !PLACEHOLDER_COLORS.includes(c), { message: '16 and 24 are placeholders, not colors' });
+
+/** The real piece to take where LDraw has only its shape: a torso, legs or a head without the print. */
+const yours = z.strictObject({
+  /** Its number in Rebrickable's catalog, such as "973c27h01pr4202". */
+  part: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/, 'must be a number of the catalog of sets'),
+  /** What the builder sees on it, in our own words, to follow "Yours has": "blue overalls". Left out when there is nothing to tell it by. */
+  look: z.string().trim().min(1, 'must not be empty').optional(),
+  /** Colors of a torso's arms and hands, where they are not the torso's. They are drawn. */
+  arms: color.optional(),
+  hands: color.optional(),
+});
+
 const partPlacement = z.strictObject({
   /** Unique within its list of steps (the build's own, or one assembly's). */
   id,
   /** LDraw part id without ".dat", such as "3001". */
   part: z.string().regex(/^[a-z0-9][a-z0-9_-]*$/, 'must be an LDraw part id in lower case, without ".dat"'),
   /** LDraw color code, such as 4 for red. */
-  color: z
-    .int()
-    .nonnegative()
-    .refine((c) => !PLACEHOLDER_COLORS.includes(c), { message: '16 and 24 are placeholders, not colors' }),
+  color,
+  yours: yours.optional(),
   position: vec3,
   rotation: mat3.optional(),
 });
@@ -62,6 +76,7 @@ const buildSchema = z.strictObject({
 
 export type Build = z.infer<typeof buildSchema>;
 export type Step = z.infer<typeof step>;
+export type Yours = z.infer<typeof yours>;
 export type PartPlacement = z.infer<typeof partPlacement>;
 export type AssemblyPlacement = z.infer<typeof assemblyPlacement>;
 export type Placement = PartPlacement | AssemblyPlacement;
@@ -110,6 +125,10 @@ export function checkPieces(build: Build, catalog: PieceCatalog): Problem[] {
       if (!catalog.hasColor(p.color)) {
         problems.push({ path: `${path}.color`, message: `LDraw has no color ${p.color}` });
       }
+      for (const limb of ['arms', 'hands'] as const) {
+        const code = p.yours?.[limb];
+        if (code !== undefined && !catalog.hasColor(code)) problems.push({ path: `${path}.yours.${limb}`, message: `LDraw has no color ${code}` });
+      }
     }
   }
   return problems;
@@ -121,6 +140,8 @@ export interface PlacedPart extends Transform {
   readonly path: string;
   readonly part: string;
   readonly color: number;
+  /** The real piece to take, where it is not quite what is drawn. */
+  readonly yours?: Yours;
   /** Step index at each level, outermost first; compare them left to right for the building order. */
   readonly steps: readonly number[];
 }
@@ -142,7 +163,7 @@ export function flattenBuild(build: Build, steps: readonly Step[] = build.steps)
           if (!assembly) throw new Error(`No assembly "${p.assembly}": run parseBuild first`);
           visit(assembly.steps, placed, here, [...at, i]);
         } else {
-          out.push({ path: here, part: p.part, color: p.color, steps: [...at, i], ...placed });
+          out.push({ path: here, part: p.part, color: p.color, ...(p.yours && { yours: p.yours }), steps: [...at, i], ...placed });
         }
       }
     });

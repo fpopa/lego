@@ -44,7 +44,7 @@ There is one line for each part and color. Its numbers never overlap:
 
 | Field | Pieces |
 |---|---|
-| `count` | Exactly this part in this color. **The only number a build may rely on** |
+| `count` | Exactly this part in this color. **What a build may rely on** |
 | `similar` | Of this shape, but not quite what is drawn. `from` says why, in `match` |
 | `unsure` | In some versions of the set only, see below |
 | `spare` | Extras the catalog marks as spare. A box may hold others |
@@ -53,7 +53,9 @@ There is one line for each part and color. Its numbers never overlap:
 
 - `print`: the piece has a print that LDraw lacks. The shape is right, the picture is missing.
 - `mold`: LDraw lacks this version of the mold, and another is drawn. Details may differ.
-- `assembly`: a minifigure's legs, or its torso with arms and hands. LDraw's is in one color; the name in `from` tells the real colors.
+- `assembly`: a minifigure's legs, or its torso with arms and hands. LDraw's is in one color; the name in `from` tells the real colors, and `arms` and `hands` there give them as LDraw codes where they are not the torso's.
+
+A build may use a `similar` torso, legs or head on purpose, by naming the real piece from `from` ([`yours`](build-format.md)). It is counted against that piece's own number.
 
 `kind` is one of `bricks`, `plates`, `tiles`, `slopes` (curved ones and wedges too), `round`, `wheels`, `windows`, `technic`, `minifigure`, `special`, and `other` for what does not go with normal bricks: Duplo, stickers, books, cases. It follows Rebrickable's part categories ([`kinds.ts`](../src/catalog/kinds.ts)).
 
