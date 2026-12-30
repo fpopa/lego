@@ -25,7 +25,7 @@ const CODE = ['headless/webp.ts', 'headless/chrome.ts', 'render', 'ldraw'];
 const SOURCE = resolve(import.meta.dirname, '../src');
 
 /** Pixels, the widest last. */
-export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [240, 400, 640, 1280], pile: [1440, 2400], pileTall: [780, 1100], small: [360, 720], piece: [320] } as const;
+export const WIDTHS = { opening: [1200, 1800, 2600], openingTall: [780, 1170], photo: [640, 1100, 2000], set: [240, 400, 640, 1280], pile: [780, 1440, 2400], pileTall: [780, 1100], small: [360, 720], piece: [320] } as const;
 /** Of the pictures that show a build. */
 const FINE = 0.78;
 /** Of those with very many small pieces, where nobody looks at a single one. */

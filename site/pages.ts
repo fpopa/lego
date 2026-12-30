@@ -2,10 +2,10 @@
 import type { SetInfo } from '../src/catalog/contents.ts';
 import type { RuleName } from '../src/checker/report.ts';
 import type { About } from '../src/home/about.ts';
-import { picturesOf } from '../src/home/about.ts';
+import { picturesOf, shortOf } from '../src/home/about.ts';
 import type { ColorShare } from '../src/home/builds-page.ts';
 import { amount, capital, counted, figures, html, listed, type Content, type Html } from '../src/home/html.ts';
-import { PICTURE } from '../src/home/layout.ts';
+import { PICTURE, TABLE } from '../src/home/layout.ts';
 import { TABLES } from '../src/home/pictures.ts';
 import { NAME } from '../src/home/shell.ts';
 import { SIZES, WIDTHS } from './pictures.ts';
@@ -78,12 +78,15 @@ interface Page {
   /** Below `root`. */
   readonly path?: string;
   readonly color: string;
+  /** Which page of the navigation this is. */
+  readonly place?: 'sets' | 'how';
   /** Has the switches of the sets. */
   readonly script?: boolean;
 }
 
-export function page(site: Site, { title, description, path, color, script = false }: Page, main: Content): Html {
-  const { root, address, style, repo, authors } = site;
+export function page(site: Site, { title, description, path, color, place, script = false }: Page, main: Content): Html {
+  const { root, address, style, repo } = site;
+  const current = (of: Page['place']): Html | false => of === place && html` aria-current="page"`;
   return html`<!doctype html>
 <html lang="en">
 <head>
@@ -105,7 +108,7 @@ ${script && site.script !== undefined && html`<script type="module" src="${root}
 `}</head>
 <body data-root="${root}" style="--page: ${color}">
 <a class="skip" href="#main">To the content</a>
-<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}#sets">Sets</a><a href="${root}#how">How it works</a><a href="${root}#yours">Use it</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}sets/"${current('sets')}>Sets</a><a href="${root}how/"${current('how')}>How it works</a><a href="${root}#yours">Use it</a><a href="#contact">Contact</a></nav>
 <main id="main">${main}</main>
 <footer>
   <div class="contact" id="contact">
@@ -113,19 +116,8 @@ ${script && site.script !== undefined && html`<script type="module" src="${root}
     <p><a href="${repo}/issues">Leave a message on GitHub</a>: that you like a build, a question, an idea, or a mistake you found. GitHub calls it an issue. Everybody can read it, and you need an account there.</p>
     <p>The person behind ${NAME} is <a href="${OWNER.site}">${OWNER.name}</a>.</p>
   </div>
-  <div>
-    <h2>Credits</h2>
-    <p>Part shapes and colors: the <a href="https://www.ldraw.org">LDraw Parts Library</a> (<a href="https://library.ldraw.org/library/updates/complete.zip">download</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some also under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Changed here: converted to triangles and edge lines, with curves smoothed, and rounded to 0.02 LDraw units.</p>
-    <details><summary>Who drew the parts in these builds</summary><p>${authors.join(', ')}, and the authors of the files their parts are made of.</p></details>
-    <p>Which pieces are in a set: <a href="https://rebrickable.com">Rebrickable</a>, through <a href="https://github.com/ojuuji/rb.db">rb.db</a>. How parts connect: the <a href="https://github.com/RolandMelkert/LDCadShadowLibrary">LDCad Shadow Library</a>, by Roland Melkert and contributors, used by the checker and not part of this site. How bricks hold: the method of <a href="https://arxiv.org/abs/2505.05469">BrickGPT</a> and <a href="https://arxiv.org/abs/2402.10711">StableLego</a>.</p>
-    <p>Typefaces: Young Serif, by Bastien Sozeau, and Figtree, by Erik Kennedy, under the <a href="https://openfontlicense.org">SIL Open Font License</a>. All of it in one file: <a href="${root}credits.txt">credits.txt</a>.</p>
-  </div>
-  <div>
-    <h2>Not by the LEGO Group</h2>
-    <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this site. The builds are our own designs, not official sets. “LDraw” is a trademark owned and licensed by the Estate of James Jessiman.</p>
-    <p>This site sets no cookies, counts nobody and loads nothing from anywhere else.</p>
-    <p><a href="${repo}">The code</a></p>
-  </div>
+  <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this site. The builds are our own designs, not official sets.</p>
+  <p>Part shapes: <a href="https://www.ldraw.org">LDraw Parts Library</a>, changed, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sets: <a href="https://rebrickable.com">Rebrickable</a>. <a href="${root}credits/">All credits</a>, also <a href="${root}credits.txt">as a file</a> · <a href="${repo}">The code</a></p>
 </footer>
 </body>
 </html>`;
@@ -147,8 +139,9 @@ function srcset(site: Site, name: string, widths: readonly number[]): string {
 export const PHONE = '(max-width: 760px)';
 
 export function indexPage(site: Site): Html {
-  const { builds, sets, pieces, script } = site;
-  const [first] = builds as [SiteBuild];
+  const { root, repo, builds, sets, pieces } = site;
+  // The one in the opening comes last below it: it has just been seen.
+  const [first, ...others] = builds as [SiteBuild, ...SiteBuild[]];
   return page(
     site,
     {
@@ -156,12 +149,11 @@ export function indexPage(site: Site): Html {
       description: `AI agents design something new from exactly the pieces in your LEGO sets, a program checks that it can be built, and you get instructions for every step.`,
       path: '',
       color: first.about.page,
-      script: true,
     },
     html`<section class="opening-scene">
   <picture>
     <source media="${PHONE}" srcset="${srcset(site, 'opening-tall', WIDTHS.openingTall)}" sizes="100vw" width="${SIZES.openingTall[0]}" height="${SIZES.openingTall[1]}">
-    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, built from ${figures(first.pieces)} pieces. Behind it, in rows by color, lie all the pieces it left over.`, 'max(100vw, 150vh)', { late: false })}
+    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, made of ${figures(first.pieces)} pieces. Behind it, in rows by color, lie all the pieces it left over.`, 'max(100vw, 150vh)', { late: false })}
   </picture>
   <div class="words">
     <h1>New builds from the bricks you already have</h1>
@@ -172,9 +164,48 @@ export function indexPage(site: Site): Html {
   <p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(pieces, 'piece')}. The rest is behind it.</p>
 </section>
 
-<div class="choose">
-<section class="boxes-open" id="sets">
-  <header><h2>${capital(counted(sets.length, 'set'))}, out of their boxes</h2>
+<section class="cards" id="builds" aria-label="The builds"><ul>${[...others, first].map((b) => card(site, b))}</ul></section>
+
+<section class="brief from-sets" id="sets">
+  <div><h2>${capital(counted(sets.length, 'set'))}, ${amount(pieces, 'piece')}</h2>
+  <p class="lead">Everything above is designed from what is in these boxes.</p>
+  <p class="acts"><a class="outline" href="${root}sets/">See the sets</a></p></div>
+  <a href="${root}sets/#pieces" tabindex="-1" aria-hidden="true">${image(site, 'pile', WIDTHS.pile, [TABLES.wide.width, TABLES.wide.height], '', `${PHONE} 100vw, 60vw`)}</a>
+</section>
+
+<section class="brief" id="how">
+  <h2>How it works</h2>
+  <ol class="stages">${STAGES.map(({ name, brief }) => html`<li><h3>${name}</h3><p>${brief}</p></li>`)}</ol>
+  <p class="acts"><a class="outline" href="${root}how/">See the rules, and what the judges said</a></p>
+</section>
+
+<section class="brief" id="yours">
+  <h2>Use it with your own sets</h2>
+  <p class="lead">It runs on your own computer, free and without an account, and shows which of these builds your sets are enough for. For a new design you also need a coding agent, which may cost money.</p>
+  <p class="acts"><a class="go" href="${repo}/blob/main/docs/make-your-own.md">Read the guide</a></p>
+</section>`,
+  );
+}
+
+/** One build among all: its picture, what it is in a sentence, and the ways in. */
+function card(site: Site, b: SiteBuild): Html {
+  const at = `${site.root}builds/${b.name}/`;
+  return html`<li id="${b.name}" style="--page: ${b.about.page}">
+  <a class="to" href="${at}">${photo(site, b, 'cover', '', `${PHONE} 100vw, (max-width: 1100px) 50vw, 34vw`)}<h2>${b.title}</h2></a>
+  <p>${shortOf(b.about)}</p>
+  <p class="count">${amount(b.pieces, 'piece')}</p>
+  <div class="acts"><a class="go" href="${at}steps#1" aria-label="Instructions for ${b.title}">Instructions</a><a class="outline" href="${at}steps#3d" aria-label="${b.title} in 3D">In 3D</a></div>
+</li>`;
+}
+
+export function setsPage(site: Site): Html {
+  const { sets, pieces, script } = site;
+  return page(
+    site,
+    { title: `The sets · ${NAME}`, description: `${capital(counted(sets.length, 'set'))} with ${amount(pieces, 'piece')}, laid out by color, and which of them each build takes.`, path: 'sets/', color: TABLE, place: 'sets', script: true },
+    html`<div class="choose">
+<section class="boxes-open">
+  <header><h1>${capital(counted(sets.length, 'set'))}, out of their boxes</h1>
   <p class="lead">Each picture shows what is in a box, laid out by color.${script !== undefined && ' Tap one to see every piece in it.'}</p>
   ${script !== undefined && html`<p class="lead with-switches" hidden>Rather not take a set apart? Switch it off, and see what can still be built.</p>`}
   ${firstLine(site)}</header>
@@ -183,26 +214,7 @@ export function indexPage(site: Site): Html {
 
 ${pile(site)}
 ${script !== undefined && html`<div class="board unseen"><p role="status"></p><button type="button" class="plain">Use all</button></div>`}
-</div>
-
-<section class="shelf" id="builds" aria-label="The builds">${builds.map((b, i) => spread(site, b, i === 0 || (i % 2 === 1 && i === builds.length - 1)))}</section>
-
-${how(site)}
-
-<section class="unproven" id="unproven">
-  <h2>Nobody has built these with real bricks yet</h2>
-  <div>
-    <p class="lead">All of it was worked out on a computer. The checks are strict, but they are not hands.</p>
-    <ul>
-      <li>The checker looks at a build that stands still. It says nothing about a knock, carrying it around, or parts that are meant to move.</li>
-      <li>It does not know whether your fingers fit.</li>
-      <li>Weight and grip are estimates, from two research papers and the drawn shape of each part.</li>
-      <li>So a build may hold a mistake that only shows on a real table.</li>
-    </ul>
-  </div>
-</section>
-
-${yours(site)}`,
+</div>`,
   );
 }
 
@@ -256,31 +268,15 @@ function pile(site: Site): Html {
 </style>`;
 }
 
-/** Wide ones have a row to themselves, as home.css decides by their place. */
-function spread(site: Site, b: SiteBuild, wide: boolean): Html {
-  const at = `${site.root}builds/${b.name}/`;
-  return html`<article class="spread" id="${b.name}" style="--page: ${b.about.page}">
-  <div class="words">
-    <h2><a href="${at}">${b.title}</a></h2>
-    <p class="lead">${b.about.story}</p>
-    ${acts(site, b)}
-    <p class="more"><a href="${at}">More pictures, and how it is made</a></p>
-  </div>
-  ${photo(site, b, 'cover', b.title, wide ? `${PHONE} 100vw, 68vw` : `${PHONE} 100vw, 50vw`)}
-  ${share(site, b)}
-</article>`;
-}
-
 function acts(site: Site, { name, steps }: SiteBuild): Html {
   const to = `${site.root}builds/${name}/steps`;
   return html`<div class="acts"><a class="go" href="${to}#1">Build it in ${steps} steps</a><a class="outline" href="${to}#3d">Look around in 3D</a></div>`;
 }
 
-function share(site: Site, { name, pieces, colors }: SiteBuild): Html {
+function share(site: Site, { pieces, colors }: SiteBuild): Html {
   return html`<div class="share">
     <div class="strip" aria-hidden="true">${colors.map(({ value, count }) => html`<i style="background: ${value}; flex-grow: ${count}"></i>`)}</div>
     <p>${figures(pieces)} of the ${amount(site.pieces, 'piece')}</p>
-    ${site.script !== undefined && html`<p class="short" data-lacks="${name}" hidden></p>`}
   </div>`;
 }
 
@@ -296,29 +292,36 @@ const QUESTIONS: Readonly<Record<RuleName, { title: string; asks: string; shows:
   order: { title: 'It can be put together', asks: 'Every piece still gets to its place when its turn comes.', shows: 'A red brick below a beam, between two others' },
 };
 
-function how(site: Site): Html {
+/** From the numbers on the boxes to the booklet: a line for the first page, and all of it. */
+const STAGES = [
+  { name: 'Count', brief: 'Your sets become one list of pieces.', full: 'The numbers on the boxes become one list of parts and colors, from an open catalog of sets.' },
+  { name: 'Design', brief: 'AI agents design something new from it.', full: 'AI agents get the list, think up what it could become, and write the design as code, piece by piece.' },
+  { name: 'Check', brief: 'A program, not an AI, tests five rules.', full: 'A program, not an AI, tests five rules. A build that fails one of them, or that it cannot decide on, is not shown.' },
+  { name: 'Judge', brief: 'Another agent says what is weak.', full: 'An agent that did not design it compares it with official sets, and says what is weak. Then it is reworked, or set aside.' },
+  { name: 'Show', brief: 'You get instructions, step by step.', full: 'The same file becomes the booklet: which pieces to take, where they go, and from which side to look.' },
+] as const;
+
+export function howPage(site: Site): Html {
   const { faults, whale, builds } = site;
   const grown = builds.find((b) => b.growth.length > 0);
-  return html`<section class="how" id="how">
-  <h2>How it works</h2>
-  <ol class="stages">
-    <li><h3>Count</h3><p>The numbers on the boxes become one list of parts and colors, from an open catalog of sets.</p></li>
-    <li><h3>Design</h3><p>AI agents get the list, think up what it could become, and write the design as code, piece by piece.</p></li>
-    <li><h3>Check</h3><p>A program, not an AI, tests five rules. A build that fails one of them, or that it cannot decide on, is not shown.</p></li>
-    <li><h3>Judge</h3><p>An agent that did not design it compares it with official sets, and says what is weak. Then it is reworked, or set aside.</p></li>
-    <li><h3>Show</h3><p>The same file becomes the booklet: which pieces to take, where they go, and from which side to look.</p></li>
-  </ol>
-  <h3 class="rules-title">The five rules, each broken on purpose</h3>
+  return page(
+    site,
+    { title: `How it works · ${NAME}`, description: 'From the numbers on the boxes to instructions: how builds are designed, checked against five rules, and judged.', path: 'how/', color: TABLE, place: 'how' },
+    html`<section class="how">
+  <h1>How it works</h1>
+  <ol class="stages">${STAGES.map(({ name, full }) => html`<li><h2>${name}</h2><p>${full}</p></li>`)}</ol>
+  <h2 class="rules-title">The five rules, each broken on purpose</h2>
   <p class="rules-lead">These five small builds are wrong. Under each is what the checker said about it, word for word.</p>
   <ul class="faults">${faults.map(({ rule, says }) => {
     const { title, asks, shows } = QUESTIONS[rule];
-    return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 35vw, 20vw`)}<h4>${title}</h4><p>${asks}</p><blockquote>${says}</blockquote></li>`;
+    return html`<li>${image(site, `fault-${rule}`, WIDTHS.small, SIZES.small, shows, `${PHONE} 35vw, 20vw`)}<h3>${title}</h3><p>${asks}</p><blockquote>${says}</blockquote></li>`;
   })}</ul>
   <figure class="whale">${image(site, 'whale', WIDTHS.small, SIZES.small, 'A white whale with a lighthouse on its back', `${PHONE} 100vw, 40vw`)}
-  <figcaption><h3>Passing is not enough</h3><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is ${AIM.toFixed(1)}. It was set aside, and the canal street was built instead.</p>
+  <figcaption><h2>Passing is not enough</h2><p>This whale carries a lighthouse on its back, and its ${amount(whale.pieces, 'piece')} pass all five rules. But a judge gave it 3.1 out of 5, and the aim is ${AIM.toFixed(1)}. It was set aside, and the canal street was designed instead.</p>
   ${judgedLine(builds)}</figcaption></figure>
-  ${grown && html`<div class="booklet"><h3>From the first step to the last</h3>${growth(site, grown)}</div>`}
-</section>`;
+  ${grown && html`<div class="booklet" style="--page: ${grown.about.page}"><h2>From the first step to the last</h2>${growth(site, grown)}</div>`}
+</section>`,
+  );
 }
 
 /** The average that a build should get from its judges. */
@@ -329,7 +332,7 @@ function judgedLine(builds: readonly SiteBuild[]): Html | false {
   const judged = builds.flatMap(({ title, about }) => (about.judged === undefined ? [] : [{ title, score: about.judged, changed: about.changedSinceJudged === true }])).sort((a, b) => b.score - a.score);
   if (judged.length === 0) return false;
   const scores = listed(judged.map(({ title, score }) => `“${title}” ${score.toFixed(2)}`));
-  const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this page that were judged' : 'Those shown on this page'} fall short of the aim too, if by less` : 'Of those shown on this page';
+  const start = judged.every(({ score }) => score < AIM) ? `${builds.length > judged.length ? 'Those on this site that were judged' : 'Those shown on this site'} fall short of the aim too, if by less` : 'Of those shown on this site';
   const changed = judged.filter((j) => j.changed).map(({ title }) => `“${title}”`);
   const rest = builds.length - judged.length;
   return html`<p>${start}: judges gave ${scores}.${changed.length > 0 && html` ${listed(changed)} ${changed.length === 1 ? 'was' : 'were'} changed after that, and not judged again.`}${rest > 0 && ` ${capital(counted(rest, 'other has', 'others have'))} not been judged.`} Whether they stay is for their owner to say.</p>`;
@@ -338,32 +341,6 @@ function judgedLine(builds: readonly SiteBuild[]): Html | false {
 /** The build at some of its steps, each a way into the booklet. */
 function growth(site: Site, b: SiteBuild): Html {
   return html`<ol class="growth" style="--page: ${b.about.page}">${b.growth.map(({ page: at, pieces }, i) => html`<li><a href="${site.root}builds/${b.name}/steps#${at}">${image(site, `${b.name}-growth-${i + 1}`, WIDTHS.small, SIZES.small, `${b.title} after step ${at}`, `${PHONE} 50vw, 17vw`)}<strong>Step ${at}</strong> <span>${amount(pieces, 'piece')}</span></a></li>`)}</ol>`;
-}
-
-function yours({ repo, builds }: Site): Html {
-  return html`<section class="yours" id="yours">
-  <header><h2>Use it with your own sets</h2>
-  <p class="lead">It runs on your own computer, free, without an account. You see all your pieces, and which of the ${counted(builds.length, 'build')} above you could make from them. For new designs you also need a coding agent.</p></header>
-  <div class="ways">
-    <div>
-      <h3>See what you can build</h3>
-      <pre tabindex="0" aria-label="Commands to set it up"><code>git clone ${repo}
-cd lego
-npm install
-npm run data
-npm run data:sets
-npm run app -- --open</code></pre>
-      <p>Then type the number on a box, and the next one. For each build it says whether your pieces are enough, and if not, which ones are missing and which set has them. A set that is to stay whole can be switched off. Your list of sets stays on your computer.</p>
-      <p class="needs">You need Node 24 or newer, Google Chrome, and about 1 GB for the parts and the catalog.</p>
-    </div>
-    <div>
-      <h3>Get something designed for them</h3>
-      <p>Start a coding agent in that folder, such as Claude Code, and give it the brief that comes with the code: your sets, a subject, a size. You look at its pictures and say what is wrong. No code to write.</p>
-      <p>The agent may cost money. A build of 129 pieces took ten minutes, those of 553 to 840 pieces about four hours each.</p>
-      <p class="acts"><a class="go" href="${repo}/blob/main/docs/make-your-own.md">Read the guide</a><a href="${repo}/blob/main/docs/briefs/designer.md">The brief</a></p>
-    </div>
-  </div>
-</section>`;
 }
 
 export function buildPage(site: Site, b: SiteBuild): Html {
@@ -391,15 +368,40 @@ ${others.length > 0 && html`<section class="views">${others.map((_, i) => html`<
     <h2>Boxes to open</h2><ul>${boxes.map((s) => html`<li>${s.name} <span>${s.set}${s.boxes > 1 && `, ${counted(s.boxes, 'box', 'boxes')}`}</span></li>`)}</ul>
     ${about.techniques && html`<h2>How it holds together</h2><ul>${about.techniques.map((t) => html`<li>${t}</li>`)}</ul>`}
     ${about.afterwards !== undefined && html`<h2>When it is built</h2><p>${about.afterwards}</p>`}
-    <p class="checked">Checked by the program on ${day(b.checked)}, against all five rules. <a href="${site.root}#unproven">Not yet built with real bricks.</a></p>
+    <p class="checked">Checked by the program on ${day(b.checked)}, against all five rules.</p>
   </div>
 </section>
 <p class="back"><a href="${site.root}#builds">All builds</a></p>`,
   );
 }
 
+/** The attribution in full. It says the same as credits.txt. */
+export function creditsPage(site: Site): Html {
+  const { root, authors } = site;
+  return page(
+    site,
+    { title: `Credits · ${NAME}`, description: 'Who made the part shapes, the lists of sets and the typefaces on this site, and under which licenses.', path: 'credits/', color: TABLE },
+    html`<section class="credits">
+  <h1>Credits</h1>
+  <h2>Part shapes and colors</h2>
+  <p>From the <a href="https://www.ldraw.org">LDraw Parts Library</a> (<a href="https://library.ldraw.org/library/updates/complete.zip">download</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, some also under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>.</p>
+  <p>Changed here: converted to triangles and edge lines, with curves smoothed, and rounded to 0.02 LDraw units.</p>
+  <p>Drawn by ${authors.join(', ')}, and the authors of the files their parts are made of.</p>
+  <p>“LDraw” is a trademark owned and licensed by the Estate of James Jessiman.</p>
+  <h2>Sets and their pieces</h2>
+  <p><a href="https://rebrickable.com">Rebrickable</a>, through <a href="https://github.com/ojuuji/rb.db">rb.db</a>.</p>
+  <h2>How parts connect, and how bricks hold</h2>
+  <p>The <a href="https://github.com/RolandMelkert/LDCadShadowLibrary">LDCad Shadow Library</a>, by Roland Melkert and contributors, used by the checker and not part of this site. The method for how bricks hold is that of <a href="https://arxiv.org/abs/2505.05469">BrickGPT</a> and <a href="https://arxiv.org/abs/2402.10711">StableLego</a>.</p>
+  <h2>Typefaces and code</h2>
+  <p>Young Serif, by Bastien Sozeau, and Figtree, by Erik Kennedy, under the <a href="https://openfontlicense.org">SIL Open Font License</a>. The 3D view uses <a href="https://threejs.org">three.js</a>, under the MIT license. Their texts: <a href="${root}licenses.txt">licenses.txt</a>.</p>
+  <h2>Nothing else</h2>
+  <p>This site sets no cookies, counts nobody and loads nothing from anywhere else. These credits in one file: <a href="${root}credits.txt">credits.txt</a>.</p>
+</section>`,
+  );
+}
+
 export function missingPage(site: Site): Html {
-  return page(site, { title: `Not here · ${NAME}`, description: 'There is nothing at this address.', color: '#eff1f2' }, html`<section class="message"><h1>There is nothing here</h1><p class="lead">Perhaps the page has moved. The builds are all on the first page.</p><p><a class="go" href="${site.root}">To the first page</a></p></section>`);
+  return page(site, { title: `Not here · ${NAME}`, description: 'There is nothing at this address.', color: TABLE }, html`<section class="message"><h1>There is nothing here</h1><p class="lead">Perhaps the page has moved. The builds are all on the first page.</p><p><a class="go" href="${site.root}">To the first page</a></p></section>`);
 }
 
 function day(date: string): string {

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { growthOf, headersFor, rootOf } from '../../site/export.ts';
-import { buildPage, indexPage, missingPage, type Site, type SiteBuild } from '../../site/pages.ts';
+import { buildPage, creditsPage, howPage, indexPage, missingPage, setsPage, type Site, type SiteBuild } from '../../site/pages.ts';
 import { coverOf, without } from '../../site/choice.ts';
 import { setPage, type SetPage } from '../../site/set-pages.ts';
 import { givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
@@ -129,12 +129,13 @@ const box: SetPage = {
   undrawn: [{ name: 'Sticker', colorName: 'No Color', count: 1 }],
   builds: [{ name: 'tower', title: 'Tower <of> bricks', page: '#e9b9a0', count: 4 }],
 };
-const pages = { index: indexPage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
+const pages = { index: indexPage(site).text, sets: setsPage(site).text, how: howPage(site).text, credits: creditsPage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
 
 it.each(Object.entries(pages))('has on the page "%s" what the licenses and the trademark ask for', (_, text) => {
   expect(text).toContain('https://www.ldraw.org');
   expect(text).toContain('https://creativecommons.org/licenses/by/4.0/');
-  expect(text).toContain('A. Author');
+  expect(text).toContain('href="/bricks/credits/"');
+  expect(text).toContain('href="/bricks/credits.txt"');
   expect(text).toContain('does not sponsor, authorize or endorse');
   const [, title] = /<title>(.*?)<\/title>/.exec(text)!;
   expect(title).not.toMatch(/lego/i);
@@ -147,8 +148,15 @@ it.each(Object.entries(pages))('says on the page "%s" who is behind it, and how 
   expect(text).not.toMatch(/mailto:|<form/);
 });
 
-it('says on the first page what is not proven, and who it is not by', () => {
-  expect(pages.index).toContain('Nobody has built these with real bricks yet');
+it('names everybody on the page of the credits, with every license and what was changed', () => {
+  for (const said of ['A. Author', 'licenses/by/4.0/', 'licenses/by/2.0/', 'converted to triangles', 'complete.zip', 'James Jessiman', 'rebrickable.com', 'rb.db', 'Roland Melkert', '2505.05469', '2402.10711', 'Bastien Sozeau', 'Erik Kennedy', 'openfontlicense.org', 'threejs.org', '/bricks/licenses.txt']) expect(pages.credits).toContain(said);
+});
+
+it.each(Object.entries(pages))('says on the page "%s" neither that a build was built with real bricks nor that none was', (_, text) => {
+  expect(text).not.toMatch(/real bricks|unproven|(?:was|were|been) built|we built|built (?:from|by)/i);
+});
+
+it('says on the first page who it is not by', () => {
   expect(pages.index.indexOf('not affiliated with the LEGO Group')).toBeLessThan(pages.index.indexOf('id="sets"'));
 });
 
@@ -158,17 +166,34 @@ it('starts links with the folder, and escapes what comes from data', () => {
   }
   expect(pages.build).toContain('Tower &lt;of&gt; bricks');
   expect(pages.build).toContain('<link rel="canonical" href="https://example.com/bricks/builds/tower/">');
-  expect(pages.index).toContain('&quot;a&quot; &amp; &quot;b&quot; overlap.');
+  expect(pages.how).toContain('&quot;a&quot; &amp; &quot;b&quot; overlap.');
+});
+
+it('keeps the first page short, and leads from it to all the rest', () => {
+  const main = /<main[^]*<\/main>/.exec(pages.index)![0];
+  for (const link of ['sets/', 'how/', 'builds/tower/', 'builds/tower/steps#1', 'builds/tower/steps#3d']) expect(main).toContain(`href="/bricks/${link}"`);
+  expect(main).toContain('href="https://example.com/code/blob/main/docs/make-your-own.md"');
+  // Links from before there were pages of their own.
+  for (const id of ['builds', 'sets', 'how', 'yours', 'tower']) expect(main).toContain(`id="${id}"`);
+  expect(main).not.toMatch(/overlap|<pre|name="takes"|judges gave/);
+  expect(pages.index).not.toContain('A. Author');
+  expect(pages.sets).toContain('name="takes" value="tower"');
+});
+
+it('says what a build is in one sentence: its own, or the first of its story', () => {
+  const card = (about: object): string => /<li id="tower"[^]*?<\/li>/.exec(indexPage({ ...site, builds: [{ ...tower, about: { ...tower.about, ...about } }] }).text)![0];
+  expect(card({ story: 'It stands. It is tall.' })).toContain('<p>It stands.</p>');
+  expect(card({ story: 'It stands. It is tall.', short: 'A tower.' })).toContain('<p>A tower.</p>');
 });
 
 it('counts the builds that there are, and says how each was judged', () => {
-  const others = (scores: (number | undefined)[]): string =>
-    indexPage({ ...site, builds: scores.map((judged, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, ...(judged !== undefined && { judged }) } })) }).text;
+  const others = (scores: (number | undefined)[], of = howPage): string =>
+    of({ ...site, builds: scores.map((judged, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, ...(judged !== undefined && { judged }) } })) }).text;
   const five = others([3.5, 3.94, undefined, undefined, 3]);
-  expect(five).toContain('See the five builds');
-  expect(five).toContain('Those on this page that were judged fall short of the aim too, if by less: judges gave “B1” 3.94, “B0” 3.50 and “B4” 3.00. Two others have not been judged.');
-  expect(others([4.1, 3.9])).toContain('Of those shown on this page: judges gave “B0” 4.10 and “B1” 3.90.');
-  expect(others([3.9])).toContain('Those shown on this page fall short of the aim too');
+  expect(others([1, 2, 3, 4, 5], indexPage)).toContain('See the five builds');
+  expect(five).toContain('Those on this site that were judged fall short of the aim too, if by less: judges gave “B1” 3.94, “B0” 3.50 and “B4” 3.00. Two others have not been judged.');
+  expect(others([4.1, 3.9])).toContain('Of those shown on this site: judges gave “B0” 4.10 and “B1” 3.90.');
+  expect(others([3.9])).toContain('Those shown on this site fall short of the aim too');
   expect(others([undefined])).not.toContain('judges gave');
   expect(five).not.toMatch(/\bthree builds\b/i);
   expect(five).not.toContain('judged again');
@@ -176,7 +201,7 @@ it('counts the builds that there are, and says how each was judged', () => {
 
 it('says which builds were changed after they were judged', () => {
   const page = (changed: boolean[]): string =>
-    indexPage({ ...site, builds: changed.map((is, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, judged: 3.9 - i / 10, ...(is && { changedSinceJudged: true }) } })) }).text;
+    howPage({ ...site, builds: changed.map((is, i) => ({ ...tower, name: `b${i}`, title: `B${i}`, about: { ...tower.about, judged: 3.9 - i / 10, ...(is && { changedSinceJudged: true }) } })) }).text;
   expect(page([false, true, true])).toContain('“B0” 3.90, “B1” 3.80 and “B2” 3.70. “B1” and “B2” were changed after that, and not judged again.');
   expect(page([true, false])).toContain('“B0” was changed after that, and not judged again.');
 });
@@ -219,7 +244,7 @@ it('tells of a piece in a set how many there are, where else, and for what', () 
 
 it('leaves out lists of pieces, and what leads to them, when it is told to', () => {
   const { script: _, ...bare } = site;
-  const text = indexPage(bare).text;
+  const text = indexPage(bare).text + setsPage(bare).text;
   expect(text).toContain('Two sets, out of their boxes');
-  expect(text).not.toMatch(/<script|\/sets\/|role="switch"/);
+  expect(text).not.toMatch(/<script|\/sets\/\d|role="switch"/);
 });

@@ -91,11 +91,11 @@ export function setPage(site: Site, { set, kinds, undrawn, builds }: SetPage): H
     },
     html`<article class="a-set">
   <header>
-    <a class="back" href="${root}#sets">All sets</a>
+    <a class="back" href="${root}sets/">All sets</a>
     <h1>${set.name}</h1>
     <p class="lead">${numberOf(set.set)}, from ${set.year}. ${amount(set.pieces, 'piece')} of ${amount(kinds.length + undrawn.length, 'kind')}${set.boxes > 1 && `, and there are ${counted(set.boxes, 'box', 'boxes')} of it`}.</p>
     ${switchFor(set, 'Use the pieces of this set')}
-    <p class="off-says" role="status" data-off="The builds and the big table on the first page now do without it."></p>
+    <p class="off-says" role="status" data-off="The table of all pieces now does without it."></p>
     ${
       some.length > 0
         ? html`<fieldset class="picks"><legend>Light up what a build can use</legend>
