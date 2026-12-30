@@ -8,9 +8,9 @@ Tell it which sets you own, and an AI agent designs something new from their pie
 
 **[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md)
 
-## Five builds so far
+## Six builds so far
 
-The three large ones use only pieces from the same 14 sets, the two small ones need two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
+The three large ones use only pieces from the same 14 sets, the three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions.
 
 ### Number Five and a Half
 
@@ -61,6 +61,16 @@ The cuckoo has gone travelling, so a frog does the hours, with a pizza for a pen
 | Five to one. One o'clock is a cookie | The cuckoo's room, with the door open |
 |---|---|
 | ![A brown cuckoo clock with a green frog on its balcony, a white dial, and a pizza as its pendulum](builds/the-stand-in/cover.jpg) | ![The back of the clock: behind an open glass door are a map, a telescope and a pale green egg](docs/images/small/clock-room.jpg) |
+
+### Five More Minutes
+
+The toaster has gone off. One slice is wide awake. The other has pulled up the sheet and asks for five more minutes.
+
+**107 pieces · 29 steps · one box: 10698** · an afternoon for a child · [how it is made, and its weak points](docs/toaster.md)
+
+| One is awake, one is not | Five minutes later, with the two spare eyes from the box |
+|---|---|
+| ![A blue toaster with two slices of bread; the one at the back stands up with wide open eyes, the one in front has its eyes closed](builds/five-more-minutes/cover.jpg) | ![The same toaster, now with both slices awake](docs/images/small/toaster-awake.jpg) |
 
 ## The sets they are made from
 
@@ -131,7 +141,7 @@ Looking around, building and checking cost nothing and need no account.
 
 ## Make your own
 
-The three large builds here need the 14 sets above, the two small ones need 10698 and 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
+The three large builds here need the 14 sets above, the small ones need 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
 Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
 
