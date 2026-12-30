@@ -25,6 +25,8 @@ const GLOW = 46;
 const SILVER = 179;
 const FIRE = 57;
 const GOLD = 297;
+const DARK_RED = 320;
+const LIME = 27;
 const near: Pick = facing(isStud, [0, 0, -1]);
 
 const C: Palette = {
@@ -81,16 +83,12 @@ function floor6(b: Builder, x: number, level: number, band: number, back: number
   }
 }
 
-/** A floor seven wide: a band on the front, and boards that each rest on a side wall. */
-function floor7(b: Builder, x: number, level: number, short: number): void {
-  if (b.stock.left('3023b', WHITE) > 8) course(b, level, ['wwwwwww', 'xxxxxxw'], C, { x, kinds: SMALL });
-  else {
-    b.put('3021', WHITE, x, 0, { level });
-    for (const z of [0, 1]) b.put('3710', WHITE, x + 3, z, { level });
-  }
+/** A floor seven wide: a band on the front, and boards that each rest on a side wall. The one nobody sees is `hidden`. */
+function floor7(b: Builder, x: number, level: number, hidden: number): void {
+  course(b, level, ['wwwwwww', 'xxxxxxw'], C, { x, kinds: SMALL });
   for (const [z, long, rest] of [[2, 0, 4], [4, 3, 0]] as const) {
     b.put('3020', WHITE, x + long, z, { level });
-    b.put('3021', short, x + rest, z, { level });
+    b.put('3021', z === 2 ? hidden : WHITE, x + rest, z, { level });
   }
 }
 
@@ -98,13 +96,13 @@ function floor7(b: Builder, x: number, level: number, short: number): void {
  * A bow window, six wide and two bricks high: two round corners, each with two gold lattice panes. It stands
  * out one stud from the front, on a course of its own, and its ends rest on the wall behind.
  */
-function bow(b: Builder, x: number, level: number, wall: number): void {
+function bow(b: Builder, x: number, level: number, wall: number, pots: readonly (readonly [part: string, color: number])[] = [['24866', PINK], ['24866', GREEN]]): void {
   b.put('2456', wall, x, -1, { level });
   for (const [k, turn] of [[0, 3], [3, 0]] as const) {
     const window = b.put('73878', BROWN, x + k, -1, { level: level + 3, turn });
     for (const n of [0, 1]) b.join('38320', GOLD, isPane, window, nth(isPane, n));
   }
-  for (const [k, color] of [[0, PINK], [5, GREEN]] as const) b.put('24866', color, x + k, -1, { level: level + 3 });
+  for (const [i, [part, color]] of pots.entries()) b.put(part, color, x + 5 * i, -1, { level: level + 3 });
 }
 const isPane: Pick = (c) => c.kind === 'generic';
 
@@ -158,18 +156,26 @@ function sideShutters(b: Builder, x: number, level: number): void {
 
 /** The warehouse: narrow and tall, a cheese merchant's, with an open loading door and a beam to hoist with. */
 function warehouse(b: Builder, x: number): void {
-  const THICK = Array.from({ length: 4 }, () => 'n...nn');
   b.step('Ground floor');
-  floor6(b, x, 0, WHITE, ORANGE);
+  floor6(b, x, 0, WHITE, GRAY);
   b.step('Barrels');
   for (const level of [1, 4]) b.put('3941', BROWN, x + 2, 3, { level });
   b.put('3062b', BLUE, x + 1, 5, { level: 1 });
   b.step('Gate');
-  for (const z of [0, 1]) b.put('2412b', SILVER, x + 2, z, { level: 1 });
-  for (const level of [1, 4]) storey(b, x, level, 'nn..nn', 'n', { thick: 'right' });
+  const post = b.put('11211', DARK, x + 2, 1, { level: 1 });
+  for (const level of [4, 7]) b.put('3004', BLACK, x + 2, 1, { level });
+  // Old brick shows where the plaster came off.
+  b.put('98283', 28, x + 4, 0, { level: 1 });
+  b.put('98283', DARK_RED, x, 3, { level: 1, turn: 1 });
+  storey(b, x, 1, 'nn..SS', 'n', { thick: 'right', left: 'nnnSSn', right: 'Snnnnn' });
+  b.put('98283', DARK_RED, x, 0, { level: 4 });
+  storey(b, x, 4, 'SS..nn', 'n', { thick: 'right', left: 'SnVVnn' });
   b.put('6182', GRAY, x + 1, 0, { level: 7 });
-  course(b, 7, ['n....n', 'nn..nn', ...THICK], C, { x });
-  course(b, 10, ['n....n', 'nnnnnn', ...THICK], C, { x });
+  course(b, 7, ['n....n', 'nn..nn', 'V...nn', 'V...nn', 'n...nn', 'n...nn'], C, { x });
+  // The studs are its nails.
+  door(b, post, '3021', BROWN, [['98138', BLACK, 1, 1]]);
+  b.put('98283', DARK_RED, x, 2, { level: 10, turn: 1 });
+  course(b, 10, ['n....n', 'nnnnnn', '....nn', '....nn', 'n...nn', 'n...nn'], C, { x });
   b.step('Cheese loft');
   floor6(b, x, 13, WHITE, WHITE);
   for (let i = 0; i < 3; i++) b.put('3022', YELLOW, x + 1, 3);
@@ -191,29 +197,25 @@ function warehouse(b: Builder, x: number): void {
   for (const level of [24, 27, 30]) b.put('3004', BLACK, x + 2, 2, { level });
   storey(b, x, 24, 'nS..Sn', 'n', { thick: 'right' });
   sideShutters(b, x, 27);
-  for (const z of [1, 4]) {
-    const post = b.put('87087', WHITE, x + 5, z, { level: 27, turn: 1 });
-    b.put('63864', BLACK, 0, 0, { on: b.surface(post, near), turn: 1 });
-  }
-  storey(b, x, 27, 'nn..nn', 'n', { thick: 'right', left: 'nSVVSn', right: 'nSVVSn' });
+  storey(b, x, 27, 'nn..nn', 'n', { thick: 'right', left: 'nSVVSn', right: 'nnVVnn' });
   storey(b, x, 30, 'nn..nn', 'n', { thick: 'right', left: 'nnVVnn', right: 'nnVVnn' });
   b.step('Attic');
   floor6(b, x, 33, WHITE, WHITE);
   b.put('2412b', SILVER, x + 2, 0, { level: 34 });
   // Two bricks thick at the sides: the narrow ones are used up below.
-  for (const level of [34, 37]) course(b, level, ['nn..nn', 'nnYYnn', ...Array.from({ length: 4 }, () => 'nn..nn')], C, { x });
+  course(b, 34, ['nn..nn', 'nnYYnn', ...Array.from({ length: 4 }, () => 'nn..nn')], C, { x });
   b.step('Gable');
-  b.put('3795', WHITE, x, 0, { level: 40 });
-  for (const z of [2, 4]) b.put('3795', BROWN, x, z, { level: 40 });
-  b.put('3039', WHITE, x, 0, { level: 41, turn: 3 });
-  b.put('3003', WHITE, x + 2, 0, { level: 41 });
-  b.put('3039', WHITE, x + 4, 0, { level: 41, turn: 1 });
-  b.put('3039', WHITE, x + 1, 0, { level: 44, turn: 3 });
-  b.put('3039', WHITE, x + 3, 0, { level: 44, turn: 1 });
+  b.put('3795', WHITE, x, 0, { level: 37 });
+  for (const z of [2, 4]) b.put('3795', BROWN, x, z, { level: 37 });
+  b.put('3039', WHITE, x, 0, { level: 38, turn: 3 });
+  b.put('3003', WHITE, x + 2, 0, { level: 38 });
+  b.put('3039', WHITE, x + 4, 0, { level: 38, turn: 1 });
+  b.put('3039', WHITE, x + 1, 0, { level: 41, turn: 3 });
+  b.put('3039', WHITE, x + 3, 0, { level: 41, turn: 1 });
   b.step('Hoist');
   // A slim beam, right in the middle: it stands on the one stud of a plate that hangs sideways.
-  const front = b.put('11211', WHITE, x + 2, 0, { level: 47 });
-  b.put('3004', WHITE, x + 2, 1, { level: 47 });
+  const front = b.put('11211', WHITE, x + 2, 0, { level: 44 });
+  b.put('3004', WHITE, x + 2, 1, { level: 44 });
   const middle = b.surface(b.put('15573', WHITE, 0, 0, { on: b.surface(front, near) }), isStud);
   for (let i = 0; i < 2; i++) b.put('3062b', BLACK, 0, 0, { on: middle });
   const eye = b.put('26047', BROWN, 0, 0, { on: middle });
@@ -222,11 +224,13 @@ function warehouse(b: Builder, x: number): void {
   const [cx, cy, cz] = knot.position;
   for (let i = 0; i < 3; i++) b.place('6141', YELLOW, { position: [cx, cy + 24 + 8 * i, cz], rotation: IDENTITY });
   b.step('Cap');
-  b.put('37352', WHITE, x + 2, 0, { level: 50 });
-  b.put('37352', WHITE, x + 2, 1, { level: 50, turn: 2 });
+  b.put('37352', WHITE, x + 2, 0, { level: 47 });
+  b.put('37352', WHITE, x + 2, 1, { level: 47, turn: 2 });
   b.step('Roof');
-  for (const z of [2, 3, 4, 5]) b.put('93273', BROWN, x + 1, z, { level: 41, turn: 1 });
-  for (const [k, turn] of [[0, 3], [5, 1]] as const) b.put('7835', DARK, x + k, 2, { level: 41, turn });
+  // A vent, which closes the arch at the back.
+  b.put('2412b', SILVER, x + 2, 5, { level: 38 });
+  for (const z of [2, 3, 4, 5]) b.put('93273', BROWN, x + 1, z, { level: 38, turn: 1 });
+  for (const [k, turn] of [[0, 3], [5, 1]] as const) b.put('7835', DARK, x + k, 2, { level: 38, turn });
 }
 
 /** The pizzeria: wide and low, with a straight cornice and a pizza in the window. The cook plays the piano upstairs. */
@@ -256,7 +260,8 @@ function pizzeria(b: Builder, x: number): void {
   for (const level of [1, 4, 7]) storey(b, x, level, '....o..o', 'o', { left: '.ooooo', thick: 'right' });
   door(b, post, '3021', TURQUOISE, [['3069b', TURQUOISE, 0, 0], ['6141', SILVER, 0, 1], ['3070b', BLACK, 0, 2], ['3069b', TURQUOISE, 1, 1, 1]]);
   b.step('Living room');
-  course(b, 10, ['wwwwwwww', 'xxxxxxxx'], C, { x, kinds: SMALL });
+  for (const k of [0, 4]) b.put('3710', WHITE, x + k, 0, { level: 10 });
+  course(b, 10, ['xxxxxxxx'], C, { x, z: 1, kinds: SMALL });
   b.put('3035', DARK, x, 2, { level: 10 });
   // The piano: its keys, the case behind them, and a stool.
   for (const level of [11, 14]) b.put('3010', BLACK, x + 2, 3, { level });
@@ -276,28 +281,41 @@ function pizzeria(b: Builder, x: number): void {
   b.put('3035', DARK, x, 2, { level: 20 });
   for (const k of [0, 6]) b.put('3069b', WHITE, x + k, -1, { level: 21 });
   b.put('2431', WHITE, x + 2, -1, { level: 21 });
-  // The middle stands a plate higher, so that the sign clears the ledge.
-  b.put('3710', WHITE, x + 2, 0, { level: 21 });
-  for (const k of [0, 6]) b.put('3004', 191, x + k, 0, { level: 21 });
-  for (const k of [2, 5]) b.put('3005', 191, x + k, 0, { level: 22 });
-  const sign = b.put('11211', YELLOW, x + 3, 0, { level: 22 });
-  for (const k of [0, 6]) b.put('3069b', WHITE, x + k, 0, { level: 24 });
-  for (const k of [2, 4]) b.put('3004', 191, x + k, 0, { level: 25 });
-  b.put('7835', DARK, x + 2, 0, { level: 28 });
+  b.step('Attic');
+  for (const k of [1, 5]) b.put('2877', BLACK, x + k, 0, { level: 21 });
+  course(b, 21, ['o..oo..o', 'oooooooo', 'oo....oo', 'oo....oo', 'oo....oo', 'oooooooo'], C, { x, tries: 150 });
+  b.step('Parapet');
+  for (const k of [0, 4]) {
+    b.put('3710', WHITE, x + k, 0, { level: 24 });
+    b.put('3710', BLACK, x + k, 1, { level: 24 });
+  }
+  b.put('3035', DARK, x, 2, { level: 24 });
+  for (const k of [2, 5]) b.put('3005', WHITE, x + k, 0, { level: 25 });
+  const sign = b.put('11211', WHITE, x + 3, 0, { level: 25 });
+  for (const k of [0, 6]) b.put('3069b', WHITE, x + k, 0, { level: 25 });
+  b.put('3010', WHITE, x + 2, 0, { level: 28 });
+  b.put('7835', DARK, x + 2, 0, { level: 31 });
   b.put('14769p15', TAN, 0, 0, { on: b.surface(sign, near) });
   b.step('Roof');
-  b.put('71771', DARK, x, 1, { level: 21, turn: 2 });
-  for (const k of [0, 6]) b.put('2412b', BLACK, x + k, 1, { level: 21 });
+  // From the ridge behind the parapet over a flat deck to a round edge.
+  for (const k of [0, 4]) b.put('79756', GRAY, x + k, 1, { level: 25 });
+  for (const k of [0, 4]) b.put('3020', DARK, x + k, 2, { level: 25 });
+  for (let k = 0; k < 8; k++) b.put('11477', BLACK, x + k, 4, { level: 25, turn: 2 });
+  b.step('Chimney');
+  b.put('87079', DARK, x, 2, { level: 26 });
+  b.put('3068b', BLACK, x + 6, 2, { level: 26 });
+  b.put('3003', RED, x + 4, 2, { level: 26 });
+  b.put('3022', DARK, x + 4, 2, { level: 29 });
+  for (const [k, z] of [[4, 2], [5, 3]] as const) b.put('3062b', BLACK, x + k, z, { level: 30 });
+  for (const [k, z] of [[5, 2], [4, 3]] as const) b.put('6141', BLACK, x + k, z, { level: 30 });
 }
 
 /** Number Five: a flower shop, seven wide, with a stepped gable. */
 function five(b: Builder, x: number): void {
   b.step('Ground floor');
   course(b, 0, ['wwwwwww', 'xxxxxxw'], C, { x, kinds: SMALL });
-  for (const [z, long, rest] of [[2, 0, 4], [4, 3, 0]] as const) {
-    b.put('3020', 28, x + long, z, { level: 0 });
-    b.put('3021', BROWN, x + rest, z, { level: 0 });
-  }
+  b.put('3031', BROWN, x + 3, 2, { level: 0 });
+  for (const z of [2, 4]) b.put('3021', BROWN, x, z, { level: 0 });
   for (const k of [0, 6]) b.put('3710', WHITE, x + k, 2, { level: 1, turn: 1 });
   // Ties the front of the floor to the back, and carries the flowers in the window.
   b.put('3003', 323, x + 3, 1, { level: 1 });
@@ -324,6 +342,8 @@ function five(b: Builder, x: number): void {
   for (const level of [2, 5, 8, 11]) course(b, level, Array.from({ length: 4 }, () => 'a.....a'), C, { x, z: 2 });
 
   b.step('First floor');
+  // Closes the slit over the door.
+  b.put('3023b', AZURE, x + 1, 0, { level: 13 });
   floor7(b, x, 14, 323);
   b.step('Bedroom');
   b.put('3020', WHITE, x + 2, 3, { level: 15 });
@@ -339,7 +359,15 @@ function five(b: Builder, x: number): void {
   for (const [k, part, color] of [[4, '24866', 5], [5, '24866', 2]] as const) b.put(part, color, x + k, 0, { level: 15 });
   for (const level of [15, 18, 21]) storey(b, x, level, 'aVVaVVa', 'a');
   b.step('Attic');
-  floor7(b, x, 24, AZURE);
+  // The cornice: it stands out one stud, with a gutter on it.
+  b.put('3020', WHITE, x, -1, { level: 24 });
+  b.put('3021', WHITE, x + 4, -1, { level: 24 });
+  b.put('3710', BLACK, x, 1, { level: 24 });
+  b.put('3623', BLACK, x + 4, 1, { level: 24 });
+  b.put('3031', WHITE, x + 3, 2, { level: 24 });
+  for (const k of [0, 1, 2]) b.put('3710', WHITE, x + k, 2, { level: 24, turn: 1 });
+  b.put('79756', BLACK, x, -1, { level: 25 });
+  for (const k of [4, 5, 6]) b.put('49307', BLACK, x + k, -1, { level: 25 });
   course(b, 25, ['aaaaaaa', 'aaaaaaa', 'a.....a', 'a.....a', 'a.....a', 'aaaBaaa'], C, { x, tries: 150 });
   b.step('Gable');
   storey(b, x, 28, 'aaaYaaa', 'a', { walls: false });
@@ -447,7 +475,9 @@ function painter(b: Builder, x: number): void {
     for (const [z, color] of [[2, PINK], [3, GREEN]] as const) b.put('3004', color, x + 6, z, { level });
   };
   across(1);
-  storey(b, x, 1, 'p..ppppp', 'p', { thick: 'left', right: stem[0]!, back: 'p...pppp' });
+  for (const k of [3, 5]) b.put('98283', GRAY, x + k, 0, { level: 1 });
+  b.put('3004', PINK, x + 7, 0, { level: 1, turn: 1 });
+  storey(b, x, 1, 'p..SSSSp', 'p', { thick: 'left', right: 'SSSSpp', back: 'p...pppp' });
   b.step('Kitchen window');
   for (const level of [1, 4, 7]) {
     b.put('3004', 226, x + 3, 2, { level });
@@ -457,8 +487,12 @@ function painter(b: Builder, x: number): void {
   }
   for (const [i, level] of [[1, 4], [2, 7]] as const) storey(b, x, level, 'p..wVVVp', 'p', { thick: 'left', right: stem[i]!, back: 'p...VVVp' });
   across(10);
-  storey(b, x, 10, 'p..ppppp', 'p', { thick: 'left', right: stem[3]!, back: 'p...pppp' });
-  for (const [k, color] of [[4, 323], [5, GREEN], [6, 323]] as const) b.put('24866', color, x + k, 0, { level: 4 });
+  // The colors one can have, on a board over the window.
+  const board = b.surface(b.put('30414', WHITE, x + 3, 0, { level: 10 }), near);
+  for (const [i, color] of [36, GLOW, 34, BLUE].entries()) b.put('98138', color, i, 0, { on: board });
+  b.put('3004', PINK, x + 7, 0, { level: 10, turn: 1 });
+  storey(b, x, 10, 'p..SSSSp', 'p', { thick: 'left', right: 'SSSSpp', back: 'p...pppp' });
+  for (const [k, color] of [[4, RED], [5, LIME], [6, BLUE]] as const) b.put('3005', color, x + k, 0, { level: 4 });
   b.step('Studio');
   for (const z of [0, 2, 4]) b.put('3034', WHITE, x, z, { level: 13 });
   // An easel, and a table with paint.
@@ -478,7 +512,7 @@ function painter(b: Builder, x: number): void {
     `p......${bloom[i]![0]}`, `${drawing}${bloom[i]![1]}`, ...[2, 3, 4, 5].map((z) => `pp.....${bloom[i]![z]}`)], C, { x, tries: 150 });
   };
   row(14, 'ppppppp', 0);
-  bow(b, x + 1, 14, PINK);
+  bow(b, x + 1, 14, PINK, [['59900', RED], ['3062b', BLUE]]);
   for (const level of [14, 17]) b.put('3010', 226, x + 2, 2, { level });
   for (const k of [2, 4]) b.put('3003', 226, x + k, 2, { level: 20 });
   b.step('Studio walls');
@@ -513,7 +547,11 @@ function painter(b: Builder, x: number): void {
   b.step('Roof');
   for (const z of [2, 5]) for (const k of [0, 4]) b.put('3710', BLACK, x + k, z, { level: 26 });
   for (const k of [0, 6]) b.put('3022', BLACK, x + k, 3, { level: 26 });
-  for (const k of [0, 6]) b.put('87079', DARK, x + k, 2, { level: 27, turn: 1 });
+  // Sloped to both sides.
+  for (const z of [2, 3, 4, 5]) {
+    b.put(z < 4 ? '5404' : '61409b', BLACK, x + 6, z, { level: 27, turn: 1 });
+    b.put(z < 4 ? '11477' : '61409b', BLACK, x, z, { level: 27, turn: 3 });
+  }
   b.step('Skylight');
   for (const z of [2, 4]) {
     b.put('3039', CLEAR, x + 2, z, { level: 27, turn: 3 });
@@ -607,15 +645,20 @@ function life(b: Builder): void {
   });
   for (const [x, color] of [[25, 36], [26, FIRE]] as const) b.put('6141', color, x, -4);
   b.put('3004', TAN, 27, -4, { level: 1 });
+  // The canal at sunset, and two dabs of paint.
   const canvas = b.surface(b.put('11211', TAN, 27, -4, { level: 4 }), near);
-  const picture = b.put('87580', YELLOW, 0, 0, { on: canvas });
-  b.put('24866', PINK, 0, 0, { on: b.surface(picture, isStud) });
+  b.put('3021', TAN, 0, -1, { on: canvas, turn: 1 });
+  b.put('35787', ORANGE, 0, 0, { on: canvas, level: 1 });
+  b.put('35787', TURQUOISE, 0, 0, { on: canvas, level: 1, turn: 2 });
+  for (const [k, color] of [[0, 36], [1, BLUE]] as const) b.put('98138', color, k, -1, { on: canvas, level: 1 });
   b.step('Waves');
   // Darker in the shade of the quay.
   for (const x of [0, 4, 14, 18, 22, 27]) b.put('3710', 272, x, -5, { level: -2 });
-  for (const [x, z] of [[7, -6], [8, -5], [15, -6], [21, -6], [26, -6]] as const) b.put('3069b', 33, x, z, { level: -2 });
-  for (const [x, z] of [[12, -9], [12, -8], [8, -10], [8, -7]] as const) b.put('2431', TURQUOISE, x, z, { level: -2 });
-  for (const [x, z] of [[11, -9], [11, -8], [7, -10], [7, -7]] as const) b.put('98138', 43, x, z, { level: -2 });
+  for (const [x, z] of [[7, -6], [8, -5], [15, -6], [18, -6], [20, -6], [26, -6]] as const) b.put('3069b', 33, x, z, { level: -2 });
+  // Long ripples, staggered over the whole canal, and behind the boat its wake.
+  for (const [x, z] of [[11, -10], [6, -9], [12, -8], [8, -7], [22, -8], [22, -6]] as const) b.put('2431', TURQUOISE, x, z, { level: -2 });
+  b.put('87079', TURQUOISE, 23, -10, { level: -2 });
+  for (const [x, z] of [[15, -10], [14, -9], [11, -8], [12, -7], [5, -10], [0, -8], [7, -8], [31, -9], [26, -8], [31, -7]] as const) b.put('98138', 43, x, z, { level: -2 });
   b.step('Rowing boat');
   b.put('43713', DARK, 16, -10, { level: -2, turn: 1 });
   const legs = b.put('73200b-f1', 379, 17, -9, { level: -1, yours: { part: '970c24' } });
