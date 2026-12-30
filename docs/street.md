@@ -4,7 +4,7 @@
 
 Four houses stand on the canal: cheese, pizza, flowers and paint. The mapmaker who drew the city lives between Number Five and the painter, and left their own house off the map.
 
-733 pieces of 73 kinds, 151 steps; 26 cm wide. All five rules of the checker pass, and nothing is `unknown`, also with the hidden house lifted out. Made by `designs/street.ts`; `npm run app -- designs/street.json --open` shows the steps.
+733 pieces of 75 kinds, 150 steps; 26 cm wide. All five rules of the checker pass, and nothing is `unknown`, also with the hidden house lifted out. Made by `designs/street.ts`; `npm run app -- designs/street.json --open` shows the steps.
 
 ## The houses
 
@@ -18,7 +18,7 @@ Each is a sub-assembly, built on its own and then set on the quay.
 | Five and a Half | Black, two studs wide, one stud back, one lit window | Closed. The rooms are on its sides, where the neighbors stand |
 | Painter's house | Bell gable, a bow window for the studio | A kitchen, a studio under a skylight; a tulip two floors high on the end wall |
 
-The painter stands at an easel on the quay, and a firefighter rows home with tulips.
+The painter stands at an easel on the quay, and somebody in a checked shirt brings tulips by boat.
 
 ![With the hidden house out](images/street-gap.jpg)
 
@@ -37,7 +37,8 @@ The painter stands at an easel on the quay, and a firefighter rows home with tul
 
 ## Weak points
 
-- Only the firefighter is a whole figure. Of the torsos in the sets, two count as certain, both with this print; the others have prints that LDraw does not draw. The cook, the painter and the mapmaker are a head on a round brick or a cone.
+- The cook and the mapmaker are a head on a brick: their rooms are 9 plates high, and a figure needs 12. The two outside are whole figures.
+- The painter's white torso has blue overalls printed on it, which LDraw does not draw. The pictures show it plain; the steps say so.
 - The windows of Number Five, the warehouse and the painter's kitchen are clear bricks, without frames.
 - The mural has the size of its bricks: it reads as a tulip from a few steps away.
 - Bare studs show on the floors.
