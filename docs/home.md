@@ -26,8 +26,6 @@ What is not on the table is listed below it: pieces that are too large for it, a
 
 ## Your sets
 
-![Sets, out of their boxes](images/home-sets.jpg)
-
 Your sets, each shown as all of its pieces, laid out by color. Type the number on a box to find a set: its picture, name, year and number of pieces are shown before it is added. "1 box" under a set opens the buttons for more boxes, fewer, or removing it, which can be undone.
 
 **"Use its pieces"** is a switch on each set. Off, the set stays on your list, but its pieces count nowhere: not under "Pieces", not for any build, and not in `npm run add-build` or `npm run inventory -- --mine`. Use it for a set that is to stay whole.

@@ -107,7 +107,21 @@ Optional, and worth it for a build that you want to show. An agent that has work
 
 Ask two judges, each on its own. Here, two judges of the same build were never more than about an eighth of a point apart. Give the designer their reports, not only the scores, and let it mend the first two or three things. After that, more rounds bring less and less.
 
-Our own bar is 4.0 of 5 on average with nothing below 3. The seven large builds in this repo came to between 3.1 and 3.97: still short of it.
+### What the judges gave
+
+Our own bar is 4.0 of 5 on average with nothing below 3. All seven large builds in this repo are below it:
+
+| Build | Average, of 5 |
+|---|---|
+| [The Seam](sewing.md) | 3.97 |
+| [Number Five and a Half](street.md) | 3.94 |
+| [The Tug That Brought an Island Home](tug.md) | 3.84 |
+| [The Day Shift](day-shift.md) | 3.69 |
+| [The Lodger](lodger.md) | 3.63 |
+| [Afraid of the Dark](afraid.md) | 3.41 |
+| [The White Whale Who Came Home](whale.md) | 3.1 |
+
+The Day Shift, The Lodger and Afraid of the Dark were mended after that and not judged again. The three small builds were not judged. The judges were AI agents: no person has judged any of them that way.
 
 ## 6. Put it into the app
 

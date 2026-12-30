@@ -134,7 +134,7 @@ Names and numbers of pieces are those of the [catalog](ATTRIBUTION.md#sets-their
 2. **All their pieces.** Public catalogs say which pieces are in a set, what shape each has, and where it can connect. [More](docs/inventory.md)
 3. **An agent designs.** An AI agent, such as Claude Code, writes the build as a small program that joins piece to piece. It looks at pictures of the result, and changes it. [More](docs/designing.md)
 4. **Five checks.** Ordinary code, not the AI, decides whether it can be built: no two pieces in the same place, every piece joined, it stands after every step, every piece can be brought to its place, and you own them all. "I do not know" counts as no. [More](docs/checker.md)
-5. **A fresh pair of eyes.** That a build holds does not make it good. Other agents, who know nothing of the work, score it beside pictures of official sets and say what to mend. [More](docs/make-your-own.md#5-have-it-judged)
+5. **A fresh pair of eyes.** That a build holds does not make it good. Other agents, who know nothing of the work, compare it with pictures of official sets and say what to mend. [More](docs/make-your-own.md#5-have-it-judged)
 6. **You build it**, in the app.
 
 ## The app
@@ -173,7 +173,7 @@ Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a 
 ## What it does not prove
 
 - **None of the builds has been built with real bricks yet.** The checks are strict, but they are calculations. They look at a build at rest, not at play, and not at whether your fingers fit. [What else they cannot see](docs/checker.md#when-not-to-trust-it)
-- **None of the large ones quite reached our own bar.** That was 4 of 5 beside official sets, scored by AI judges; Number Five and a Half came to 3.94, the tug to 3.84, The Seam to 3.97, The Lodger to 3.63, Afraid of the Dark to 3.41, and the whale to 3.1. The Lodger and Afraid of the Dark were mended after that and not judged again, and the small ones were not judged. No person has judged any of them that way.
+- **None of the large ones reached our own aim.** AI judges that did not design them compared them with official sets, and found all of them below it ([details](docs/make-your-own.md#what-the-judges-gave)).
 - **New builds do not come at the push of a button.** A good one takes an AI agent, hours, and somebody who looks and decides.
 - **It was tried on one computer**: a Mac with Apple silicon, and Node 26. Linux and Windows have not been tried.
 - **Not every piece is known.** Stickers, some prints and some new parts have no shape in the library. Builds do without them.
