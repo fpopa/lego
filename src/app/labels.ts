@@ -27,6 +27,11 @@ export function sizeOf(name: string): string | undefined {
   return sizes.map((size) => size.split('x').map((n) => fraction(n.trim())).join(' × ')).join(' – ') || undefined;
 }
 
+/** LDraw's name as one reads it: "Plate  2 x  4" is "Plate 2 × 4". Its marks for its own authors go. */
+export function partName(name: string): string {
+  return name.replace(/^[~=_]+/, '').replace(/\s*\((?:Needs Work|Obsolete)\)/, '').replace(/\s+/g, ' ').replace(/(\d) x (?=\d)/g, '$1 × ');
+}
+
 /** "Trans_Light_Blue" is "Transparent Light Blue". */
 export function colorName(name: string): string {
   return name.replaceAll('_', ' ').replace(/^Trans /, 'Transparent ');

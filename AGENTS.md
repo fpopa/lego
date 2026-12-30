@@ -18,7 +18,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 |---|---|
 | `npm run check` | Type check and all tests. Must pass before a PR; GitHub runs the same |
 | `npm run test:unit` | Only the tests that need no download |
-| `npm run app` | Opens the home, with the builds and the sets you own. Described in `docs/home.md` |
+| `npm run app` | Opens the home, with the builds, your pieces and your sets. Described in `docs/home.md` |
 | `npm run app -- <build.json>` | Opens the build in the browser, in 3D and step by step. Described in `docs/app.md` |
 | `npm run add-build -- <build.json> --name <name>` | Checks a finished build and puts it into the home; `--preview` writes to `out/` only. Described in `docs/home.md` |
 | `npm run render -- <build.json>` | A picture in `out/`; `--sheet` for six sides. Called without a file, it lists its options |

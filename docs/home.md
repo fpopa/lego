@@ -6,11 +6,19 @@ npm run app          # prints the address; --open opens the browser
 
 ## Builds
 
-Every build is a page of its own color, with its story, a large picture and how much of your pieces it takes. "Build it" opens the [instructions](app.md), or goes on at the step where you stopped; "Look around" opens the 3D view. The page of a build has more pictures, its colors, and which boxes to open: enough to have every piece, without any that can stay closed.
+Every build is a page of its own color, with its story, a large picture and how much of your pieces it takes. "Build it" opens the [instructions](app.md), or goes on at the step where you stopped; "Look around" opens the 3D view. The page of a build has more pictures, its main colors, and which boxes to open: enough to have every piece, without any that can stay closed.
 
 The sets are compared with the build each time a page is opened. When pieces are missing, the build is not offered: the page says how many, and shows which, with the colors in which there are some to spare.
 
 As long as there is no build, the first page says so.
+
+## Your pieces
+
+![Every piece on one table](images/home-pieces.jpg)
+
+Every piece from your sets on one table: white, gray and black behind and the colors in front; on a phone the colors are at the top. A tap on a piece brings all of its kind forward, and says how many there are and from which sets; a tap on a color, a kind of piece, or a search does the same for all that fit. The search takes words in any order, sizes in any spelling, and part numbers: `red 2x4`.
+
+What is not on the table is listed below it: pieces that are too large for it, and those we have no shape or color for, which no build uses. Pieces with another print or mold than the picture are counted too, and the page of the piece says so. Builds do not rely on them.
 
 ## Your sets
 
@@ -70,11 +78,14 @@ After a change of the color or a side, run the command again for new pictures; u
 
 What is kept back is named in the terminal, with the reason.
 
+That a build can be built does not make it good. It enters `builds/` in git only after someone who did not design it has judged it beside official sets, and the lead of the work has accepted that verdict. No code checks this.
+
 ## How it works
 
-- `src/server/home.ts` answers with whole pages, made by `builds-page.ts` and `sets-page.ts` in `src/home/`. A change is a form that is sent and answered with the list. `src/app/home.ts` does the same without a reload, so the place on the page and the keyboard stay; without script everything still works.
+- `src/server/home.ts` answers with whole pages, made by `builds-page.ts`, `pieces-page.ts` and `sets-page.ts` in `src/home/`. A change is a form that is sent and answered with the list. `src/app/home.ts` does the same without a reload, so the place on the page and the keyboard stay; without script everything still works.
 - It runs on this computer only, and takes changes only from its own pages.
-- `src/home/pictures.ts` takes the pictures of sets and of missing pieces, with the installed Chrome, one after the other when they are first needed: about half a second to a second each, up to ten for 10,000 pieces. They stay in `pictures/` in the data folder, are made again after a new download or a change in the code that draws them, and are deleted when nobody has looked for two weeks. `src/home/layout.ts` puts the pieces in rows.
+- `src/home/pictures.ts` takes the pictures, with the installed Chrome, when they are first needed: the tables of pieces one after the other, about a second for a set and six to nine for 3,700 pieces, and single pieces forty at a time. They stay in `pictures/` in the data folder, are made again after a new download or a change in the code that draws them, and are deleted when nobody has looked for two weeks. `src/home/layout.ts` puts the pieces in rows.
+- `src/home/table.ts` works out where each piece is in the picture of all of them, as outlines in an SVG over it. They find what was tapped, and cut the holes in the veil over the rest.
 - The pictures stand on the page without an edge: `page` in a `PictureRequest` gives them exactly the page's color, and lets shadows end before the picture does.
 - The step where you stopped in each build is in `places.json`, beside the list of sets.
 - The name is in one place, `NAME` in `shell.ts`.

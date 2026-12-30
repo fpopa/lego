@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { colorName, lengthOf, sizeOf } from '../../src/app/labels.ts';
+import { colorName, lengthOf, partName, sizeOf } from '../../src/app/labels.ts';
 
 it.each([
   ['Technic Axle 4', 79, '4'],
@@ -42,4 +42,12 @@ it.each([
 
 it('writes color names out', () => {
   expect([colorName('Trans_Light_Blue'), colorName('Light_Bluish_Grey')]).toEqual(['Transparent Light Blue', 'Light Bluish Grey']);
+});
+
+it.each([
+  ['Plate  2 x  4', 'Plate 2 × 4'],
+  ['~Wheel 11 x 24 with Integral Rubber Tyre', 'Wheel 11 × 24 with Integral Rubber Tyre'],
+  ['Wheel Rim 14 x 18 with Holes on Both Sides (Needs Work)', 'Wheel Rim 14 × 18 with Holes on Both Sides'],
+])('%s reads as %s', (name, read) => {
+  expect(partName(name)).toBe(read);
 });

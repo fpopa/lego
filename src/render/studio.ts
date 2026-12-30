@@ -8,10 +8,10 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { backdrop, fillLight, marking, shadowFloor, throughPlastic } from './materials.ts';
 import { LAYERS, type BuildScene, type TransparentShadow } from './scene.ts';
 import { visibleShares } from './sight.ts';
+import { FOV } from './lens.ts';
 import { frame, type CameraPose, type View } from './views.ts';
 
-/** Degrees, over the height of the picture. */
-export const FOV = 26;
+export { FOV };
 /** Light from all around: from above, and reflected from below. */
 const SKY = 0.72;
 const GROUND = 0.44;

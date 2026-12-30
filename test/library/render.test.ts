@@ -70,3 +70,13 @@ it('ends in exactly the color of the page, also with the shadows of transparent 
     await browser.close();
   }
 });
+
+// Chrome closes on a message of more than about 100 MB, and in base64 this would be one.
+it('draws more than fits in one message to Chrome', async () => {
+  const [name, shape] = Object.entries(model.parts)[0]!;
+  const parts = { ...model.parts, [`${name} again`]: { ...shape, edges: new Float32Array(6 * 3_600_000) } };
+  expect(pack({ ...model, parts }).length * (4 / 3)).toBeGreaterThan(110e6);
+  const request = { shots: [{ view: VIEWS.hero }], width: 160, height: 120, samples: 4 };
+  const [[large], [plain]] = [await takePictures({ ...model, parts }, request), await takePictures(model, request)];
+  expect(large!.equals(plain!)).toBe(true);
+});
