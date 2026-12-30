@@ -113,8 +113,10 @@ export class Builder {
   /**
    * What `make` places is built on its own and then goes on as one, in the step that was running.
    * Places are the same as outside, so its pieces can be joined to, and join, what is there.
+   * With `at` it has a frame of its own, which goes there, such as a head that is tilted on its hinge: then places
+   * inside are not those outside, and nothing outside may be put on its studs or joined to its pieces.
    */
-  assembly(key: string, title: string, make: () => void): void {
+  assembly(key: string, title: string, make: () => void, at?: Transform): void {
     if (this.#assemblies[key]) throw new Error(`There is an assembly "${key}" already`);
     const outer = this.#steps;
     if (outer.length === 0) this.step(title);
@@ -122,7 +124,7 @@ export class Builder {
     make();
     this.#assemblies[key] = { title, steps: this.#steps.filter((s) => s.add.length > 0) };
     this.#steps = outer;
-    this.#steps.at(-1)!.add.push({ id: key, assembly: key, position: [0, 0, 0] });
+    this.#steps.at(-1)!.add.push({ id: key, assembly: key, position: at ? [...tidy(at.position)] : [0, 0, 0], ...(at && { rotation: [...tidy(at.rotation)] }) });
   }
 
   /**
