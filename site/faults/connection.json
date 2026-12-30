@@ -1,0 +1,92 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Two walls",
+  "description": "Two walls that touch, with no brick across the seam. Made to fail the connection rule.",
+  "steps": [
+    {
+      "add": [
+        {
+          "id": "left-1",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "left-2",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            -24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "left-3",
+          "part": "3001",
+          "color": 15,
+          "position": [
+            0,
+            -48,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "right-1",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            80,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "right-2",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            80,
+            -24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "right-3",
+          "part": "3001",
+          "color": 4,
+          "position": [
+            80,
+            -48,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

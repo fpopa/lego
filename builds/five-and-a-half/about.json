@@ -49,5 +49,6 @@
     "Doors, shutters and the pizza sign hang sideways on bricks with studs on their sides.",
     "One single stud holds the hidden house, so it lifts out."
   ],
-  "afterwards": "Lift out the hidden house, and see who lives there."
+  "afterwards": "Lift out the hidden house, and see who lives there.",
+  "judged": 3.94
 }

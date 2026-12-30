@@ -1,0 +1,74 @@
+{
+  "format": "brick-build",
+  "version": 1,
+  "title": "Too late",
+  "description": "The brick in the middle goes in last, when the beam above it is on already. Made to fail the order rule.",
+  "steps": [
+    {
+      "add": [
+        {
+          "id": "base",
+          "part": "3034",
+          "color": 15,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "left",
+          "part": "3003",
+          "color": 15,
+          "position": [
+            -60,
+            -24,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "part": "3003",
+          "color": 15,
+          "position": [
+            60,
+            -24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "beam",
+          "part": "3034",
+          "color": 15,
+          "position": [
+            0,
+            -32,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "add": [
+        {
+          "id": "late",
+          "part": "3003",
+          "color": 4,
+          "position": [
+            0,
+            -24,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

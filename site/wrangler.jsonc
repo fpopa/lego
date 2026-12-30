@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  /* The whole site is static files: `npm run site` writes ./dist and Cloudflare serves it. There is no Worker code, so
+     requests are not billed. The address is in settings.ts too. */
+  "name": "lego-showcase",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "lego.filippopa.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

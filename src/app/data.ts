@@ -1,6 +1,7 @@
 /** What the page gets about a build: the file itself, and only the shapes and colors in it. */
 import type { WayIn } from '../checker/order.ts';
 import type { Build } from '../format/build.ts';
+import { unpackSmall } from '../render/compact.ts';
 import { unpack, type RenderModel } from '../render/model.ts';
 
 export interface AppData extends Pick<RenderModel, 'parts' | 'colors'> {
@@ -16,10 +17,16 @@ export const DATA_PATH = 'build.bin';
 /** How each piece goes on, as JSON. Apart from the rest because it takes longer, and the page can start without. */
 export const WAYS_PATH = 'ways.json';
 
+/** Where the page is: `npm run app` with one file has no name for it. */
+export type Where = 'home' | 'site';
+
 export async function loadData(): Promise<AppData> {
+  // On the site the file is small and zipped: see site/export.ts.
+  const site = document.body.dataset['where'] === ('site' satisfies Where);
   const response = await fetch(DATA_PATH);
-  if (!response.ok) throw new Error(await response.text());
-  return unpack(await response.arrayBuffer()) as AppData;
+  if (!response.ok) throw new Error(site ? `The parts could not be loaded (${response.status}). Reload the page to try again.` : await response.text());
+  if (!site) return unpack(await response.arrayBuffer()) as AppData;
+  return unpackSmall(await new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) as AppData;
 }
 
 export async function loadWays(): Promise<WayIn[]> {

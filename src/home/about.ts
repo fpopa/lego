@@ -26,6 +26,10 @@ const about = z.strictObject({
   pictures: z.array(z.strictObject({ side, caption: z.string().trim().min(1), leaveOut: z.array(z.string()).optional() })).max(12),
   techniques: z.array(z.string().trim().min(1)).max(3).optional(),
   afterwards: z.string().trim().min(1).optional(),
+  /** What judges who did not design it gave it, on average, from 1 to 5. */
+  judged: z.number().min(1).max(5).optional(),
+  /** False keeps it off the showcase page. The app shows it all the same. */
+  website: z.boolean().optional(),
 });
 export type About = z.infer<typeof about>;
 export type Side = z.infer<typeof side>;

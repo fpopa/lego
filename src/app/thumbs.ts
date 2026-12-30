@@ -1,5 +1,6 @@
 /** Small pictures of parts and sub-assemblies, for the parts box. Made one at a time, and kept. */
-import { flattenBuild, type Build, type PlacedPart } from '../format/build.ts';
+import type { Build } from '../format/build.ts';
+import { flattenBuild, type PlacedPart } from '../format/flatten.ts';
 import { pieceCorners, shapeId } from '../render/model.ts';
 import { buildScene, type PartStore } from '../render/scene.ts';
 import { Studio } from '../render/studio.ts';

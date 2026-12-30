@@ -10,6 +10,7 @@ import { LAYERS, type BuildScene, type TransparentShadow } from './scene.ts';
 import { visibleShares } from './sight.ts';
 import { FOV } from './lens.ts';
 import { frame, type CameraPose, type View } from './views.ts';
+import { dot } from '../transform.ts';
 
 export { FOV };
 /** Light from all around: from above, and reflected from below. */
@@ -289,7 +290,9 @@ export class Studio {
     const pose = this.#pose ?? frame(build.corners, this.#view, FOV, aspect);
     const distance = new THREE.Vector3(...pose.position).distanceTo(build.center);
     this.#camera.aspect = aspect;
-    this.#camera.near = Math.max(1, distance - build.radius * 1.5);
+    // Close to a large build, nothing is nearer than its nearest corner. Too small a number, and edge lines come through walls.
+    const nearest = build.corners.reduce((least, c) => Math.min(least, dot(pose.position, pose.back) - dot(c, pose.back)), Infinity);
+    this.#camera.near = Math.max(1, distance - build.radius * 1.5, 0.5 * nearest);
     this.#camera.far = distance + build.radius * 60;
     this.#camera.position.set(...pose.position);
     this.#camera.quaternion.setFromRotationMatrix(
