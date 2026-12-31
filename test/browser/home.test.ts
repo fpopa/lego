@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { RULES } from '../../src/checker/report.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
-import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
 import { pictureKey, type About } from '../../src/home/about.ts';
 import { Dismissed } from '../../src/home/dismissed.ts';
 import { MySets } from '../../src/home/my-sets.ts';
@@ -17,6 +17,9 @@ import { Places } from '../../src/home/places.ts';
 import { hashOf } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
 import { startHome } from '../../src/server/home.ts';
+import { closePages, openPage, picturesIn } from './pages.ts';
+
+vi.mock(import('../../src/headless/chrome.ts'), async (original) => (await import('./samples.ts')).drawsLess(await original()));
 
 const library = openLibrary();
 const catalog = openCatalog();
@@ -27,11 +30,12 @@ let server: ViteDevServer;
 let browser: Browser;
 let address: string;
 beforeAll(async () => {
-  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf: join(folder, 'builds'), port: 5500, cache: 'test-home' });
+  server = await startHome({ library, catalog, mySets, places: new Places(join(folder, 'places.json')), dismissed: new Dismissed(join(folder, 'dismissed.json')), shelf: join(folder, 'builds'), pictures: picturesIn(folder, library), port: 5500, cache: 'test-home' });
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
 beforeEach(() => rmSync(file, { force: true }));
+afterEach(() => closePages(browser));
 afterAll(async () => {
   await browser.close();
   await server.close();

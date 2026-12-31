@@ -13,7 +13,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  # First, so that the others find the download: LDraw is asked for its 137 MB once, not by each of them.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      # Kept until a fetch script changes, so that LDraw is not asked for 137 MB on every push.
+      - uses: actions/cache@v6
+        with:
+          path: data
+          key: part-data-${{ hashFiles('src/data/fetch.ts', 'src/catalog/fetch.ts') }}
+      - run: npm run data
+      - run: npm run data:sets
+
+  # Every test file is in exactly one part: vitest deals them out.
+  library:
+    needs: unit
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [library 1/2, library 2/2, browser 1/4, browser 2/4, browser 3/4, browser 4/4]
+    name: ${{ matrix.tests }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,12 +51,24 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      # Kept until a fetch script changes, so that LDraw is not asked for 137 MB on every push.
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: data
           key: part-data-${{ hashFiles('src/data/fetch.ts', 'src/catalog/fetch.ts') }}
-      - run: npm run data
-      - run: npm run data:sets
-      - run: npm test
+          fail-on-cache-miss: true
+      - run: |
+          read -r project part <<< "$TESTS"
+          npx vitest run --project "$project" --shard "$part" --reporter verbose
+        env:
+          TESTS: ${{ matrix.tests }}
+
+  # One answer for all of them.
+  check:
+    needs: [unit, library]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ needs.unit.result }} ${{ needs.library.result }}

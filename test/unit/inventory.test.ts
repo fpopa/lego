@@ -171,6 +171,22 @@ describe('from catalog part to LDraw part', () => {
     expect(match('970e01', {}, TORSOS)).toBe('no-shape undefined');
   });
 
+  it('says of a figure part with a print what it is without it, also over a printed one between', () => {
+    const own = fakeLibrary({ '76382.dat': '0 Minifig Torso with Arms and Hands', '76382p01.dat': '0 Minifig Torso with Arms and Hands with Coat', '3002.dat': '0 Brick  2 x  3', '3002p01.dat': '0 Brick  2 x  3 with Dots' });
+    const from = (part: string, ldraw: Record<string, string[]>) => {
+      const db = fakeCatalog({ parts: { '973c27h01': TORSOS, '973c27h01pr1': TORSOS, '3002': BRICKS, '3002pr1': BRICKS }, relations: ['P 973c27h01pr1 973c27h01', 'P 3002pr1 3002'], ldraw, inventories: { '1-1': { 1: [`${part} 4 1`] } } });
+      db.prepare("UPDATE parts SET name = 'Torso, Coat Print, Trans-Red Hands'").run();
+      const [line] = countPieces([{ set: '1' }], db, own).lines;
+      const { match, plain, hands } = line!.from[0]!;
+      return [line!.part, match, plain, hands];
+    };
+    expect(from('973c27h01pr1', {})).toEqual(['76382', 'assembly', undefined, 36]);
+    expect(from('973c27h01pr1', { '973c27h01pr1': ['76382p01'] })).toEqual(['76382p01', 'exact', '76382', 36]);
+    expect(from('973c27h01pr1', { '973c27h01': ['76382p01'] })).toEqual(['76382p01', 'print', '76382', 36]);
+    // No build may name such a brick.
+    expect(from('3002pr1', { '3002pr1': ['3002p01'] })).toEqual(['3002p01', 'exact', undefined, undefined]);
+  });
+
   it('lists what cannot be placed, and why', () => {
     expect(match('5174', { ldraw: { '5174': ['5174'] } })).toBe('no-shape 5174');
     expect(match('77', { ldraw: { '77': ['n/k'] } })).toBe('no-shape undefined');

@@ -19,6 +19,11 @@ export interface Shape {
   /** LDraw id, never a renamed or second number: `Library.canonical`. */
   readonly part: string;
   readonly match: Match;
+  /**
+   * Where `part` has a print or colors of its own: the part without them, and how the piece matches that. It is what
+   * LDraw had for the piece before it drew this one, and it draws more of them every few months.
+   */
+  readonly plain?: Omit<Shape, 'plain'>;
 }
 
 /**
@@ -72,15 +77,28 @@ export class ShapeFinder {
     const plain = this.#related(this.#sql.plain, part);
     const own = this.#exact(part);
     // A few prints are mapped to the part without the print.
-    if (own !== undefined) return { part: own, match: plain.some((p) => this.#exact(p) === own) ? 'print' : 'exact' };
+    if (own !== undefined && plain.some((p) => this.#exact(p) === own)) return { part: own, match: 'print' };
 
+    const unprinted = this.#unprinted(plain);
+    if (own !== undefined) {
+      const without = unprinted?.plain ?? unprinted ?? this.#assembly(part);
+      return { part: own, match: 'exact', ...(without && without.part !== own && { plain: { part: without.part, match: without.match } }) };
+    }
+    if (unprinted) return unprinted;
+    const mold = this.#otherMold(part);
+    return mold === undefined ? this.#assembly(part) : { part: mold, match: 'mold' };
+  }
+
+  /** As the first of these parts that has a shape. */
+  #unprinted(plain: readonly string[]): Shape | undefined {
     for (const p of plain) {
       const shape = this.part(p);
-      if (shape) return { part: shape.part, match: shape.match === 'exact' ? 'print' : shape.match };
+      if (shape) return { ...shape, match: shape.match === 'exact' ? 'print' : shape.match };
     }
-    const mold = this.#otherMold(part);
-    if (mold !== undefined) return { part: mold, match: 'mold' };
+    return undefined;
+  }
 
+  #assembly(part: string): Shape | undefined {
     const assembly = ASSEMBLIES.find(([number]) => number.test(part));
     const drawn = assembly && this.#library.canonical(assembly[1]);
     return drawn === undefined ? undefined : { part: drawn, match: 'assembly' };

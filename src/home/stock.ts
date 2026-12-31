@@ -112,10 +112,10 @@ export class Stock {
     const lines = new Map<string, readonly Line[]>();
     const linesOf = (set: string): readonly Line[] => {
       let own = lines.get(set);
-      if (!own) lines.set(set, (own = this.box(set).lines.filter((l) => parts.has(idOf(l.part)))));
+      if (!own) lines.set(set, (own = this.box(set).lines.filter((l) => parts.has(idOf(l.part)) || l.from.some((f) => f.plain !== undefined && parts.has(idOf(f.plain))))));
       return own;
     };
-    const use = ({ set }: MySet): number => linesOf(set).reduce((sum, l) => l.from.reduce((n, f) => n + (f.match === 'exact' ? 0 : Math.min(f.count, need.get(f.part) ?? 0)), sum + Math.min(l.count, need.get(key(l.part, l.color)) ?? 0)), 0);
+    const use = ({ set }: MySet): number => linesOf(set).reduce((sum, l) => l.from.reduce((n, f) => n + (f.match === 'exact' && f.plain === undefined ? 0 : Math.min(f.count, need.get(f.part) ?? 0)), sum + Math.min(l.count, need.get(key(l.part, l.color)) ?? 0)), 0);
     return {
       /** The one that gives most first. */
       byUse: (boxes: readonly MySet[]): MySet[] => boxes.map((b) => ({ b, use: use(b) })).sort((a, b) => b.use - a.use).map(({ b }) => b),

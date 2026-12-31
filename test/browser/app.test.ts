@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import type { Stage } from '../../src/app/stage.ts';
 import { dataFolder, openLibrary } from '../../src/data/folder.ts';
-import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
 import { startApp } from '../../src/server/app.ts';
+import { closePages, openPage } from './pages.ts';
 
 declare const stage: Stage;
 
@@ -17,6 +18,7 @@ const folder = mkdtempSync(join(tmpdir(), 'lego-app-'));
 const servers: ViteDevServer[] = [];
 let browser: Browser;
 beforeAll(async () => void (browser = await launchChrome()));
+afterEach(() => closePages(browser));
 afterAll(async () => {
   await browser.close();
   for (const s of servers) await s.close();
@@ -35,8 +37,8 @@ function write(name: string, build: unknown): string {
   return file;
 }
 
-async function open(url: string): Promise<{ page: Page; errors: string[] }> {
-  const page = await openPage(browser);
+async function open(url: string, asUsed = false): Promise<{ page: Page; errors: string[] }> {
+  const page = await openPage(browser, { asUsed });
   await page.setViewport({ width: 480, height: 320 });
   const errors: string[] = [];
   page.on('console', (m) => void (m.type() === 'error' && errors.push(m.text())));
@@ -49,7 +51,7 @@ async function open(url: string): Promise<{ page: Page; errors: string[] }> {
 const text = (page: Page, id: string): Promise<string> => page.$eval(`#${id}`, (e) => (e as HTMLElement).innerText);
 
 it('pages through the cottage, with its sub-assemblies, to the 3D view', async () => {
-  const { page, errors } = await open(await serve(join(import.meta.dirname, '../../examples/cottage.json')));
+  const { page, errors } = await open(await serve(join(import.meta.dirname, '../../examples/cottage.json')), true);
   expect(await text(page, 'progress-text')).toBe('1 of 15');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
   expect([await text(page, 'number'), await text(page, 'step-title'), await text(page, 'copies')]).toEqual(['7', 'Flower', 'Make 3']);

@@ -3,7 +3,7 @@ import { growthOf, headersFor, rootOf } from '../../site/export.ts';
 import { buildPage, creditsPage, howPage, indexPage, missingPage, setsPage, type Site, type SiteBuild } from '../../site/pages.ts';
 import { coverOf, without } from '../../site/choice.ts';
 import { setPage, type SetPage } from '../../site/set-pages.ts';
-import { givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
+import { asHeld, givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
 import type { Build } from '../../src/format/build.ts';
 import { flattenBuild } from '../../src/format/flatten.ts';
 import { packSmall, unpackSmall } from '../../src/render/compact.ts';
@@ -20,6 +20,16 @@ it('takes from the pile what a build needs, also under a part\'s older name', ()
   ];
   expect(taken(pile, [piece('old', 4), piece('new', 4), piece('other', 4)], library)).toEqual([2, 0, 1]);
   expect(() => taken(pile, [piece('new', 1), piece('new', 1)], library)).toThrow('The pile lacks 1 of new 1');
+});
+
+it('takes a piece that a build names from where it lies, also when LDraw has its print', () => {
+  const [worn, brick] = [{ ...piece('old', 4), yours: { part: 'pr1', look: 'stripes' } }, piece('other', 4)];
+  const from = (match: 'exact' | 'print', plain?: string) => [{ part: 'pr1', name: '', match, ...(plain && { plain }), count: 1, unsure: 0, spare: 0 }];
+  expect(asHeld([worn, brick], [{ part: 'new', color: 4, from: from('print') }], library)).toEqual([worn, brick]);
+  expect(asHeld([worn, brick], [{ part: 'newp01', color: 4, from: from('exact', 'new') }], library)).toEqual([piece('newp01', 4), brick].map((p, i) => ({ ...p, path: ['old', 'other'][i] })));
+  expect(asHeld([worn], [{ part: 'newp01', color: 4, from: from('print', 'new') }], library)).toEqual([{ ...worn, part: 'newp01' }]);
+  // Another color is another piece.
+  expect(asHeld([worn], [{ part: 'newp01', color: 1, from: from('exact', 'new') }], library)).toEqual([worn]);
 });
 
 it('covers as many pieces in the picture as are taken, and no others', () => {

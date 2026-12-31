@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { bookletPages } from '../../src/app/booklet.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { flattenBuild, parseBuild } from '../../src/format/build.ts';
-import { launchChrome, openPage } from '../../src/headless/chrome.ts';
+import { launchChrome } from '../../src/headless/chrome.ts';
 import { without } from '../../src/home/about.ts';
 import { addBuild } from '../../src/home/add-build.ts';
 import { Dismissed } from '../../src/home/dismissed.ts';
@@ -20,6 +20,7 @@ import { readShelf, SHELF, type StoredReport } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
 import { startApp } from '../../src/server/app.ts';
 import { startHome } from '../../src/server/home.ts';
+import { closePages, openPage } from './pages.ts';
 
 const library = openLibrary();
 const catalog = openCatalog();
@@ -42,6 +43,7 @@ beforeAll(async () => {
   address = server.resolvedUrls!.local[0]!.replace(/\/$/, '');
   browser = await launchChrome();
 });
+afterEach(() => closePages(browser));
 afterAll(async () => {
   await browser.close();
   await server.close();

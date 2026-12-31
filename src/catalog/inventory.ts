@@ -1,5 +1,6 @@
 /** Turns the sets someone owns into one list of pieces. Described in docs/inventory.md. */
 import type { DatabaseSync } from 'node:sqlite';
+import { isFigurePart } from '../checker/inventory.ts';
 import { addAmount, SetContents, type Amount, type SetInfo } from './contents.ts';
 import { KINDS, kindOf, STICKERS, type Kind } from './kinds.ts';
 import { catalogDate } from './open.ts';
@@ -30,6 +31,8 @@ export interface Source extends Amount {
   readonly part: string;
   readonly name: string;
   readonly match: Match;
+  /** Of a part of a figure: the LDraw part without its print, where the line has one with it. A build may draw either. */
+  readonly plain?: string;
   /** LDraw colors of a torso's arms and hands, where the name tells them and they are not the torso's. */
   readonly arms?: number;
   readonly hands?: number;
@@ -137,7 +140,11 @@ export function countPieces(owned: readonly OwnedSet[], db: DatabaseSync, librar
     line[shape.match === 'exact' ? 'count' : 'similar'] += amount.count;
     line.unsure += amount.unsure;
     line.spare += amount.spare;
-    line.from.push({ part, name, match: shape.match, ...amount, ...(shape.match === 'assembly' && limbsOf(name, code)) });
+    const plain = isFigurePart(line.name) ? shape.plain : undefined;
+    line.from.push({
+      part, name, match: shape.match, ...(plain && { plain: plain.part }), ...amount,
+      ...((plain ?? shape).match === 'assembly' && limbsOf(name, code)),
+    });
   }
 
   return {

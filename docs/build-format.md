@@ -38,7 +38,7 @@ The same as LDraw's, so a part's position here is its position there, with no co
 | `id` | Unique within its list of steps. Letters, digits, `-`, `_`, `.` |
 | `part` | LDraw id in lower case, without `.dat`: `"3001"` |
 | `color` | LDraw color code: `4` is red. 16 and 24 are LDraw's placeholders and are refused |
-| `yours` | Optional, for a torso, legs or a head whose print LDraw lacks: the real piece to take. `part` is its number in Rebrickable's catalog, `look` what one sees on it, in our own words, to follow "Yours has": `"blue overalls"`; left out when there is nothing to tell it by. `arms` and `hands` are LDraw colors, where they are not the torso's |
+| `yours` | Optional, for a torso, legs or a head whose print LDraw lacks, or lacked when the build was made: the real piece to take. `part` is its number in Rebrickable's catalog, `look` what one sees on it, in our own words, to follow "Yours has": `"blue overalls"`; left out when there is nothing to tell it by. `arms` and `hands` are LDraw colors, where they are not the torso's |
 | `position` | `[x, y, z]`, LDU |
 | `rotation` | Optional, see below. Left out: not turned |
 

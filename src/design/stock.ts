@@ -11,6 +11,8 @@ export interface RealPiece {
   readonly part: string;
   readonly name: string;
   readonly match: string;
+  /** The part without the print, where the line has one with it. */
+  readonly plain?: string;
   readonly count: number;
   readonly arms?: number;
   readonly hands?: number;
@@ -22,14 +24,19 @@ export class Stock {
   readonly #used = new Map<string, number>();
   readonly #real = new Map<string, number>();
 
-  readonly #similar = new Map<string, RealPiece[]>();
+  /** By the part that a design draws them with; `line` is the one they are counted under. */
+  readonly #similar = new Map<string, (RealPiece & { readonly line: string })[]>();
 
   /** Of what is not exactly as drawn, only pieces that a design asks for by their own number are used: `real`. */
   constructor(lines: Iterable<StockLine>) {
     for (const { part, color, count, from = [] } of lines) {
       const k = key(part, color);
       this.#had.set(k, (this.#had.get(k) ?? 0) + count);
-      this.#similar.set(k, [...(this.#similar.get(k) ?? []), ...from.filter((f) => f.match !== 'exact')]);
+      for (const f of from) {
+        if (f.match === 'exact' && f.plain === undefined) continue;
+        const drawn = key(f.plain ?? part, color);
+        this.#similar.set(drawn, [...(this.#similar.get(drawn) ?? []), { ...f, line: part }]);
+      }
     }
   }
 
@@ -44,6 +51,8 @@ export class Stock {
       throw new Error(`No ${number} left that looks like ${part} in color ${color}: ${used} used. Pieces like it: ${there || 'none'}`);
     }
     this.#real.set(id, used + 1);
+    // LDraw has its print too, so it is among the exact pieces, and gone from there.
+    if (found.match === 'exact') this.use(found.line, color);
     return found;
   }
 
