@@ -51,6 +51,18 @@ describe('a figure part that looks different from what is drawn', () => {
     expect(checkInventory([worn('a', 4, '76382', 'torso')], torsos, names).verdict).toBe('fail');
   });
 
+  it('stays right when LDraw gets its print, and is then no exact piece as well', () => {
+    const printed: Stock[] = [{ part: '76382', color: 4, count: 0 }, { part: '76382p01', color: 4, count: 2, from: [{ ...from('exact', 1), plain: '76382' }, from('exact', 1, 'torso-pr3')] }];
+    const r = checkInventory([worn('a'), piece('b', '76382p01', 4)], printed, names);
+    expect(r).toMatchObject({ verdict: 'pass', accepted: [{ pieces: ['a'] }] });
+    expect(checkInventory([worn('a'), worn('b')], printed, names).findings[0]!.message).toMatch(/^1 short of .* as the real piece torso-pr1: the build uses 2 .* has 1\./);
+    expect(checkInventory([worn('a'), piece('b', '76382p01', 4), piece('c', '76382p01', 4)], printed, names).findings.map((f) => f.message)).toEqual([expect.stringMatching(/^1 short of part 76382p01 .* has 1\./)]);
+    // Only the one that it names, and only in this shape.
+    expect(checkInventory([worn('a', 4, '76382', 'torso-pr3')], printed, names).verdict).toBe('fail');
+    expect(checkInventory([worn('a', 4, '3001')], printed, names).verdict).toBe('fail');
+    expect(checkInventory([worn('a', 1)], printed, names).verdict).toBe('fail');
+  });
+
   it('fails in another color, when it is not there, and when the list does not say', () => {
     expect(checkInventory([worn('a', 1)], torsos, names).verdict).toBe('fail');
     expect(checkInventory([worn('a', 4, '76382', 'torso-pr2')], torsos, names).verdict).toBe('fail');
@@ -68,6 +80,11 @@ describe('parseStock', () => {
     const line = { part: '3001', color: 4, count: 0, similar: 2, unsure: 1, spare: 3 };
     expect(parseStock([line])).toEqual([{ part: '3001', color: 4, count: 0 }]);
     expect(parseStock({ sets: [], lines: [line] })).toEqual([{ part: '3001', color: 4, count: 0 }]);
+  });
+
+  it('keeps under which plain part a piece may be drawn', () => {
+    const from = [{ part: 'torso-pr1', name: 'Torso', match: 'exact', plain: '76382', count: 1 }];
+    expect(parseStock([{ part: '76382p01', color: 4, count: 1, from }])).toEqual([{ part: '76382p01', color: 4, count: 1, from }]);
   });
 
   it('refuses anything else, saying where', () => {

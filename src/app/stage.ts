@@ -11,9 +11,10 @@ import { FOV, Studio, type Area, type Backdrop } from '../render/studio.ts';
 import type { View } from '../render/views.ts';
 import { between, isSame, poseOf, type Orbit } from './camera.ts';
 import { shiftAt } from './moves.ts';
+import { quickPictures } from './samples.ts';
 
 /** Quick pictures averaged into a finished one, as `npm run render` does. */
-const FINISHED = 192;
+const FINISHED = quickPictures(192);
 /** What a frame may take while the view moves, in milliseconds, out of the 16.7 that 60 a second allow. */
 const FRAME_BUDGET = 10;
 /** The most quick pictures in a moving frame. More would not show. */
@@ -286,17 +287,17 @@ export class Stage {
     if (this.#scale !== this.#fullScale) this.#setScale(this.#fullScale);
     if (this.#moved || this.#samples === 0) this.#aim();
     const total = this.#studio.samplesFor(FINISHED);
-    const quickPictures = FINISHED / total;
+    const each = FINISHED / total;
     // The first frames are kept back until they are better than the rough one on screen.
-    const least = this.#samples === 0 ? Math.ceil(6 / quickPictures) : 1;
-    const samples = Math.min(total - this.#samples, Math.max(least, Math.floor(FRAME_BUDGET / (this.#cost * quickPictures))));
+    const least = this.#samples === 0 ? Math.ceil(6 / each) : 1;
+    const samples = Math.min(total - this.#samples, Math.max(least, Math.floor(FRAME_BUDGET / (this.#cost * each))));
     const time = !this.#timed && this.#samples > 0;
     if (time) this.#studio.finish();
     const start = performance.now();
     for (let i = 0; i < samples; i++) this.#studio.sample();
     if (time) {
       this.#studio.finish();
-      this.#cost = (performance.now() - start) / (samples * quickPictures);
+      this.#cost = (performance.now() - start) / (samples * each);
       this.#timed = true;
     }
     this.#samples += samples;

@@ -18,7 +18,7 @@ import type { PictureRequest, Shot } from '../src/render/page.ts';
 import type { Area } from '../src/render/studio.ts';
 import type { View } from '../src/render/views.ts';
 import { applyTransform, type Vec3 } from '../src/transform.ts';
-import { taken } from './stock.ts';
+import { asHeld, taken } from './stock.ts';
 
 /** The code that draws. What it is asked to draw is in the name of each picture, so nothing else here matters. */
 const CODE = ['headless/webp.ts', 'headless/chrome.ts', 'render', 'ldraw'];
@@ -92,7 +92,7 @@ export class SitePictures {
     const request = { shots: [{ view }], width, height, area, framed: pieces.length, page: about.page, samples: 200, lines: 0.6 };
     if (!withPile) return { pieces: [...pieces], request };
     const pile = this.pile();
-    const counts = taken(pile, pieces, this.#library);
+    const counts = taken(pile, asHeld(pieces, this.#stock.all(this.#sets).lines, this.#library), this.#library);
     const left = pile.map((l, i) => ({ ...l, count: l.count - counts[i]! })).filter((l) => l.count > 0);
     const rows = layOut(left, { boundsOf: (part) => this.shapeOf(part).bounds, valueOf: (color) => this.#library.colors.get(color)!.value, aspect, dense: true, graysBehind: true });
     const [build, table] = [this.#reach(pieces), this.#reach(rows)];

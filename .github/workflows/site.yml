@@ -59,7 +59,7 @@ jobs:
             data/site-pictures
           key: site-pictures-${{ github.sha }}
           restore-keys: site-pictures-
-      - run: npx vitest run test/unit/site.test.ts test/library/site.test.ts
+      - run: npx vitest run test/unit/site.test.ts test/browser/site
       - run: npm run site
       # Only this step sees the token.
       - run: npm run site:upload

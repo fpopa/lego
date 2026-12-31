@@ -61,6 +61,8 @@ There is one line for each part and color. Its numbers never overlap:
 
 A build may use a `similar` torso, legs or head on purpose, by naming the real piece from `from` ([`yours`](build-format.md)). It is counted against that piece's own number.
 
+LDraw draws more prints with every release, and such a piece is then `exact`, on a line of its own. `plain` in `from` names the part without the print. A build that names the piece and draws it plain stays right, whichever release was downloaded; the piece then no longer counts as an exact one for the same build. A number that the catalog itself drops is reported as missing, with the number: nothing says which piece it became.
+
 `kind` is one of `bricks`, `plates`, `tiles`, `slopes` (curved ones and wedges too), `round`, `wheels`, `windows`, `technic`, `minifigure`, `special`, and `other` for what does not go with normal bricks: Duplo, stickers, books, cases. It follows Rebrickable's part categories ([`kinds.ts`](../src/catalog/kinds.ts)).
 
 **`unmapped`** pieces cannot be placed in a build. `reason` is `sticker`, `no-shape` or `no-color`. `ldraw` is LDraw's number for the part when it has one that the downloaded library lacks. `color` is missing when LDraw does not have the color.
