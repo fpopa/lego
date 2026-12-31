@@ -1,5 +1,5 @@
 /** Pages and pictures for the tests in Chrome. */
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import { dataFolder } from '../../src/data/folder.ts';
@@ -22,8 +22,28 @@ export async function closePages(browser: Browser): Promise<void> {
 
 /** Kept in a folder of their own, so that the app never shows one made with less. */
 export function picturesIn(folder: string, library: Library): Pictures {
+  return new Pictures(library, ownFolder(folder));
+}
+
+/**
+ * For a test of the page with every piece, not of its pictures. In software they are blank: making hundreds takes every core,
+ * a browser asks for six at a time, and what the test waits for would come after them.
+ */
+export function picturesBeside(folder: string, library: Library): Pictures {
+  if (MOST === Infinity) return picturesIn(folder, library);
+  const own = ownFolder(folder);
+  const file = join(own, 'blank.png');
+  writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64'));
+  return new (class extends Pictures {
+    override of = async (): Promise<string> => file;
+    override ofPiece = async (): Promise<string> => file;
+  })(library, own);
+}
+
+/** Pictures go by the download they were made from. */
+function ownFolder(folder: string): string {
   const own = join(folder, 'drawn');
-  mkdirSync(own);
+  mkdirSync(own, { recursive: true });
   copyFileSync(join(dataFolder(), 'manifest.json'), join(own, 'manifest.json'));
-  return new Pictures(library, own);
+  return own;
 }

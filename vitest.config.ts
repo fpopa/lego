@@ -9,7 +9,7 @@ export default defineConfig({
       // The same, and draws in Chrome. Without a Mac's graphics chip one Chrome takes every core, so there they take turns, after the rest.
       {
         test: {
-          name: 'browser', include: ['test/browser/**/*.test.ts'], testTimeout: 120_000,
+          name: 'browser', include: ['test/browser/**/*.test.ts'], testTimeout: 120_000, hookTimeout: 60_000,
           ...(process.platform !== 'darwin' && { maxWorkers: 1, sequence: { groupOrder: 1 } }),
         },
       },

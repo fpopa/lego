@@ -13,7 +13,7 @@ import { TABLES } from '../../src/home/pictures.ts';
 import { Places } from '../../src/home/places.ts';
 import { placesOn } from '../../src/home/table.ts';
 import { startHome } from '../../src/server/home.ts';
-import { closePages, openPage, picturesIn } from './pages.ts';
+import { closePages, openPage, picturesBeside, picturesIn } from './pages.ts';
 
 vi.mock(import('../../src/headless/chrome.ts'), async (original) => (await import('./samples.ts')).drawsLess(await original()));
 
@@ -26,7 +26,7 @@ let server: ViteDevServer;
 beforeAll(async () => {
   mySets.put('60411-1', 2);
   mySets.put('10281-1', 1);
-  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), pictures, port: 5800, cache: 'test-pieces' });
+  server = await startHome({ library, catalog: openCatalog(), mySets, places: new Places(join(folder, 'places.json')), shelf: join(folder, 'builds'), pictures: picturesBeside(folder, library), port: 5800, cache: 'test-pieces' });
   browser = await launchChrome();
 });
 afterEach(() => closePages(browser));
