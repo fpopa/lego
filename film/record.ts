@@ -29,10 +29,10 @@ const FPS = values.draft ? 20 : 60;
 const SCALE = values.draft ? 1 : 2;
 
 // --- The film's own times, in milliseconds from the start of the shot ---
-const film = readFileSync(join(import.meta.dirname, 'on_hand.blood'), 'utf8');
+const film = readFileSync(join(import.meta.dirname, 'same_bricks.blood'), 'utf8');
 const list = (name: string): number[] => {
   const found = new RegExp(`const ${name}: \\[u32; \\d+\\] = \\[([^\\]]*)\\]`).exec(film);
-  if (!found) throw new Error(`on_hand.blood has no list ${name}`);
+  if (!found) throw new Error(`same_bricks.blood has no list ${name}`);
   return found[1]!.split(',').map((n) => Number(n.trim().replace('u32', '')));
 };
 const [CUTS, STREET_PAGE, STREET_FROM, STREET_IN, WHALE_CLICK, WHALE_IN] = ['CUTS', 'STREET_PAGE', 'STREET_FROM', 'STREET_IN', 'WHALE_CLICK', 'WHALE_IN'].map(list) as [number[], number[], number[], number[], number[], number[]];

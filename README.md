@@ -1,6 +1,6 @@
-# New builds from the LEGO sets you already have
+# Same Bricks
 
-Tell it which sets you own, and an AI agent designs something new from their pieces, with a 3D view and step-by-step instructions like the ones in the box.
+**New builds from the LEGO sets you already have.** Tell it which sets you own, and an AI agent designs something new from their pieces, with a 3D view and step-by-step instructions like the ones in the box.
 
 ![A canal street of four bright brick houses, with a cook, a painter and a rowing boat full of tulips](builds/five-and-a-half/cover.jpg)
 

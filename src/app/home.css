@@ -208,7 +208,10 @@ footer { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); font
 }
 @media (max-width: 760px) {
   :root { --side: 20px; }
-  nav { padding-block: 12px; }
+  nav { gap: 0; padding-block: 12px; }
+  nav a { padding: 10px 6px; font-size: 15px; white-space: nowrap; }
+  nav .name { margin-left: -6px; font-size: 21px; }
+  nav a:last-child { margin-right: -6px; }
   section { padding: 24px var(--side) 64px; }
   .spreads { grid-template-columns: minmax(0, 1fr); }
   .spread { padding: 32px var(--side); }
