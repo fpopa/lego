@@ -118,6 +118,7 @@ ${script && site.script !== undefined && html`<script type="module" src="${root}
     <p><a href="${repo}/issues">Leave a message on GitHub</a>: that you like a build, a question, an idea, or a mistake you found. GitHub calls it an issue. Everybody can read it, and you need an account there.</p>
     <p>The person behind ${NAME} is <a href="${OWNER.site}">${OWNER.name}</a>.</p>
   </div>
+  <p><a href="${root}made/">Made with Shotcaller</a></p>
   <p>LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this site. The builds are our own designs, not official sets.</p>
   <p>Part shapes: <a href="https://www.ldraw.org">LDraw Parts Library</a>, changed, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sets: <a href="https://rebrickable.com">Rebrickable</a>. <a href="${root}credits/">All credits</a>, also <a href="${root}credits.txt">as a file</a> · <a href="${repo}">The code</a></p>
 </footer>
@@ -154,17 +155,14 @@ export function indexPage(site: Site): Html {
       color: first.about.page,
     },
     html`<section class="opening-scene">
-  <picture>
-    <source media="${PHONE}" srcset="${srcset(site, 'opening-tall', WIDTHS.openingTall)}" sizes="100vw" width="${SIZES.openingTall[0]}" height="${SIZES.openingTall[1]}">
-    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, made of ${figures(first.pieces)} pieces.${site.pile ? ' Behind it, in rows by color, lie all the pieces it left over.' : ''}`, 'max(100vw, 150vh)', { late: false })}
-  </picture>
+  ${openingPicture(site)}
   <div class="words">
     <h1>New builds from the bricks you already have</h1>
     <p class="lead">${NAME} counts the pieces in your LEGO sets. AI agents design something new from exactly those, a program checks that it can be built, and you get instructions for every step.</p>
     <div class="acts"><a class="go" href="#builds">See the ${counted(builds.length, 'build')}</a><a class="outline" href="#yours">Use your own sets</a></div>
     <p class="apart">A personal project, not affiliated with the LEGO Group.</p>
   </div>
-  <p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(pieces, 'piece')}.${site.pile && ' The rest is behind it.'}</p>
+  ${openingTag(site)}
 </section>
 
 <section class="cards" id="builds" aria-label="The builds"><ul>${[...others.filter(isLead), ...others.filter((b) => !isLead(b)), first].map((b) => card(site, b))}</ul></section>
@@ -188,6 +186,21 @@ export function indexPage(site: Site): Html {
   <p class="acts"><a class="go" href="${repo}/blob/main/docs/make-your-own.md">Read the guide</a></p>
 </section>`,
   );
+}
+
+/** The largest build in front of all the pieces it left over, from edge to edge. */
+export function openingPicture(site: Site): Html {
+  const [first] = site.builds as [SiteBuild, ...SiteBuild[]];
+  return html`<picture>
+    <source media="${PHONE}" srcset="${srcset(site, 'opening-tall', WIDTHS.openingTall)}" sizes="100vw" width="${SIZES.openingTall[0]}" height="${SIZES.openingTall[1]}">
+    ${image(site, 'opening', WIDTHS.opening, SIZES.opening, `${first.title}, made of ${figures(first.pieces)} pieces.${site.pile ? ' Behind it, in rows by color, lie all the pieces it left over.' : ''}`, 'max(100vw, 150vh)', { late: false })}
+  </picture>`;
+}
+
+/** What is to be seen there. */
+export function openingTag(site: Site): Html {
+  const [first] = site.builds as [SiteBuild, ...SiteBuild[]];
+  return html`<p class="tag"><a href="${site.root}builds/${first.name}/">${first.title}</a>: ${figures(first.pieces)} of ${amount(site.pieces, 'piece')}.${site.pile && ' The rest is behind it.'}</p>`;
 }
 
 /** One build among all: its picture, what it is in a sentence, and the ways in. */
@@ -282,7 +295,7 @@ function share(site: Site, { pieces, colors }: SiteBuild): Html {
   </div>`;
 }
 
-function photo(site: Site, b: SiteBuild, name: string, alt: string, sizes: string, late = true): Html {
+export function photo(site: Site, b: SiteBuild, name: string, alt: string, sizes: string, late = true): Html {
   return image(site, `${b.name}-${name}`, WIDTHS.photo, SIZES.photo, alt, sizes, { late, kind: 'build' });
 }
 

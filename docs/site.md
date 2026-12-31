@@ -13,6 +13,7 @@ It shows what this project is. The first page is short, to be taken in within a 
 | `/builds/<name>/` | The story, more pictures, how it grows, its colors, the boxes to open. `steps` below it is the viewer |
 | `/sets/` | A list of the sets, without pictures of them, and all of their pieces on one table, where a build lights up what it takes |
 | `/how/` | The five steps in full, the five rules each broken on purpose, a build as it grows |
+| `/made/` | How the project was made with Shotcaller: the numbers, one day as two bars, what the agents did and what the owner decided. Only the footer leads to it |
 | `/credits/` | The attribution in full, as in `credits.txt`. Every page links to both |
 
 ![On a laptop: the opening, the builds, the pieces that the tug takes, the five rules](images/site-laptop.jpg)
@@ -25,6 +26,7 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | File | What it is |
 |---|---|
 | `pages.ts` | The pages, from data to HTML, with their text. The sentence of a build is `short` in its `about.json` ([home.md](home.md)) |
+| `made.ts` | The page `/made/`, with its text. Its times and numbers are the owner's and end when the site was ready: they don't grow with the builds |
 | `set-pages.ts` | The page of each set, with `SET_PAGES` |
 | `choose.ts` | The script of the switches, with `SET_PAGES`; `choice.ts` is its arithmetic |
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
