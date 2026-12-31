@@ -1,0 +1,395 @@
+/// On Hand. The bricks you already have become something new: a short film about lego.filippopa.com.
+///
+/// What it shows are recordings of the real site, made by `film/record.ts`, which reads the times of
+/// the clicks and of the steps from the lists below. Two shapes from this one source, by the
+/// variable SHAPE: "wide" is 1920 x 1080, "tall" is 1080 x 1350. All positions here are pixels of
+/// the finished film; `at` and `px` turn them into the canvas's points.
+namespace bloodshot.on_hand
+
+// Milliseconds. Where the shots begin, and the end.
+priv const CUTS: [u32; 7] = [0u32, 4500u32, 9500u32, 11000u32, 12750u32, 17250u32, 20750u32]
+
+// The street, from the start of its shot: which page of the instructions, from when, and when its pieces are in.
+priv const STREET_PAGE: [u32; 10] = [6u32, 12u32, 17u32, 22u32, 27u32, 31u32, 61u32, 87u32, 120u32, 152u32]
+priv const STREET_FROM: [u32; 10] = [0u32, 375u32, 750u32, 1050u32, 1300u32, 1500u32, 1700u32, 2250u32, 2750u32, 3125u32]
+priv const STREET_IN: [u32; 10] = [0u32, 625u32, 950u32, 1220u32, 1440u32, 1640u32, 2250u32, 2750u32, 3125u32, 3375u32]
+// Then the viewer's 3D view, with every piece in.
+priv const STREET_DONE: [u32; 1] = [3560u32]
+
+// The whale, from the start of its shot: the page it opens on, the clicks on Next, and when the pieces of each are in.
+// Then the cut to the 3D view, and the turn from and to.
+priv const WHALE_PAGE: [u32; 1] = [84u32]
+priv const WHALE_CLICK: [u32; 3] = [450u32, 950u32, 1450u32]
+priv const WHALE_IN: [u32; 3] = [780u32, 1280u32, 1900u32]
+priv const WHALE_TURN: [u32; 3] = [2250u32, 2350u32, 4450u32]
+
+// The builds: when the next rows come.
+priv const NINE_TALL: [u32; 2] = [600u32, 1175u32]
+priv const NINE_WIDE: [u32; 1] = [875u32]
+
+// The page of the sets: the click, and how long the page takes to pale.
+priv const PICK: u32 = 2500u32
+priv const PALE: u32 = 350u32
+
+priv const SERIF: u8 = 16u8
+priv const SANS: u8 = 17u8
+priv const INK: ui.Color = ui.Color.srgb(22u8, 34u8, 44u8, 1.0)
+priv const TABLE: ui.Color = ui.Color.srgb(239u8, 241u8, 242u8, 1.0)
+priv const YELLOW: ui.Color = ui.Color.srgb(243u8, 208u8, 138u8, 1.0)
+
+priv const ALL: u32 = 1u32
+priv const PICKED: u32 = 2u32
+priv const HOME: u32 = 3u32
+priv const NINE: u32 = 4u32
+priv const AROUND: u32 = 5u32
+priv const COVER: u32 = 6u32
+priv const POINTER: u32 = 7u32
+
+priv fn px(v: f32) -> f32 { v * 0.5 }
+priv fn at(x: f32, y: f32, w: f32, h: f32) -> ui.Rect { ui.Rect.new(x * 0.5, y * 0.5, w * 0.5, h * 0.5) }
+priv fn mix(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+/// From 0 to 1 between two times in milliseconds.
+priv fn span(t: u64, from: u32, to: u32) -> f32 { bloodshot.ramp(t, bloodshot.ms(from.to_u64()), bloodshot.ms((to - from).to_u64())) }
+/// Leaves softly and arrives softly.
+priv fn glide(u: f32) -> f32 { u * u * u * (u * (u * 6.0 - 15.0) + 10.0) }
+/// Leaves and arrives softly, and goes at one speed in between: the slowest that anything can go this far in this time.
+priv fn steady(u: f32) -> f32 {
+    let (r, v): (f32, f32) = (0.25, 1.0 / 0.75)
+    if u < r { v * u * u * 0.5 / r } else if u > 1.0 - r { 1.0 - v * (1.0 - u) * (1.0 - u) * 0.5 / r } else { v * (u - r * 0.5) }
+}
+/// Fast at first, then a long rest.
+priv fn arrive(u: f32) -> f32 { let r = 1.0 - u; 1.0 - r * r * r * r }
+
+pub struct OnHand {
+    pub street: bloodshot.VideoPlate
+    pub whale: bloodshot.VideoPlate
+    pub tall: bool
+    /// The site's two typefaces, measured.
+    pub serif: bloodshot.FaceTable
+    pub sans: bloodshot.FaceTable
+}
+
+/// The page of the sets as a camera sees it: pixels of the film for one of the page's, and where its corner is.
+@derive(Copy)
+priv struct Look { k: f32, x: f32, y: f32 }
+
+/// `f` times as near, with one point of the film staying where it is.
+priv fn Look.nearer(l: Look, f: f32, cx: f32, cy: f32) -> Look { Look { k: l.k * f, x: cx + (l.x - cx) * f, y: cy + (l.y - cy) * f } }
+
+impl bloodshot.Painter for OnHand {
+    fn draw(film: OnHand, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let shot: u64 = 0
+        for i in 1..6u64 { if t >= bloodshot.ms(CUTS[i].to_u64()) { shot = i } }
+        let s = t - bloodshot.ms(CUTS[shot].to_u64())
+        let root = v.style(ui.Style { bg: .Some(if shot >= 4 { YELLOW } else { TABLE }) })
+        v.stack("root", ui.Box { style: root, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            if shot == 0 { film.pile(s, mut stage, mut v) }
+            if shot == 1 { film.grow(s, mut stage, mut v) }
+            if shot == 2 { film.home(s, mut stage, mut v) }
+            if shot == 3 { film.nine(s, mut stage, mut v) }
+            if shot == 4 { film.open(s, mut stage, mut v) }
+            if shot == 5 { film.end(s, mut stage, mut v) }
+        }
+    }
+}
+
+/// A picture that runs past the edges on purpose. `key` is its name.
+priv fn show(mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, slot: u32, on: ui.Rect, clip: ui.Rect, alpha: f32) {
+    let g = stage.place_bleed(mut v, key, on.x, on.y, on.w, on.h)
+    v.end(move g)
+    stage.image_clipped(slot, on, clip, alpha, false)
+}
+
+/// The recorded frame for this frame of the film. The shutter opens several times in one, and must see the same picture each time.
+priv fn frame_of(t: u64) -> u64 { (t + 6000000) * 60 / 1000000000 * 1000000000 / 60 + 2000000 }
+
+/// One line of the film. It comes up into its place and stays; `out` of 0 is there, 1 is gone.
+priv fn OnHand.line(film: OnHand, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, text: str, x: f32, y: f32, size: f32, shown: f32, out: f32) {
+    let u = arrive(shown) * (1.0 - out)
+    if u <= 0.004 { return }
+    let ink = ui.Color.srgb(22u8, 34u8, 44u8, u)
+    let rise = (1.0 - arrive(shown)) * 34.0 + out * 20.0
+    film.serif.draw_text(mut v, mut stage, key, text, px(x), px(y + rise), px(size), ink, 1.0, 0)
+}
+
+priv fn OnHand.small(film: OnHand, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, text: str, x: f32, y: f32, size: f32, shown: f32) {
+    if shown <= 0.004 { return }
+    film.sans.draw_text(mut v, mut stage, key, text, px(x), px(y), px(size), ui.Color.srgb(22u8, 34u8, 44u8, shown), 1.0, 0)
+}
+
+/// 1 and 2: the pile, the page that it is on, and the pieces of one build.
+priv fn OnHand.pile(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    // The page's own measures, as film/record.ts says them.
+    let (w, h, table, pill_x, pill_y): (f32, f32, f32, f32, f32) = if film.tall { (540.0, 1242.77, 412.0, 372.0, 46.0) } else { (1600.0, 938.02, 282.47, 380.0, 181.0) }
+    let page = if film.tall { Look { k: 2.0, x: 0.0, y: 0.0 } } else { Look { k: 1.2, x: 0.0, y: 0.0 } }
+    // How near the camera is to the page while the pointer is on it. Rows of small pieces must not race over the screen, or they flash.
+    let look = if film.tall {
+        page.nearer(1.02 - 0.02 * glide(span(t, 900u32, 2100u32)) + 0.03 * glide(span(t, PICK + 250u32, PICK + 900u32)), 540.0, 330.0)
+    } else {
+        // One move, back and in again around the middle of the pile, so that it hardly travels.
+        page.nearer(1.0 + 0.45 * (1.0 - steady(span(t, 0u32, 2300u32))) + 0.35 * steady(span(t, PICK + 330u32, 4000u32)), 960.0, 700.0)
+    }
+    let (full_w, full_h): (f32, f32) = if film.tall { (1080.0, 1350.0) } else { (1920.0, 1080.0) }
+    let frame = at(0.0, 0.0, full_w, full_h)
+    let on = at(look.x, look.y, w * look.k, h * look.k)
+    let pale = span(t, PICK, PICK + PALE)
+    if film.tall {
+        // On this page the pile is too low to stay in place, so near and far melt into each other.
+        let there = glide(span(t, 1150u32, 1650u32)) * (1.0 - glide(span(t, PICK + 330u32, PICK + 780u32)))
+        let near = Look { k: 2.78, x: -210.0, y: 330.0 - table * 2.78 }
+        let close = if t < bloodshot.ms(PICK.to_u64()) { near.nearer(1.05 - 0.05 * span(t, 0u32, 1700u32), 540.0, 330.0) } else { near.nearer(1.0 + 0.03 * span(t, 2800u32, 4500u32), 540.0, 330.0) }
+        if there < 0.999 {
+            show(mut stage, mut v, "near", if t < bloodshot.ms(PICK.to_u64()) { ALL } else { PICKED }, at(close.x, close.y, w * close.k, h * close.k), at(0.0, 330.0, full_w, full_h - 330.0), 1.0)
+        }
+        if there > 0.001 {
+            show(mut stage, mut v, "page", ALL, on, frame, there)
+            show(mut stage, mut v, "page-taken", PICKED, on, frame, there * pale)
+        }
+    } else {
+        // The words have the ground to themselves while the pile is near, so the page around it comes and goes.
+        let edge = std.num.max(0.0, std.num.min(look.y + table * look.k, full_h))
+        let pile = at(0.0, edge, full_w, full_h - edge)
+        let page_top = at(0.0, 0.0, full_w, edge)
+        let seen = span(t, 1420u32, 1800u32) * (1.0 - span(t, PICK + 330u32, PICK + 650u32))
+        show(mut stage, mut v, "pile", ALL, on, pile, 1.0)
+        show(mut stage, mut v, "taken", PICKED, on, pile, pale)
+        show(mut stage, mut v, "page", ALL, on, page_top, seen)
+        show(mut stage, mut v, "page-taken", PICKED, on, page_top, seen * pale)
+    }
+
+    let move_in = arrive(span(t, 1900u32, PICK - 60u32))
+    let press = 1.0 - 0.14 * bloodshot.flash(t, bloodshot.ms((PICK - 50u32).to_u64()), bloodshot.ms(170))
+    let size = (if film.tall { 58.0 } else { 46.0 }) * press
+    let tip_x = look.x + pill_x * look.k + (1.0 - move_in) * 220.0
+    let tip_y = look.y + pill_y * look.k + (1.0 - move_in) * 260.0
+    let there = span(t, 1900u32, 2020u32) * (1.0 - span(t, PICK + 330u32, PICK + 520u32))
+    show(mut stage, mut v, "pointer", POINTER, at(tip_x, tip_y, size, size * 1.25), frame, there)
+
+    let gone = glide(span(t, 1230u32, 1420u32))
+    let taken = span(t, PICK + 750u32, PICK + 1150u32)
+    if film.tall {
+        film.line(mut stage, mut v, "have-1", "The bricks you", 60.0, 56.0, 118.0, 1.0, gone)
+        film.line(mut stage, mut v, "have-2", "already have", 60.0, 179.0, 118.0, 1.0, gone)
+        film.line(mut stage, mut v, "840", "840 of them", 60.0, 56.0, 118.0, taken, 0.0)
+    } else {
+        film.line(mut stage, mut v, "have", "The bricks you already have", 96.0, 40.0, 118.0, 1.0, gone)
+        film.line(mut stage, mut v, "840", "840 of them", 96.0, 40.0, 118.0, taken, 0.0)
+    }
+}
+
+/// 3: the street, page by page, to the end.
+priv fn OnHand.grow(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    stage.video(film.street, frame_of(t), if film.tall { at(0.0, 0.0, 1080.0, 1350.0) } else { at(0.0, 0.0, 1920.0, 1080.0) }, 1.0)
+    let a = span(t, 100u32, 550u32)
+    let b = span(t, 180u32, 630u32)
+    let c = span(t, 260u32, 710u32)
+    let page = STREET_PAGE[0]
+    // The number changes with the picture, not in the middle of a frame.
+    let now = frame_of(t)
+    for i in 1..10u64 { if now >= bloodshot.ms(STREET_FROM[i].to_u64()) { page = STREET_PAGE[i] } }
+    if now >= bloodshot.ms(STREET_DONE[0].to_u64()) { page = 166u32 }
+    let number = 2.0 * film.serif.advance("$page", px(150.0))
+    if film.tall {
+        film.line(mut stage, mut v, "new-1", "become", 60.0, 48.0, 104.0, a, 0.0)
+        film.line(mut stage, mut v, "new-2", "something new", 60.0, 156.0, 104.0, b, 0.0)
+        film.line(mut stage, mut v, "page", "$page", 60.0, 1130.0, 150.0, 1.0, 0.0)
+        film.small(mut stage, mut v, "of", "of 166 steps", 60.0 + number + 18.0, 1222.0, 38.0, 1.0)
+    } else {
+        film.line(mut stage, mut v, "new-1", "become", 96.0, 92.0, 104.0, a, 0.0)
+        film.line(mut stage, mut v, "new-2", "something", 96.0, 200.0, 104.0, b, 0.0)
+        film.line(mut stage, mut v, "new-3", "new", 96.0, 308.0, 104.0, c, 0.0)
+        film.line(mut stage, mut v, "page", "$page", 96.0, 846.0, 150.0, 1.0, 0.0)
+        film.small(mut stage, mut v, "of", "of 166 steps", 96.0 + number + 18.0, 942.0, 36.0, 1.0)
+    }
+}
+
+/// 4: the first page of the site, as it is.
+priv fn OnHand.home(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = 1.0 + 0.03 * span(t, 0u32, 1500u32)
+    let (w, h): (f32, f32) = if film.tall { (1080.0, 1350.0) } else { (1920.0, 1080.0) }
+    show(mut stage, mut v, "home", HOME, at((w - w * f) * 0.5, (h - h * f) * 0.4, w * f, h * f), at(0.0, 0.0, w, h), 1.0)
+}
+
+/// 5: the builds, row by row. By cuts: a scroll this fast makes the lines of text flash.
+priv fn OnHand.nine(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let now = frame_of(t)
+    if film.tall {
+        let h: f32 = 1080.0 / 820.0 * 2835.5
+        // Two rows, two rows, and the last one.
+        let down = if now < bloodshot.ms(NINE_TALL[0].to_u64()) { 0.0 } else if now < bloodshot.ms(NINE_TALL[1].to_u64()) { h * 0.4 - 40.0 } else { h - 1120.0 - 124.0 }
+        show(mut stage, mut v, "nine", NINE, at(0.0, 230.0 - down - 50.0 * span(t, 0u32, 1750u32), 1080.0, h), at(0.0, 230.0, 1080.0, 1120.0), 1.0)
+        film.line(mut stage, mut v, "nine", "Nine new builds", 60.0, 56.0, 118.0, span(t, 0u32, 350u32), 0.0)
+    } else {
+        let h: f32 = 1230.0 / 1440.0 * 1818.97
+        let down = if now < bloodshot.ms(NINE_WIDE[0].to_u64()) { 0.0 } else { h - 1080.0 - 60.0 }
+        show(mut stage, mut v, "nine", NINE, at(690.0, 0.0 - down - 60.0 * span(t, 0u32, 1750u32), 1230.0, h), at(690.0, 0.0, 1230.0, 1080.0), 1.0)
+        film.line(mut stage, mut v, "nine-1", "Nine", 96.0, 374.0, 104.0, span(t, 0u32, 350u32), 0.0)
+        film.line(mut stage, mut v, "nine-2", "new", 96.0, 482.0, 104.0, span(t, 60u32, 410u32), 0.0)
+        film.line(mut stage, mut v, "nine-3", "builds", 96.0, 590.0, 104.0, span(t, 120u32, 470u32), 0.0)
+    }
+}
+
+/// 6 and 7: one build opened, its instructions, and turned around.
+priv fn OnHand.open(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let turn = WHALE_TURN[0]
+    let gone = glide(span(t, turn - 150u32, turn))
+    let a = span(t, 0u32, 400u32)
+    let b = span(t, turn, turn + 350u32)
+    if film.tall {
+        stage.video(film.whale, frame_of(t), at(30.0, 292.0, 1020.0, 1058.0), 1.0)
+        stage.image(AROUND, at(0.0, 0.0, 1080.0, 1350.0), 1.0)
+        film.line(mut stage, mut v, "every-1", "Instructions for", 60.0, 38.0, 104.0, a, gone)
+        film.line(mut stage, mut v, "every-2", "every step", 60.0, 146.0, 104.0, a, gone)
+        film.line(mut stage, mut v, "turn", "Turn it around", 60.0, 92.0, 104.0, b, 0.0)
+    } else {
+        stage.video(film.whale, frame_of(t), at(720.0, 176.0, 1160.0, 728.0), 1.0)
+        stage.image(AROUND, at(0.0, 0.0, 1920.0, 1080.0), 1.0)
+        film.line(mut stage, mut v, "every-1", "Instructions", 80.0, 384.0, 96.0, a, gone)
+        film.line(mut stage, mut v, "every-2", "for every", 80.0, 484.0, 96.0, a, gone)
+        film.line(mut stage, mut v, "every-3", "step", 80.0, 584.0, 96.0, a, gone)
+        film.line(mut stage, mut v, "turn-1", "Turn it", 80.0, 434.0, 96.0, b, 0.0)
+        film.line(mut stage, mut v, "turn-2", "around", 80.0, 534.0, 96.0, b, 0.0)
+    }
+}
+
+/// 8: whose it is, and where.
+priv fn OnHand.end(film: OnHand, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    // Comes to rest at once, and then stands.
+    let f = 1.05 - 0.05 * arrive(span(t, 0u32, 900u32))
+    let name = span(t, 80u32, 520u32)
+    let where = span(t, 260u32, 560u32)
+    let one = "A personal project, not affiliated with the LEGO Group"
+    let two = "Part shapes: LDraw Parts Library, CC BY 4.0"
+    if film.tall {
+        show(mut stage, mut v, "cover", COVER, at(540.0 - 540.0 * f, 430.0 - 405.0 * f, 1080.0 * f, 810.0 * f), at(0.0, 0.0, 1080.0, 1350.0), 1.0)
+        film.line(mut stage, mut v, "name", "On hand", 60.0, 850.0, 170.0, name, 0.0)
+        film.small(mut stage, mut v, "where", "lego.filippopa.com", 66.0, 1060.0, 56.0, where)
+        film.small(mut stage, mut v, "small-1", one, 66.0, 1226.0, 25.0, 1.0)
+        film.small(mut stage, mut v, "small-2", two, 66.0, 1262.0, 25.0, 1.0)
+    } else {
+        show(mut stage, mut v, "cover", COVER, at(1390.0 - 540.0 * f, 530.0 - 405.0 * f, 1080.0 * f, 810.0 * f), at(0.0, 0.0, 1920.0, 1080.0), 1.0)
+        film.line(mut stage, mut v, "name", "On hand", 96.0, 360.0, 170.0, name, 0.0)
+        film.small(mut stage, mut v, "where", "lego.filippopa.com", 104.0, 575.0, 52.0, where)
+        film.small(mut stage, mut v, "small-1", one, 104.0, 930.0, 25.0, 1.0)
+        film.small(mut stage, mut v, "small-2", two, 104.0, 966.0, 25.0, 1.0)
+    }
+}
+
+// --- Sound ---
+
+priv fn ns(shot: u64, ms: u32) -> u64 { bloodshot.ms((CUTS[shot] + ms).to_u64()) }
+
+/// A brick that goes onto another: short, dry, a little lower the larger it is.
+priv fn click(mut tr: audio.sfx.Track, when: u64, hz: f64, pan: f32, gain: f64) {
+    tr.strike(when, audio.sfx.ModalMaterial.Wood, hz, 46.0, 0.7, pan, gain)
+    tr.tap(when, hz * 0.5, 0.4, 38.0, 0.35, pan, gain * 0.7)
+}
+
+priv fn note(mut score: audio.Score, when: u64, midi: f32, vel: f32) {
+    score.string_pluck(audio.PluckSpec.nylon_guitar(when, midi, vel))
+}
+
+/// Few sounds, each with a cause in the picture, and under them a phrase with much room in it.
+priv fn sound(path: str, tall: bool) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let length = bloodshot.ms(CUTS[6].to_u64())
+    let score = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), length)
+    // The bricks: an open fifth, and its answer when the 840 are left.
+    note(mut score, bloodshot.ms(80), 50.0, 0.62)
+    note(mut score, bloodshot.ms(500), 57.0, 0.5)
+    note(mut score, bloodshot.ms(1000), 62.0, 0.46)
+    note(mut score, ns(0, PICK + 750u32), 57.0, 0.5)
+    note(mut score, ns(0, PICK + 1250u32), 64.0, 0.42)
+    // The street: every house brings the next note up.
+    note(mut score, ns(1, 0u32), 50.0, 0.6)
+    let houses: [f32; 4] = [57.0, 62.0, 66.0, 69.0]
+    for i in 0..4u64 { note(mut score, ns(1, STREET_IN[6 + i]), houses[i], 0.56) }
+    note(mut score, ns(1, 4000u32), 74.0, 0.5)
+    note(mut score, ns(2, 0u32), 55.0, 0.6)
+    note(mut score, ns(2, 750u32), 62.0, 0.42)
+    note(mut score, ns(3, 0u32), 57.0, 0.56)
+    if tall {
+        note(mut score, ns(3, NINE_TALL[0]), 64.0, 0.42)
+        note(mut score, ns(3, NINE_TALL[1]), 66.0, 0.42)
+    } else { note(mut score, ns(3, NINE_WIDE[0]), 64.0, 0.42) }
+    note(mut score, ns(4, 0u32), 52.0, 0.5)
+    // Nothing from the turn on, until the name is there.
+    note(mut score, ns(5, 0u32), 50.0, 0.7)
+    note(mut score, ns(5, 125u32), 57.0, 0.55)
+    note(mut score, ns(5, 250u32), 66.0, 0.55)
+    note(mut score, ns(5, 500u32), 74.0, 0.5)
+    let track = audio.sfx.Track.new(length, 48000u32)
+    track.mix_buffer(score.bounce_raw(audio.KitBank.empty()), 0, -3.0)
+    track.mouse_click(ns(0, PICK), -0.3, 0.5)
+    for i in 1..10u64 {
+        let house = i >= 6
+        click(mut track, ns(1, STREET_IN[i]), if house { 300.0 - 14.0 * (i - 6).to_f64() } else { 520.0 + 24.0 * i.to_f64() }, 0.15, if house { 0.62 } else { 0.26 })
+    }
+    for i in 0..3u64 {
+        track.mouse_click(ns(4, WHALE_CLICK[i]), 0.35, 0.42)
+        // The last piece is the whale itself, and heavier.
+        click(mut track, ns(4, WHALE_IN[i]), if i == 2 { 280.0 } else { 400.0 + 24.0 * i.to_f64() }, 0.25, if i == 2 { 0.5 } else { 0.32 })
+    }
+    bloodshot.write_wav_i16(path, track.master_clean(-18.0, -2.0))?
+}
+
+// --- The film ---
+
+priv fn face(path: str, slot: u8) -> bloodshot.FaceTable needs { bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(path, slot)
+    if bloodshot.FaceTable.measure(slot) is .Some(table) { return table }
+    fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read the typeface '$path'")
+}
+
+priv fn scene(street: bloodshot.VideoPlate, whale: bloodshot.VideoPlate, shape: str) -> bloodshot.Scene<OnHand> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let tall = shape == "tall"
+    let serif = face("on_hand/young-serif.ttf", SERIF)?
+    let sans = face("on_hand/figtree.ttf", SANS)?
+    let wav = "target/on_hand-${shape}.wav"
+    sound(wav, shape == "tall")?
+    let seq = bloodshot.Seq.new()
+    let names: [str; 6] = ["Pile", "Street", "Home", "Nine", "Whale", "End"]
+    let cuts: Vec<u64> = []
+    for i in 0..6u64 {
+        let _ = seq.beat(names[i])
+        if i > 0 { cuts.push(bloodshot.ms(CUTS[i].to_u64())) }
+        seq.seek(bloodshot.ms(CUTS[i + 1].to_u64()))
+    }
+    bloodshot.Scene<OnHand> {
+        title: "On Hand", duration_ns: bloodshot.ms(CUTS[6].to_u64()), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { shutter_samples: bloodshot.SubSamples(8u8), ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: OnHand { street, whale, tall, serif, sans }
+        cuts
+        audio: [bloodshot.AudioClip.single(wav)]
+        fonts: [bloodshot.FontSpec { slot: SERIF, spec: "on_hand/young-serif.ttf" }, bloodshot.FontSpec { slot: SANS, spec: "on_hand/figtree.ttf" }]
+        images: [
+            bloodshot.ImageSpec { slot: ALL, path: "on_hand/${shape}-all.png" }
+            bloodshot.ImageSpec { slot: PICKED, path: "on_hand/${shape}-picked.png" }
+            bloodshot.ImageSpec { slot: HOME, path: "on_hand/${shape}-home.png" }
+            bloodshot.ImageSpec { slot: NINE, path: "on_hand/${shape}-nine.png" }
+            bloodshot.ImageSpec { slot: AROUND, path: "on_hand/${shape}-around.png" }
+            bloodshot.ImageSpec { slot: COVER, path: "on_hand/cover.png" }
+            bloodshot.ImageSpec { slot: POINTER, path: "on_hand/pointer.png" }
+        ]
+    }
+}
+
+priv fn film() -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock, ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let shape = std.sys.Env.var("SHAPE") ?? "wide"
+    let street = try { bloodshot.VideoSource.open("on_hand/${shape}-street.mp4")? } catch {
+        e => { std.sys.Stdio.eprintln("On Hand: ${e.detail}"); return 1u8 }
+    }
+    let whale = try { bloodshot.VideoSource.open("on_hand/${shape}-whale.mp4")? } catch {
+        e => { std.sys.Stdio.eprintln("On Hand: ${e.detail}"); street.close(); return 1u8 }
+    }
+    let code = try { bloodshot.run_cli(scene(street.plate(), whale.plate(), shape)?) } catch {
+        e => { std.sys.Stdio.eprintln("On Hand: ${e.detail}"); 1u8 }
+    }
+    street.close()
+    whale.close()
+    code
+}
+
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { film() } }

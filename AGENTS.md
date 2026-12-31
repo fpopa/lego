@@ -49,6 +49,7 @@ These fill `data/`, which git ignores: the part library, and the catalog of sets
 | `src/look/` | What judges keep naming: what is seen from each side (`view.ts`), the measures, the picture that marks them. Without a browser. Described in `docs/look.md` |
 | `src/headless/` | Running `src/render` in the installed Chrome, and writing PNG files |
 | `site/` | The showcase page: `pages.ts` is its text, `export.ts` writes the files, `settings.ts` has its address. Node only, but for the style. Described in `docs/site.md` |
+| `film/` | The source of the film that shows the website, made with Bloodshot, and how to make it again. Described in `film/README.md` |
 | `src/transform.ts` | Vectors, matrices, placements |
 | `src/cli/` | One file per command |
 | `test/unit/` | Rules, on small hand-written inputs |
