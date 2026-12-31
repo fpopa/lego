@@ -16,5 +16,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "designs", "site", "test", "*.ts"]
+  "include": ["src", "designs", "site", "film", "test", "*.ts"]
 }
