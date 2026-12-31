@@ -28,6 +28,7 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `pages.ts` | The pages, from data to HTML, with their text. The sentence of a build is `short` in its `about.json` ([home.md](home.md)) |
 | `made.ts` | The page `/made/`, with its text. Its times and numbers are the owner's and end when the site was ready: they don't grow with the builds |
 | `set-pages.ts` | The page of each set, with `SET_PAGES` |
+| `visits.ts` | The script that counts the visits; `posthog.ts` has the key and the address it sends to |
 | `choose.ts` | The script of the switches, with `SET_PAGES`; `choice.ts` is its arithmetic |
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
 | `site.css` | What the page has beyond the style of [the home](home.md), which it takes over |
@@ -41,6 +42,23 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `wrangler.jsonc` | For Cloudflare: static files, without a Worker |
 
 Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it and comes last below, and `LEAD` in `settings.ts` names the one that comes first there. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. The site says that builds are judged and gives no scores: they are in `about.json` (`judged`) and in the docs. It may not suggest that a build reached the level of official sets. The Day Shift is kept off it, because the room for its sky to turn is calculated only ([day-shift.md](day-shift.md)). Nothing on the site may say or suggest that somebody built one with real bricks: nobody has.
+
+## What is counted
+
+[PostHog](https://eu.posthog.com/project/428464) (EU cloud) counts the visits; `visits.ts` sends them. These are all the events:
+
+| Event | When | Its own properties |
+|---|---|---|
+| `$pageview` | A page is opened, also the steps of a build and the page for an address that does not exist. Going from step to step is not another one | PostHog's own: `$referring_domain` (where from), `utm_source` and the like, `$pathname` |
+| `link opened` | A link to the code on GitHub is opened, by click, middle click or keyboard: the repo, the guide, or the messages | `link`: its address, such as `github.com/fpopa/lego` |
+
+PostHog adds the browser, the system, the language, the time zone, the size of the screen and the page's address to each of them.
+
+- No cookies, and nothing stays in the browser, so there is no banner. PostHog tells visitors apart by a hash that changes every day: somebody who comes back tomorrow counts as a new visitor. The project needs "Cookieless server hash mode" switched on, or PostHog drops everything.
+- `$referring_domain` is known for the first page of a visit only. The pages tell nobody where a reader comes from, not even each other (`Referrer-Policy` in `_headers`), so the later ones say `$direct`.
+- Events go out only at the host of `ADDRESS`, never from `npm run site -- --serve` or a test. The tests open the pages as if they were there, and answer in PostHog's place.
+- **What it adds:** 1 kB zipped to every page. At the site's own address the browser then fetches PostHog's library, 63 kB zipped, once for all pages. That happens after the page is shown, and it is a file of the site like the others.
+- Somebody who leaves before that, or who blocks PostHog, is not counted. Nothing else changes for them.
 
 ## Another address
 
@@ -82,10 +100,10 @@ Set the secrets only when the repo is public: Macs are free for public repos, an
 
 - **The viewer is the app's own** ([app.md](app.md)). `export.ts` takes `src/app/index.html`, bundles `src/app/main.ts` and marks the page with `data-where="site"`, which turns off what needs a server: there is nobody to tell the step to.
 - **Small shapes.** `src/render/compact.ts` rounds places to 0.02 LDU and directions to about half a degree and stores differences, which zip well: about 13 MB for a build become 0.4 to 0.5. The file is zipped already, since Cloudflare does not zip files of its type, and the browser unzips it.
-- **3D only when wanted.** The page of a build has no script at all, and those of the sets need none: a piece is a `<details>`, and a build lights up its pieces by CSS. With `SET_PAGES`, the page of the sets has one of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
-- **Switching sets off** happens in the browser, and is kept there in `localStorage`; nothing is sent. With the first switch it loads `sets/choice.json`, which has what each set gives and each build needs, and the outlines of all pieces on the table, about 90 kB zipped. The page counts as the checker does: exact pieces apart from the real ones that a build names. A test compares the two for many choices of sets.
+- **3D only when wanted.** No page but the viewer needs a script: the one on all of them only [counts the visits](#what-is-counted). On the pages of the sets a piece is a `<details>`, and a build lights up its pieces by CSS. With `SET_PAGES`, the page of the sets has another of 5 kB, for the switches. The pile lights up by CSS: the picture lies there twice, and an SVG with the outlines of the pieces that a build takes masks the upper one.
+- **Switching sets off** happens in the browser, and is kept there in `localStorage`; what is switched is not sent. With the first switch it loads `sets/choice.json`, which has what each set gives and each build needs, and the outlines of all pieces on the table, about 90 kB zipped. The page counts as the checker does: exact pieces apart from the real ones that a build names. A test compares the two for many choices of sets.
 - **A page for every set.** Each kind of piece has one picture for all of them, so a second set loads only what is new. "Can use" counts the pieces of one box that a build needs; the same pieces may also come from another set.
 - **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, and the pile; no picture shows a single set. `PILE = false` takes the pile away too: behind the build in the opening, on the first page and on the page of the sets. `true` brings back the switches and the pages described above.
-- **Nothing from elsewhere.** `_headers` has a Content-Security-Policy that lets a browser load files from the page's own host only. The fonts are among the files.
+- **Nothing from elsewhere.** `_headers` has a Content-Security-Policy that lets a browser load files from the page's own host only, and send only there and to PostHog. The fonts are among the files.
 - **Pictures** are kept in `site-pictures/` in the data folder, which can be deleted at any time. The first export takes about three minutes, later ones seconds.
-- **The tests** (`test/library/site.test.ts`) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome.
+- **The tests** (`test/browser/site.test.ts` and the files beside it) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome. They also check what is counted, and that nothing is at another address.

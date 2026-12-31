@@ -29,6 +29,7 @@ import { credits } from './credits.ts';
 import { madePage } from './made.ts';
 import { buildPage, creditsPage, howPage, indexPage, missingPage, numberOf, setsPage, type Fault, type Site, type SiteBuild, type SiteSet } from './pages.ts';
 import { SitePictures, WIDTHS } from './pictures.ts';
+import { HOST } from './posthog.ts';
 import { setPage, setPages } from './set-pages.ts';
 import { asHeld, givesOf, needsOf, outlinesOf, taken } from './stock.ts';
 
@@ -65,7 +66,7 @@ export interface Exported {
   /** By path in `out`: how many bytes. */
   readonly files: ReadonlyMap<string, number>;
   /** Every file of ours, or of a package, that a script has something of. */
-  readonly inScripts: Readonly<Record<'viewer' | 'choose', readonly string[]>>;
+  readonly inScripts: Readonly<Record<'viewer' | 'choose' | 'visits', readonly string[]>>;
 }
 
 export async function exportSite({ out, library, catalog, sets: allFirst, later: allLater = [], setPages: withPages = true, pile: withPile = true, repo, address, shelf = SHELF, lead, say = () => {}, ...options }: ExportOptions): Promise<Exported> {
@@ -90,7 +91,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   const writePicture = (name: string, widths: readonly number[], sizes: readonly Uint8Array[]): void => widths.forEach((w, i) => write(`pictures/${name}-${w}.webp`, sizes[i]!));
 
   say('Scripts and styles');
-  const { viewer, viewerStyle, style, choose, inScripts } = await assets(root, write, withPages);
+  const { viewer, viewerStyle, style, choose, visits, inScripts } = await assets({ root, address, repo }, write, withPages);
 
   say('Pictures of the opening and the pieces');
   const [opening] = builds as [ShownBuild];
@@ -125,7 +126,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
       write(join(own, DATA_PATH), gzipSync(packSmall(data), { level: 9 }));
       write(join(own, WAYS_PATH), await ways.of(b.build));
       write(join(own, 'credits.txt'), credits(data.authors));
-      write(join(own, 'steps.html'), viewerPage(b, { root, viewer, viewerStyle }));
+      write(join(own, 'steps.html'), viewerPage(b, { root, viewer, viewerStyle, visits }));
       await inParallel(picturesOf(b.about), 3, async ({ file }) => writePicture(`${b.name}-${file.replace('.jpg', '')}`, WIDTHS.photo, await pictures.photo(join(shelf, b.name, file))));
       const growth = growthOf(b);
       (await pictures.growth(b, growth.map((g) => g.pieces))).forEach((sizes, i) => writePicture(`${b.name}-growth-${i + 1}`, WIDTHS.small, sizes));
@@ -154,6 +155,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
     address,
     repo,
     style,
+    visits,
     ...(choose !== undefined && { script: choose }),
     sets: onPage,
     pieces: pieces.count,
@@ -244,14 +246,18 @@ export function rootOf(address: string): string {
 type Write = (path: string, content: string | Uint8Array) => void;
 
 /** Scripts and styles in one file each, with the fonts beside them. Their names change with what is in them. */
-async function assets(root: string, write: Write, switches: boolean): Promise<{ viewer: string; viewerStyle: string; style: string; choose?: string; inScripts: Exported['inScripts'] }> {
-  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css'), ...(switches && { choose: join(import.meta.dirname, 'choose.ts') }) };
+async function assets({ root, address, repo }: Pick<Site, 'root' | 'address' | 'repo'>, write: Write, switches: boolean): Promise<{ viewer: string; viewerStyle: string; style: string; choose?: string; visits: string; inScripts: Exported['inScripts'] }> {
+  const entries = { viewer: join(ROOT, 'src/app/main.ts'), 'viewer-style': join(ROOT, 'src/app/style.css'), site: join(import.meta.dirname, 'site.css'), visits: join(import.meta.dirname, 'visits.ts'), ...(switches && { choose: join(import.meta.dirname, 'choose.ts') }) };
   const { outputFiles, metafile } = await bundle({
     entryPoints: entries,
     absWorkingDir: ROOT,
     outdir: join(ROOT, 'assets'),
     entryNames: '[name]-[hash]',
     assetNames: '[name]-[hash]',
+    chunkNames: '[name]-[hash]',
+    // Keeps PostHog in a file of its own, which visits.ts fetches when the page is shown.
+    splitting: true,
+    define: { SITE_HOST: JSON.stringify(new URL(address).hostname), SITE_CODE: JSON.stringify(repo) },
     publicPath: `${root}assets/`,
     loader: { '.woff2': 'file' },
     bundle: true,
@@ -269,12 +275,13 @@ async function assets(root: string, write: Write, switches: boolean): Promise<{ 
   };
   const viewer = named(entries.viewer);
   const choose = entries.choose === undefined ? undefined : named(entries.choose);
+  const visits = named(entries.visits);
   const inputs = (script: string): string[] => Object.keys(metafile.outputs[script]!.inputs);
-  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), ...(choose !== undefined && { choose }), inScripts: { viewer: inputs(viewer), choose: choose === undefined ? [] : inputs(choose) } };
+  return { viewer, viewerStyle: named(entries['viewer-style']), style: named(entries.site), ...(choose !== undefined && { choose }), visits, inScripts: { viewer: inputs(viewer), choose: choose === undefined ? [] : inputs(choose), visits: inputs(visits) } };
 }
 
 /** The app's own page, with the names of the files on the site. */
-function viewerPage({ build }: ShownBuild, { root, viewer, viewerStyle }: { root: string; viewer: string; viewerStyle: string }): string {
+function viewerPage({ build }: ShownBuild, { root, viewer, viewerStyle, visits }: { root: string; viewer: string; viewerStyle: string; visits: string }): string {
   let page = readFileSync(join(ROOT, 'src/app/index.html'), 'utf8');
   const replace = (what: string, by: string): void => {
     if (page.split(what).length !== 2) throw new Error(`src/app/index.html should have ${what} once`);
@@ -282,7 +289,7 @@ function viewerPage({ build }: ShownBuild, { root, viewer, viewerStyle }: { root
   };
   replace('<title>Brick build</title>', html`<title>${build.title}: instructions</title>\n    <link rel="preload" href="${DATA_PATH}" as="fetch" crossorigin />`.text);
   replace('href="/style.css"', `href="${root}${viewerStyle}"`);
-  replace('src="/main.ts"', `src="${root}${viewer}"`);
+  replace('src="/main.ts"></script>', `src="${root}${viewer}"></script>\n    <script type="module" src="${root}${visits}"></script>`);
   replace('<body ', '<body data-where="site" ');
   replace('<p id="message" role="status">', '<noscript><p class="no-script">The steps are drawn in 3D by your browser, and for that it needs JavaScript. <a href="./">Back to the pictures of this build</a></p></noscript>\n    <p id="message" role="status">');
   return page;
@@ -314,16 +321,16 @@ function readParts(file: string, library: Library): { build: ShownBuild['build']
 }
 
 function licenses(): string {
-  const packages = { 'three.js': 'three', 'Young Serif': '@fontsource/young-serif', Figtree: '@fontsource-variable/figtree' };
+  const packages = { 'three.js': 'three', 'Young Serif': '@fontsource/young-serif', Figtree: '@fontsource-variable/figtree', 'posthog-js': 'posthog-js' };
   return Object.entries(packages)
     .map(([name, folder]) => `${name}\n${'='.repeat(name.length)}\n\n${readFileSync(join(ROOT, 'node_modules', folder, 'LICENSE'), 'utf8').trim()}\n`)
     .join('\n\n');
 }
 
-/** What browsers are told with the files, in Cloudflare's format. The first rule makes sure that nothing comes from elsewhere. */
+/** What browsers are told with the files, in Cloudflare's format. The first rule makes sure that nothing comes from elsewhere, and that nothing is sent but to PostHog. */
 export function headersFor(root: string): string {
   return `${root}*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ${HOST}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
 ${root}assets/*

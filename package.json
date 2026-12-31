@@ -32,6 +32,7 @@
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource/young-serif": "^6.0.1",
     "highs": "^1.16.1",
+    "posthog-js": "^1.468.1",
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },

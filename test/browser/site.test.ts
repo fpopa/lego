@@ -12,7 +12,8 @@ import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { readShelf, SHELF } from '../../src/home/shelf.ts';
 import { Stock } from '../../src/home/stock.ts';
-import { address, BlankPictures, builds, exported, OFF, open, out } from './exported-site.ts';
+import { HOST } from '../../site/posthog.ts';
+import { address, BlankPictures, builds, exported, OFF, open, openOnline, out } from './exported-site.ts';
 
 /** Kept off the page by its about.json: whether its sky has room to turn is calculated only. */
 const KEPT_OFF = 'the-day-shift';
@@ -107,7 +108,7 @@ it('without lists of pieces has every set and build, no page or script of the se
     const index = readBare('sets/index.html');
     for (const { set } of sets) expect(index, set).toContain(`<p>${set.replace(/-1$/, '')}, 20`);
     expect(names.filter((f) => /^pictures\/set-/.test(f))).toEqual([]);
-    expect(index).not.toMatch(/<script|class="switch"|Tap one/);
+    expect(index).not.toMatch(/<script(?![^>]*visits)|class="switch"|Tap one/);
   } finally {
     rmSync(folder, { recursive: true });
   }
@@ -126,6 +127,7 @@ it('ships neither the checker, nor what it knows of connections, nor the validat
   expect(ours).toContain('src/app/main.ts');
   expect(ours.filter((f) => /checker|connections|format\/build/.test(f))).toEqual([]);
   expect(new Set(exported.inScripts.viewer.filter((f) => f.includes('node_modules')).map((f) => f.split('node_modules/')[1]!.split('/')[0]))).toEqual(new Set(['three']));
+  expect([...exported.inScripts.visits].sort()).toEqual(['site/posthog.ts', 'site/visits.ts']);
   expect([...exported.inScripts.choose].sort()).toEqual(['site/choice.ts', 'site/choose.ts']);
 });
 
@@ -134,7 +136,9 @@ it('tells nothing about the computer it was made on, or whose it is', () => {
   for (const file of exported.files.keys()) {
     if (/\.(?:webp|jpg|woff2|bin)$/.test(file)) continue;
     for (const word of private_) expect(read(file).includes(word), `${word} in ${file}`).toBe(false);
-    expect(read(file).match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/g) ?? [], file).toEqual([]);
+    // A license has to stay as it is, with the addresses its authors put into it.
+    const text = file === 'licenses.txt' ? read(file).replace(readFileSync(join(import.meta.dirname, '../../node_modules/posthog-js/LICENSE'), 'utf8').trim(), '') : read(file);
+    expect(text.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/g) ?? [], file).toEqual([]);
   }
 });
 
@@ -239,4 +243,57 @@ it('says why there are no steps without script, and what is wrong at an address 
   expect(await page.$eval('.no-script', (e) => getComputedStyle(e).visibility)).toBe('visible');
   const lost = await open('/no/such/page');
   expect(await lost.page.$eval('h1', (e) => e.textContent)).toBe('There is nothing here');
+});
+
+it('has the counter of visits on every page, the steps of the builds too', () => {
+  const pages = ending('.html');
+  expect(pages).toContain('404.html');
+  expect(pages).toContain(`builds/${builds[0]}/steps.html`);
+  for (const page of pages) expect(read(page).match(/<script type="module" src="\/assets\/visits-\w+\.js"><\/script>/g), page).toHaveLength(1);
+});
+
+it.each(['/', `/builds/${builds[0]}/steps`, '/no/such/page'])('counts a visit of %s once at its own address, and keeps nothing', async (path) => {
+  const { page, asked, errors, sent, kept } = await openOnline(path);
+  await page.waitForRequest((r) => r.url().startsWith(HOST), { timeout: 30_000 }).catch(() => {});
+  // Long enough for a second one, if there were any.
+  await new Promise((done) => setTimeout(done, 1500));
+  const events = await sent();
+  expect(events.map((e) => [e.event, e.properties['$pathname'], e.properties['$cookieless_mode']])).toEqual([['$pageview', path, true]]);
+  expect(asked.filter((url) => url.startsWith(HOST))).toHaveLength(1);
+  expect(await kept()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+it('counts the links to the code that are opened, each once, and no other link', async () => {
+  const { page, sent } = await openOnline('/');
+  // Stays on the page, so that the next one can be opened.
+  await page.evaluate(() => addEventListener('click', (e) => e.preventDefault()));
+  for (const link of [`${REPO}/blob/main/docs/make-your-own.md`, REPO, 'https://www.ldraw.org', 'https://filippopa.com']) await page.$eval(`a[href="${link}"]`, (a) => (a as HTMLElement).click());
+  await page.waitForFunction(async () => (await (globalThis as unknown as { sentBodies: () => Promise<unknown[]> }).sentBodies()).length >= 3, { timeout: 30_000, polling: 200 });
+  await new Promise((done) => setTimeout(done, 1500));
+  const code = REPO.replace('https://', '');
+  expect((await sent()).filter((e) => e.event !== '$pageview').map((e) => [e.event, e.properties['link']])).toEqual([['link opened', `${code}/blob/main/docs/make-your-own.md`], ['link opened', code]]);
+});
+
+it.each(['lego-showcase.example.com', 'www.lego.filippopa.com', 'localhost'])('counts nothing at another address: %s', async (host) => {
+  const { page, asked, errors } = await openOnline('/', { host });
+  await page.$eval(`a[href="${REPO}"]`, (a) => {
+    a.addEventListener('click', (e) => e.preventDefault());
+    (a as HTMLElement).click();
+  });
+  // PostHog is fetched after three seconds at the latest.
+  await new Promise((done) => setTimeout(done, 4500));
+  expect(asked.some((url) => url.includes('/assets/visits-'))).toBe(true);
+  expect(asked.filter((url) => !url.startsWith(`https://${host}/`) || url.includes('/assets/module'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+it.each(['blocked', 'silent'] as const)('works the same when PostHog is %s', async (posthog) => {
+  const { page, asked, errors, kept } = await openOnline(`/builds/${builds[0]}/`, { posthog });
+  await page.waitForRequest((r) => r.url().startsWith(HOST), { timeout: 30_000 }).catch(() => {});
+  expect(asked.some((url) => url.startsWith(HOST))).toBe(true);
+  await page.click('.acts .go');
+  await page.waitForFunction(() => document.body.dataset['mode'] === 'steps', { timeout: 60_000 });
+  expect(await kept()).toBe(0);
+  expect(errors).toEqual([]);
 });

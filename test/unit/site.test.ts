@@ -5,6 +5,7 @@ import { madePage } from '../../site/made.ts';
 import { NAME } from '../../src/home/shell.ts';
 import { coverOf, without } from '../../site/choice.ts';
 import { setPage, type SetPage } from '../../site/set-pages.ts';
+import { HOST } from '../../site/posthog.ts';
 import { asHeld, givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
 import type { Build } from '../../src/format/build.ts';
 import { flattenBuild } from '../../src/format/flatten.ts';
@@ -86,10 +87,11 @@ it('takes the folder of the site from its address', () => {
   for (const wrong of ['https://example.com/bricks', 'http://example.com/', 'https://example.com/?a']) expect(() => rootOf(wrong)).toThrow('The address has to be like');
 });
 
-it('lets browsers load nothing from elsewhere', () => {
+it('lets browsers load nothing from elsewhere, and send only to the counter of visits', () => {
   const headers = headersFor('/bricks/');
+  expect(headers).toContain(`connect-src 'self' ${HOST};`);
   expect(headers).toMatch(/^\/bricks\/\*\n {2}Content-Security-Policy: default-src 'none';/);
-  expect(headers).not.toMatch(/https?:/);
+  expect(headers.replace(HOST, '')).not.toMatch(/https?:/);
 });
 
 it('shows how a build grows, up to the last step', () => {
@@ -123,6 +125,7 @@ const site: Site = {
   address: 'https://example.com/bricks/',
   repo: 'https://example.com/code',
   style: 'assets/site.css',
+  visits: 'assets/visits.js',
   sets: [{ set: '1-1', name: 'Box', year: 2020, listed: 40, boxes: 2, pieces: 40, versions: false, later: false }, { set: '2-1', name: 'Later <box>', year: 2021, listed: 5, boxes: 1, pieces: 5, versions: true, later: true }],
   script: 'assets/choose.js',
   pieces: 80,
@@ -168,6 +171,10 @@ it('names everybody on the page of the credits, with every license and what was 
 
 it.each(Object.entries(pages))('says on the page "%s" neither that a build was built with real bricks nor that none was', (_, text) => {
   expect(text).not.toMatch(/real bricks|unproven|(?:was|were|been) built|we built|built (?:from|by)/i);
+});
+
+it.each(Object.entries(pages))('counts the visits of the page "%s"', (_, text) => {
+  expect(text.split('<script type="module" src="/bricks/assets/visits.js"></script>').length).toBe(2);
 });
 
 it('says on the first page who it is not by', () => {
@@ -255,7 +262,7 @@ it('leaves out lists of pieces, and what leads to them, when it is told to', () 
   const { script: _, ...bare } = site;
   const text = indexPage(bare).text + setsPage(bare).text;
   expect(text).toContain('<h1>Two sets</h1>');
-  expect(text).not.toMatch(/<script|\/sets\/\d|role="switch"/);
+  expect(text).not.toMatch(/<script(?![^>]*visits)|\/sets\/\d|role="switch"/);
 });
 
 it('names the sets without a picture of any', () => {
@@ -272,7 +279,7 @@ it('does without the pile of all pieces when it is told to', () => {
 it('tells how it was made, with the day as two bars that need no script', () => {
   expect(pages.made).toContain(`<title>How I built ${NAME}</title>`);
   expect(pages.made).toContain('href="https://shotcaller.dev"');
-  expect(pages.made).not.toMatch(/<script|<video|Draft/);
+  expect(pages.made).not.toMatch(/<script(?![^>]*visits)|<video|Draft/);
   const bars = [...pages.made.matchAll(/<div class="bar [\w-]+" role="img" aria-label="([^"]*)">([^]*?)<\/div>/g)].map(([, says, drawn]) => ({ says, spans: [...drawn!.matchAll(/left: ([\d.]+)%; width: ([\d.]+)%/g)].map((m) => [Number(m[1]), Number(m[2])] as const) }));
   expect(bars.map((b) => b.spans.length)).toEqual([5, 12]);
   expect(bars[0]!.says).toBe('Agents at work: 00:18 to 08:22, 15:19 to 19:03, 20:01 to 20:26, 22:56 to 23:18, 23:51 to 00:49');
