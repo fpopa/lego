@@ -2,7 +2,7 @@
 import { html, type Content, type Html } from './html.ts';
 
 /** The one place for the name. */
-export const NAME = 'On hand';
+export const NAME = 'Same Bricks';
 
 const PLACES = [
   ['Builds', '/'],

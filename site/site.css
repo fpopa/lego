@@ -161,10 +161,6 @@ footer p { margin-top: 12px; max-width: 54em; }
   .growth { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  nav { gap: 0; }
-  nav a { padding: 10px 6px; font-size: 15px; white-space: nowrap; }
-  nav .name { margin-left: -6px; font-size: 21px; }
-  nav a:last-child { margin-right: -6px; }
   .neighbours a { white-space: normal; }
   .opening-scene h1 { width: auto; font-size: 36px; }
   .opening-scene .lead { max-width: none; margin-top: 12px; }
@@ -207,11 +203,11 @@ footer p { margin-top: 12px; max-width: 54em; }
   .growth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Five links do not fit on a phone. The footer has this one on every page. */
-@media (max-width: 450px) {
+@media (max-width: 499px) {
   nav a[href='#contact'] { display: none; }
   nav a:nth-last-child(2) { margin-right: -6px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 430px) {
   nav a[href$='/how/'] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

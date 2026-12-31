@@ -2,7 +2,7 @@
 # Turns what film/record.ts recorded into what the film reads: sh prepare.sh <recorded> <Bloodshot folder> <fonts>
 # Needs FFmpeg with libx264, and Python 3 with fontTools and brotli. <fonts> holds the site's two WOFF2 files.
 set -e
-from=$1 to=$2/on_hand fonts=$3
+from=$1 to=$2/same_bricks fonts=$3
 mkdir -p "$to"
 cp "$from"/*.png "$to"/
 for reel in "$from"/*-street "$from"/*-whale; do

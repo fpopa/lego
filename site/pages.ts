@@ -148,7 +148,7 @@ export function indexPage(site: Site): Html {
   return page(
     site,
     {
-      title: `${NAME}: new builds from the bricks you already have`,
+      title: `${NAME}: new builds from what you already have`,
       description: `AI agents design something new from exactly the pieces in your LEGO sets, a program checks that it can be built, and you get instructions for every step.`,
       path: '',
       color: first.about.page,
