@@ -1,10 +1,12 @@
 /** Pages and pictures for the tests in Chrome. */
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import { dataFolder } from '../../src/data/folder.ts';
 import { openPage as openPrivatePage } from '../../src/headless/chrome.ts';
-import { Pictures } from '../../src/home/pictures.ts';
+import { encodePng } from '../../src/headless/png.ts';
+import { BOX, Pictures } from '../../src/home/pictures.ts';
+import type { Look } from '../../src/home/table.ts';
 import type { Library } from '../../src/ldraw/library.ts';
 import { MOST } from './samples.ts';
 
@@ -32,11 +34,15 @@ export function picturesIn(folder: string, library: Library): Pictures {
 export function picturesBeside(folder: string, library: Library): Pictures {
   if (MOST === Infinity) return picturesIn(folder, library);
   const own = ownFolder(folder);
-  const file = join(own, 'blank.png');
-  writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64'));
+  // As large as the real ones, or the page is laid out differently.
+  const blank = ({ width, height }: Pick<Look, 'width' | 'height'>): string => {
+    const file = join(own, `blank-${width}-${height}.png`);
+    if (!existsSync(file)) writeFileSync(file, encodePng(new Uint8Array(3 * width * height).fill(255), width, height));
+    return file;
+  };
   return new (class extends Pictures {
-    override of = async (): Promise<string> => file;
-    override ofPiece = async (): Promise<string> => file;
+    override of = async (_: unknown, look: Look = BOX): Promise<string> => blank(look);
+    override ofPiece = async (): Promise<string> => blank({ width: 200, height: 160 });
   })(library, own);
 }
 

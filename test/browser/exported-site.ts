@@ -71,7 +71,10 @@ export async function open(path: string, script = true): Promise<{ page: Page; a
   return { page, asked, errors };
 }
 
-/** Opens every `parts`th build. Each takes up to a minute without a graphics chip, so files of their own share them, side by side. */
+/**
+ * Opens every `parts`th build. Files of their own share them, side by side. The largest has taken 87 seconds without a graphics
+ * chip: to go to the last page, the app looks at every step before it from four sides.
+ */
 export function opensBuilds(part: number, parts: number): void {
   const size = (name: string): number => statSync(join(SHELF, name, 'build.json')).size;
   const mine = builds.toSorted((a, b) => size(b) - size(a)).filter((_, i) => i % parts === part - 1);
@@ -92,5 +95,5 @@ export function opensBuilds(part: number, parts: number): void {
     expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
     expect(asked.filter((url) => url.endsWith('/place'))).toEqual([]);
     expect(errors).toEqual([]);
-  });
+  }, 240_000);
 }
