@@ -52,6 +52,8 @@ export interface Site {
   readonly repo: string;
   /** The files of the style, with a name that changes with what is in them. */
   readonly style: string;
+  /** The script that counts the visits. */
+  readonly visits: string;
   /** The script of the switches. Without it there are no pages of the sets either. */
   readonly script?: string;
   readonly sets: readonly SiteSet[];
@@ -107,7 +109,8 @@ ${path !== undefined && html`<link rel="canonical" href="${address}${path}">
 <link rel="icon" href="${ICON}">
 <link rel="stylesheet" href="${root}${style}">
 ${script && site.script !== undefined && html`<script type="module" src="${root}${site.script}"></script>
-`}</head>
+`}<script type="module" src="${root}${site.visits}"></script>
+</head>
 <body data-root="${root}" style="--page: ${color}">
 <a class="skip" href="#main">To the content</a>
 <nav aria-label="Main"><a class="name" href="${root}">${NAME}</a><a href="${root}#builds">Builds</a><a href="${root}sets/"${current('sets')}>Sets</a><a href="${root}how/"${current('how')}>How it works</a><a href="${root}#yours">Use it</a><a href="#contact">Contact</a></nav>
@@ -391,9 +394,9 @@ export function creditsPage(site: Site): Html {
   <h2>How parts connect, and how bricks hold</h2>
   <p>The <a href="https://github.com/RolandMelkert/LDCadShadowLibrary">LDCad Shadow Library</a>, by Roland Melkert and contributors, used by the checker and not part of this site. The method for how bricks hold is that of <a href="https://arxiv.org/abs/2505.05469">BrickGPT</a> and <a href="https://arxiv.org/abs/2402.10711">StableLego</a>.</p>
   <h2>Typefaces and code</h2>
-  <p>Young Serif, by Bastien Sozeau, and Figtree, by Erik Kennedy, under the <a href="https://openfontlicense.org">SIL Open Font License</a>. The 3D view uses <a href="https://threejs.org">three.js</a>, under the MIT license. Their texts: <a href="${root}licenses.txt">licenses.txt</a>.</p>
-  <h2>Nothing else</h2>
-  <p>This site sets no cookies, counts nobody and loads nothing from anywhere else. These credits in one file: <a href="${root}credits.txt">credits.txt</a>.</p>
+  <p>Young Serif, by Bastien Sozeau, and Figtree, by Erik Kennedy, under the <a href="https://openfontlicense.org">SIL Open Font License</a>. The 3D view uses <a href="https://threejs.org">three.js</a>, under the MIT license, and the visits are counted by <a href="https://github.com/PostHog/posthog-js">posthog-js</a>, under the Apache License 2.0. Their texts: <a href="${root}licenses.txt">licenses.txt</a>.</p>
+  <h2>Cookies and counting</h2>
+  <p>This site sets no cookies, keeps nothing about you in your browser and loads nothing from anywhere else. It counts which pages are opened, and the links to its code, with <a href="https://posthog.com">PostHog</a> in the EU, which tells visitors apart for a day at most. These credits in one file: <a href="${root}credits.txt">credits.txt</a>.</p>
 </section>`,
   );
 }

@@ -55,7 +55,7 @@ The stability rule follows the method, and uses the stud grip and brick weights,
 
 ## Programs
 
-`npm install` fetches [three.js](https://threejs.org), [HiGHS](https://highs.dev), [Zod](https://zod.dev) and the tools in `package.json`. They are not in this repo, and each comes with its own license. The showcase page carries three.js, with its license text.
+`npm install` fetches [three.js](https://threejs.org), [HiGHS](https://highs.dev), [Zod](https://zod.dev) and the tools in `package.json`. They are not in this repo, and each comes with its own license. The showcase page carries three.js and [posthog-js](https://github.com/PostHog/posthog-js) (Apache License 2.0), which counts its visits, with their license texts.
 
 ## LEGO
 
