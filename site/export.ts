@@ -26,6 +26,7 @@ import { appData } from '../src/server/app.ts';
 import { Ways } from '../src/server/ways.ts';
 import { coverOf, type Choice } from './choice.ts';
 import { credits } from './credits.ts';
+import { madePage } from './made.ts';
 import { buildPage, creditsPage, howPage, indexPage, missingPage, numberOf, setsPage, type Fault, type Site, type SiteBuild, type SiteSet } from './pages.ts';
 import { SitePictures, WIDTHS } from './pictures.ts';
 import { setPage, setPages } from './set-pages.ts';
@@ -166,6 +167,7 @@ export async function exportSite({ out, library, catalog, sets: allFirst, later:
   write('index.html', indexPage(site).text);
   write('sets/index.html', setsPage(site).text);
   write('how/index.html', howPage(site).text);
+  write('made/index.html', madePage(site).text);
   write('credits/index.html', creditsPage(site).text);
   if (withPages) {
     say('The pages of the sets');

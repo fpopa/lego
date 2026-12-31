@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { growthOf, headersFor, rootOf } from '../../site/export.ts';
 import { buildPage, creditsPage, howPage, indexPage, missingPage, setsPage, type Site, type SiteBuild } from '../../site/pages.ts';
+import { madePage } from '../../site/made.ts';
+import { NAME } from '../../src/home/shell.ts';
 import { coverOf, without } from '../../site/choice.ts';
 import { setPage, type SetPage } from '../../site/set-pages.ts';
 import { asHeld, givesOf, needsOf, outlinesOf, taken } from '../../site/stock.ts';
@@ -141,7 +143,7 @@ const box: SetPage = {
 };
 /** What the site leaves to the docs. */
 const SCORES = /3\.94|\bout of 5\b|\bof 5\b|judges? gave|not judged|judged again|been judged|\bscores?\b|\baim\b/i;
-const pages = { index: indexPage(site).text, sets: setsPage(site).text, how: howPage(site).text, credits: creditsPage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
+const pages = { index: indexPage(site).text, sets: setsPage(site).text, how: howPage(site).text, credits: creditsPage(site).text, made: madePage(site).text, set: setPage(site, box).text, build: buildPage(site, tower).text, missing: missingPage(site).text };
 
 it.each(Object.entries(pages))('has on the page "%s" what the licenses and the trademark ask for', (_, text) => {
   expect(text).toContain('https://www.ldraw.org');
@@ -265,4 +267,24 @@ it('names the sets without a picture of any', () => {
 it('does without the pile of all pieces when it is told to', () => {
   const { script: _, ...bare } = { ...site, pile: false };
   for (const { text } of [indexPage(bare), setsPage(bare)]) expect(text).not.toMatch(/pictures\/(?:pile|takes)|name="takes"|behind it/i);
+});
+
+it('tells how it was made, with the day as two bars that need no script', () => {
+  expect(pages.made).toContain(`<title>How I built ${NAME}</title>`);
+  expect(pages.made).toContain('href="https://shotcaller.dev"');
+  expect(pages.made).not.toMatch(/<script|<video|Draft/);
+  const bars = [...pages.made.matchAll(/<div class="bar [\w-]+" role="img" aria-label="([^"]*)">([^]*?)<\/div>/g)].map(([, says, drawn]) => ({ says, spans: [...drawn!.matchAll(/left: ([\d.]+)%; width: ([\d.]+)%/g)].map((m) => [Number(m[1]), Number(m[2])] as const) }));
+  expect(bars.map((b) => b.spans.length)).toEqual([5, 12]);
+  expect(bars[0]!.says).toBe('Agents at work: 00:18 to 08:22, 15:19 to 19:03, 20:01 to 20:26, 22:56 to 23:18, 23:51 to 00:49');
+  // From the go to the finished website, and 13.5 of those 24.5 hours in between.
+  expect(bars[0]!.spans[0]![0]).toBe(0);
+  const [start, length] = bars[0]!.spans.at(-1)!;
+  expect(start + length).toBeCloseTo(100, 1);
+  expect((bars[0]!.spans.reduce((n, [, width]) => n + width, 0) / 100) * 24.5).toBeCloseTo(13.5, 1);
+});
+
+it('leads to how it was made with one line in the footer, and not from the navigation', () => {
+  expect(pages.index.match(/shotcaller/gi)).toHaveLength(1);
+  expect(/<footer>[^]*<\/footer>/.exec(pages.index)![0]).toContain('<p><a href="/bricks/made/">Made with Shotcaller</a></p>');
+  for (const text of Object.values(pages)) expect(/<nav[^]*?<\/nav>/.exec(text)![0]).not.toContain('made/');
 });

@@ -177,6 +177,18 @@ it('shows the first page without script, and every build on it', async () => {
   expect(errors).toEqual([]);
 });
 
+it('shows the day it was made in without script, on a small phone too', async () => {
+  const { page, asked, errors } = await open('/made/', false);
+  await page.setViewport({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const drawn = await page.$$eval('.bar', (all) => all.map((bar) => [...bar.children].map((i) => i.getBoundingClientRect()).filter((r) => r.width >= 3 && r.height > 30 && r.right <= bar.getBoundingClientRect().right + 1).length));
+  expect(drawn).toEqual([5, 12]);
+  expect(await page.$$eval('.of-the-night li', (all) => all.length)).toBe(4);
+  expect(asked.filter((url) => !url.startsWith(address))).toEqual([]);
+  expect(asked.filter((url) => /\.(?:js|bin|mp4)$/.test(url))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 it('lights up what a build takes, without script', async () => {
   const { page, asked, errors } = await open('/sets/', false);
   expect(await page.$eval('.taken', (e) => getComputedStyle(e).maskImage)).toBe('none');

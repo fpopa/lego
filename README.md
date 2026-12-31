@@ -188,7 +188,7 @@ Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a 
 
 ## Made with Shotcaller
 
-One lead agent planned, checked and asked; 13 builders did the work, at most three at a time. It took about 24 hours, 13 questions and 31 short messages from me, up to the finished website. [Shotcaller](https://shotcaller.dev) runs teams of coding agents like this one.
+One lead agent planned, checked and asked; 13 builders did the work, at most three at a time. It took about 24 hours, 13 questions and 33 short messages from me, up to the finished website. [Shotcaller](https://shotcaller.dev) runs teams of coding agents like this one. [How it went](https://lego.filippopa.com/made/), with the day hour by hour.
 
 ## Thanks, and licenses
 
