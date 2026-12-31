@@ -9,25 +9,35 @@ A short film without sound that shows the website, Same Bricks: 21 seconds, 60 f
 | `clock.ts` | The clock that the recorded pages run on |
 | `prepare.sh` | Turns what was recorded, and the site's typefaces, into what the film reads |
 | `render.sh` | Renders the film piece by piece, so that it needs less than 700 MB of memory |
+| `Dockerfile` | Bloodshot on Linux, with everything it needs, in fixed versions |
+| `tool.sh` | Sets that up, and does each step of the film in it |
+
+What worked, what did not, and how to change the film or start another: [LEARNED.md](LEARNED.md).
 
 ## Make it again
 
+Needs Docker on a computer with an arm64 processor, such as a Mac with Apple's chip, 1.4 GB of free memory and 5 GB of disk.
+
 1. Write the site and serve it on this computer: `npm run site -- --serve`. Described in `docs/site.md`.
 2. Record it: `node film/record.ts --site http://127.0.0.1:4180 --out out/film`. With `--draft` that takes a few minutes and is good enough to judge the film by; without, about a quarter of an hour. `--shape tall` and `--only street` record only a part.
-3. Get Bloodshot 0.1.1 as source, and build its tools as it says. On a Mac it needs macOS 15. On Linux it needs clang 21, FFmpeg and wgpu-native.
-4. In Bloodshot's folder, with `<repo>` for this one:
+3. Make the film:
 
    ```sh
-   mkdir fonts && cp <repo>/node_modules/@fontsource/young-serif/files/young-serif-latin-400-normal.woff2 <repo>/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2 fonts
-   sh <repo>/film/prepare.sh <repo>/out/film . fonts
-   cp <repo>/film/same_bricks.blood src/examples/flagship/
-   ./scripts/bloodshot build same_bricks
-   SHAPE=wide ./target/same_bricks --lint --size 1920x1080
-   sh <repo>/film/render.sh wide 8 same-bricks-wide.mp4
-   sh <repo>/film/render.sh tall 8 same-bricks-tall.mp4
+   sh film/tool.sh setup              # once: Bloodshot in a container
+   sh film/tool.sh prepare            # after every recording
+   sh film/tool.sh build              # after every change to same_bricks.blood
+   sh film/tool.sh lint wide          # and tall, as all that follow
+   sh film/tool.sh stills wide f0,f630
+   sh film/tool.sh render wide
+   sh film/tool.sh qa wide
    ```
 
-   To build it, the compiler needs about 1 GB of memory. One picture, such as for the thumbnail: `SHAPE=wide ./target/same_bricks --stills <folder> --at f0,f560 --size 1920x1080`.
+   The films and stills are then in `out/film`. Frame 630 is the picture for the thumbnail.
+4. Away with the tool again: `docker rm -f same-bricks-film && docker rmi same-bricks-film`. Everything in it can be made again.
+
+The container gets 4 processors and 700 MB, 1000 while it compiles, opens no port and sees only `out/film`. It stops by itself after four hours.
+
+**Not tried:** other processors, and a Mac by itself. For x86-64, `Dockerfile` needs the other archive of wgpu-native, `wgpu-linux-x86_64-release.zip`, with its checksum. On macOS 15 or later Bloodshot should run without a container, as its `docs/setup.md` says; the commands are those in `tool.sh`.
 
 **No flashing.** Rows of small pieces and lines of text that race over the screen flash, which is unpleasant, and a risk for some people. Bloodshot's `qa` finds it. That is why the camera goes back so slowly, why the builds come by cuts and not by a scroll, and why the whale turns only part of the way around. In the tall film qa still warns of a small patch during that turn, less than half as large as what it would refuse. Run it again after every change to a move, and at 60 frames a second: a draft hides some of it.
 
