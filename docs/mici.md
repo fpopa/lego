@@ -1,5 +1,7 @@
 # Well Done
 
+**The first version, kept for the record.** In the app, [a steak and mushrooms](steak.md) have taken its place on the same grill.
+
 ![Six sides](images/small/mici.jpg)
 
 Mici, also called mititei, are small Romanian sausages without a skin: minced meat with garlic, rolled by hand, grilled and eaten with mustard (*muștar*) and bread. These three took the grill (*grătar*) for a beach. One has fallen asleep and is nearly black, one wears sunglasses and mustard, and one has just noticed, and stands on ice cubes.

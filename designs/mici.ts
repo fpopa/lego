@@ -1,3 +1,4 @@
+// Well Done as it was first, kept for the record. `steak.ts` replaced it, with a steak and mushrooms on the same grill: `docs/steak.md`.
 import type { Design } from '../src/design/design.ts';
 import { facing, isBar, isBarHole, isClip, isStud, isStudHole, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
 

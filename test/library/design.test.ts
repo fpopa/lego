@@ -6,6 +6,7 @@ import jukebox from '../../designs/jukebox.ts';
 import mici from '../../designs/mici.ts';
 import robot from '../../designs/robot.ts';
 import sewing from '../../designs/sewing.ts';
+import steak from '../../designs/steak.ts';
 import street from '../../designs/street.ts';
 import toaster from '../../designs/toaster.ts';
 import tooth, { headAt } from '../../designs/tooth.ts';
@@ -14,6 +15,7 @@ import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { checkBuild } from '../../src/checker/check.ts';
+import { Scene } from '../../src/checker/scene.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { Builder, facing, isBar, isBarHole, isClip, isStud, isStudHole, nth } from '../../src/design/builder.ts';
 import { course } from '../../src/design/courses.ts';
@@ -194,7 +196,7 @@ test('along a line, a wide wall goes on piece by piece, each after what it stand
 });
 
 const catalog = openCatalog();
-test.each([['whale', whale], ['whale-first', whaleFirst], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)(
+test.each([['whale', whale], ['whale-first', whaleFirst], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici], ['steak', steak]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -207,10 +209,18 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test.each([['whale', whale], ['whale-first', whaleFirst], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)('the %s passes all five rules', async (_, design) => {
+test.each([['whale', whale], ['whale-first', whaleFirst], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici], ['steak', steak]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);
+
+test('the back of the steak lies flat on the slope behind it', () => {
+  const build = runDesign(steak, library, new Stock(countPieces(steak.sets, catalog, library).lines));
+  const scene = new Scene(flattenBuild(build), library);
+  const slope = scene.pieces.find((p) => p.part === '3039')!;
+  const pushed = scene.pieces.filter((p) => p.path.startsWith('steak/') && scene.contacts(slope, p).some((c) => c.way[1] < -0.7 && c.way[2] < -0.7));
+  expect(pushed.length).toBeGreaterThanOrEqual(3);
+});
 
 test('the mouth of the crocodile shuts, and opens beyond where it stands, without touching anything', async () => {
   const build = runDesign(tooth, library, new Stock(countPieces(tooth.sets, catalog, library).lines));
