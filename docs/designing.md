@@ -90,7 +90,18 @@ In code, `new Live(library, stock)` goes to `runDesign` as its last argument; `t
 
 It looks from the front, the back, both sides, above and the two corners of the sheet, not from below. For each place it names the sides, three pieces, and the lines that place them.
 
-**None of this fails a build**, and a long list is not a bad build: a gap can be a window, and studs can be a meadow. Open the picture and decide for each. Do not compare totals between builds or drafts. How far it agrees with judges, and what it misses, is in [`look.md`](look.md).
+The last thing it lists is not for the eye but for the hands: **what lies loose beside the rest**. The order rule passes parts that lie side by side on the table until a later step joins them, and on a real table they slide apart. So it names a group of pieces that nothing joins to the others
+
+- after three steps in a row or more, when it has grown to five pieces or more, or
+- after five steps in a row or more, whatever its size.
+
+```
+  1. assembly "grill", steps 3 to 5: 7 pieces lie loose beside the other 9: grill/p6 (3020 in 0, designs/grill.ts:23, from 31), ... and 4 more. Joined in step 6 by grill/p19 (3633 in 0, designs/grill.ts:23, from 36): place that sooner, or these later
+```
+
+Usually another order mends it, with the same pieces: put a plate across the joint before building on both sides, or finish one side and let the other grow out of it. Feet, and a floor that the next step or two lock, are not named. Steps are counted after `perStep` has split them, so a slower pace can bring a place onto the list.
+
+**None of this fails a build**, and a long list is not a bad build: a gap can be a window, and studs can be a meadow. Open the picture and decide for each. Do not compare totals between builds or drafts. How far it agrees with judges, and what it misses, is in [`look.md`](look.md), and so is where the limits for loose pieces come from.
 
 ## Before you start, and before you show it
 

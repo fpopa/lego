@@ -39,6 +39,26 @@ The limits were not touched for these, so this is the fairer test: eight reports
 
 The sample is small here too: fifteen places, and an agent, the one that designed the three builds, decided which of them the lists name.
 
+## Pieces that lie loose
+
+No judge looked at this: judges see finished builds. It comes from a grill whose right half lay unjoined beside the left for three steps, which the order rule accepts. The limits were set by looking at pictures of every place in the eleven builds of [`builds/`](../builds), and that grill before its repair, where a group stays unjoined for two steps or more. They are 50 places.
+
+| | Places | What they are |
+|---|---:|---|
+| Named | 11 | Five pieces or more for three steps or more: the grill, both walls of a whale for 15 steps, the front of a base for 9, and two other strips of that base, one of them for 40, a headboard for 6, the front strips of two shops with a door or a window on them, and the start of a wall with flowers. And the front half of the whale's floor, four pieces for five steps |
+| Not named, two steps | 24 | Floors and first layers, where the next step or the one after locks them |
+| Not named, one to four pieces for three or four steps | 15 | Single plates at the edge of a floor, between others that keep them in place, until the walls go on |
+
+What lies loose for a single step was not counted: nearly every build starts so, and real booklets do.
+
+- **Nothing was held back to test the limits on**, and one agent judged the pictures. They are where a gap was seen between fiddly and normal, not a measured one.
+- **It counts pieces, not size or weight.** Three large plates are as few as three small ones, so a large part of a floor that waits for four steps is not named.
+- **It does not know what keeps a piece in place**, such as neighbors on all sides, nor whether new pieces are pressed onto the loose part.
+- **Where two groups meet, the one with fewer pieces is called loose.** It may be the better one to start from.
+- **What only may hold does not count as joined**, as in the order rule. What is joined to nothing at all is the connection rule's.
+
+[`loose.ts`](../src/look/loose.ts) works on the checker's own joints and steps. It takes well under a second, since the checker has worked out the rest.
+
 ## What was tried and dropped
 
 - **Scattered single colors.** Two ways were tried. Small patches of a color within another marked 195 places in the five versions, mostly trim and window frames, and missed the lime ledge that both judges of the later tug named. Colors seen in only one or two places found that ledge and the first tug's teal window frames, two of the nine things named about color, among 37 that it listed. Whether a color is a leftover or an accent is for the eye.
