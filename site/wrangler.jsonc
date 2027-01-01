@@ -1,14 +1,17 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  /* The whole site is static files: `npm run site` writes ./dist and Cloudflare serves it. There is no Worker code, so
-     requests are not billed. The address is in settings.ts too. */
+  /* The site is static files: `npm run site` writes ./dist and Cloudflare serves it. Only /country runs the Worker and counts
+     toward its free 100,000 requests a day; the rest loads also when that is used up. The address is in settings.ts too. */
   "name": "lego-showcase",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   /* Tell Cloudflare nothing about how this tool is used. */
   "send_metrics": false,
   "routes": [{ "pattern": "lego.filippopa.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/country"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }

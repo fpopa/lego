@@ -28,7 +28,8 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `pages.ts` | The pages, from data to HTML, with their text. The sentence of a build is `short` in its `about.json` ([home.md](home.md)) |
 | `made.ts` | The page `/made/`, with its text. Its times and numbers are the owner's and end when the site was ready: they don't grow with the builds |
 | `set-pages.ts` | The page of each set, with `SET_PAGES` |
-| `visits.ts` | The script that counts the visits; `posthog.ts` has the key and the address it sends to |
+| `visits.ts` | The script that counts the visits; `posthog.ts` has the key and the address it sends to, and `country.ts` finds the country |
+| `worker.ts` | The only code that runs at Cloudflare: it answers `/country` |
 | `choose.ts` | The script of the switches, with `SET_PAGES`; `choice.ts` is its arithmetic |
 | `sets.ts` | The sets on the page: those of `designs/sets.ts`, and the ones that came later |
 | `site.css` | What the page has beyond the style of [the home](home.md), which it takes over |
@@ -39,7 +40,7 @@ With `SET_PAGES = true` in `settings.ts`, which is off now, the sets have switch
 | `credits.ts` | The attribution that goes with the files |
 | `serve.ts` | Hands the files out on this computer as Cloudflare would, for looking at them and for the tests |
 | `settings.ts` | The address of the page, and of the code; whether it lists the pieces of the sets, and whether it shows all pieces together; which build comes first below the opening |
-| `wrangler.jsonc` | For Cloudflare: static files, without a Worker |
+| `wrangler.jsonc` | For Cloudflare: static files, and the Worker for `/country` only |
 
 Which sets are shown is in `sets.ts`. A build may use pieces of all of them; when the first ones are enough for it, its page names boxes of those. The builds are those in `builds/`: a new one appears with the next export, in every place and number on the page, and the largest one opens it and comes last below, and `LEAD` in `settings.ts` names the one that comes first there. `"website": false` in a build's `about.json` keeps it off the page; it stays in `builds/` and in the app. When a build may not be shown ([home.md](home.md)), the export fails and says why. The site says that builds are judged and gives no scores: they are in `about.json` (`judged`) and in the docs. It may not suggest that a build reached the level of official sets. The Day Shift is kept off it, because the room for its sky to turn is calculated only ([day-shift.md](day-shift.md)). Nothing on the site may say or suggest that somebody built one with real bricks: nobody has.
 
@@ -55,6 +56,7 @@ Which sets are shown is in `sets.ts`. A build may use pieces of all of them; whe
 PostHog adds the browser, the system, the language, the time zone, the size of the screen and the page's address to each of them.
 
 - No cookies, and nothing stays in the browser, so there is no banner. PostHog tells visitors apart by a hash that changes every day: somebody who comes back tomorrow counts as a new visitor. The project needs "Cookieless server hash mode" switched on, or PostHog drops everything.
+- Each event carries the country, as `$geoip_country_code` and `$geoip_country_name`, and nothing finer: no region, no city. PostHog removes the internet address before it could look the country up, so the page asks the site's own `/country`, where `worker.ts` answers with the two letters Cloudflare knows. When the country is unknown or the answer fails, the properties are left out; when it takes longer than a second, the first events go without them.
 - `$referring_domain` is known for the first page of a visit only. The pages tell nobody where a reader comes from, not even each other (`Referrer-Policy` in `_headers`), so the later ones say `$direct`.
 - Events go out only at the host of `ADDRESS`, never from `npm run site -- --serve` or a test. The tests open the pages as if they were there, and answer in PostHog's place.
 - **What it adds:** 1 kB zipped to every page. At the site's own address the browser then fetches PostHog's library, 63 kB zipped, once for all pages. That happens after the page is shown, and it is a file of the site like the others.
@@ -106,4 +108,4 @@ Set the secrets only when the repo is public: Macs are free for public repos, an
 - **Without lists of pieces, as it is now.** `SET_PAGES = false` in `settings.ts` leaves out the pages of the sets and the switches, until somebody has read the terms of the catalog ([ATTRIBUTION.md](../ATTRIBUTION.md)). What is left are the sets with their names, numbers, years and numbers of pieces, and the pile; no picture shows a single set. `PILE = false` takes the pile away too: behind the build in the opening, on the first page and on the page of the sets. `true` brings back the switches and the pages described above.
 - **Nothing from elsewhere.** `_headers` has a Content-Security-Policy that lets a browser load files from the page's own host only, and send only there and to PostHog. The fonts are among the files.
 - **Pictures** are kept in `site-pictures/` in the data folder, which can be deleted at any time. The first export takes about three minutes, later ones seconds.
-- **The tests** (`test/browser/site.test.ts` and the files beside it) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome. They also check what is counted, and that nothing is at another address.
+- **The tests** (`test/browser/site.test.ts` and the files beside it) export the page with blank pictures, check that every link leads to a file, and open every build in Chrome. They also check what is counted, also when the country cannot be had, and that nothing is at another address.

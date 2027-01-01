@@ -4,6 +4,7 @@
  * PostHog is fetched after the page is shown. What is opened before that waits here; if it never comes, nothing else changes.
  */
 import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external.js';
+import { findCountry, type Country } from './country.ts';
 import { HOST, KEY } from './posthog.ts';
 
 /** Put in by export.ts: the host of the site, and where the code is. */
@@ -29,9 +30,15 @@ function sendNow(event: CaptureResult): null {
   return null;
 }
 
-async function start(): Promise<void> {
+async function start(asked: Promise<Country>): Promise<void> {
   try {
-    const { posthog } = await import('posthog-js/dist/module.slim.no-external.js');
+    // A slow answer holds the count up for a second at most. The events after it still get the country.
+    let country: Country = {};
+    const found = asked.then((properties) => void (country = properties));
+    const [{ posthog }] = await Promise.all([
+      import('posthog-js/dist/module.slim.no-external.js'),
+      Promise.race([found, new Promise((done) => setTimeout(done, 1000))]),
+    ]);
     posthog.init(KEY, {
       api_host: HOST,
       defaults: '2026-08-30',
@@ -54,7 +61,10 @@ async function start(): Promise<void> {
       disable_external_dependency_loading: true,
       // No click numbers of advertisers in the addresses.
       mask_personal_data_properties: true,
-      before_send: (event) => (event?.event === 'link opened' ? sendNow(event) : event),
+      before_send: (event) => {
+        if (event) Object.assign(event.properties, country);
+        return event?.event === 'link opened' ? sendNow(event) : event;
+      },
     });
     send = (link, timestamp) => void posthog.capture('link opened', { link }, { timestamp });
     for (const opened of waiting) send(...opened);
@@ -73,10 +83,11 @@ function opened({ target, type, button }: MouseEvent): void {
 }
 
 if (location.hostname === SITE_HOST) {
+  const asked = findCountry();
   addEventListener('click', opened, true);
   addEventListener('auxclick', opened, true);
   // Once everything is on the page and painted; not later than three seconds, if something on it is slow.
   const loaded = new Promise<unknown>((done) => (document.readyState === 'complete' ? done(0) : addEventListener('load', done)));
   const painted = new Promise<unknown>((done) => new PerformanceObserver(done).observe({ type: 'paint', buffered: true }));
-  void Promise.race([Promise.all([loaded, painted]), new Promise((done) => setTimeout(done, 3000))]).then(start);
+  void Promise.race([Promise.all([loaded, painted]), new Promise((done) => setTimeout(done, 3000))]).then(() => start(asked));
 }
