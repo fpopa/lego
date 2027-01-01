@@ -149,14 +149,14 @@ export default {
       const at = (up: number): Vec3 => [(x + 1) * 20, -cap * 8 - up, (z + 1) * 20];
       b.step('The stem');
       put('3941', WHITE, x, z, GRATE);
-      const brackets = [0, 1].map((i) => put('36841', WHITE, x + i, z, GRATE + 3));
+      const bracket = put('36841', WHITE, x, z, GRATE + 3); put('36841', WHITE, x + 1, z, GRATE + 3);
       for (const i of [0, 1]) put('36841', WHITE, x + i, z + 1, GRATE + 3, BACK);
       put('3941', WHITE, x, z, GRATE + 4);
       for (const i of [0, 1]) put('3023b', TAN, x + i, z, GRATE + 7, 1);
       put('3022', TAN, x, z, GRATE + 8);
       b.step('Two eyes, a plate further out than the brackets');
-      const [left, , ahead] = brackets[0].position;
-      const middle = brackets[0].position[1] + 10;
+      const [left, above, ahead] = bracket.position;
+      const middle = above + 10;
       b.place('3023b', WHITE, { position: [left + 10, middle, ahead - 22], rotation: TO_THE_FRONT });
       for (const i of [0, 1]) b.place('98138p07', WHITE, { position: [left + i * 20, middle, ahead - 30], rotation: TO_THE_FRONT });
       b.step('The cap');
