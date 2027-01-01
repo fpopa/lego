@@ -1,7 +1,7 @@
 import type { Design } from '../src/design/design.ts';
 import { facing, isBar, isBarHole, isClip, isStud, isStudHole, nth, type Builder, type Pick, type Placed } from '../src/design/builder.ts';
 
-const [BLACK, BLUE, RED, YELLOW, WHITE, BROWN, LIGHT, SILVER, CLEAR, GLOW, EMBER, ORANGE, CHAR] = [0, 1, 4, 14, 15, 70, 71, 179, 47, 57, 36, 25, 308];
+const [BLACK, BLUE, RED, YELLOW, WHITE, BROWN, LIGHT, DARK, SILVER, CLEAR, GLOW, EMBER, ORANGE, CHAR] = [0, 1, 4, 14, 15, 70, 71, 72, 179, 47, 57, 36, 25, 308];
 const [RIGHT, BACK, LEFT] = [1, 2, 3];
 const front = facing(isStud, [0, 0, -1]);
 const isPin: Pick = (c) => c.kind === 'cylinder' && c.gender === 'male';
@@ -17,7 +17,7 @@ const GRATE = 11;
 export default {
   title: 'Well Done',
   description: 'Three mici, small Romanian sausages, sunbathe on a grill. One has put on mustard, one fell asleep, and one has just noticed where they are.',
-  sets: ['10698-1', '11036-1', '31010-1', '40904-1', '60304-1', '60447-1', '60509-1'].map((set) => ({ set, count: 1 })),
+  sets: ['10698-1', '11036-1', '31010-1', '40904-1', '60304-1', '60447-1', '10713-1'].map((set) => ({ set, count: 1 })),
   perStep: 6,
   design(b: Builder) {
     const put = (part: string, color: number, x: number, z: number, level: number, turn = 0) => b.put(part, color, x, z, { level, turn });
@@ -26,19 +26,20 @@ export default {
     b.step('The grill');
     b.assembly('grill', 'The grill', () => {
       b.step('The bottom of the grill');
-      put('91988', BLACK, 0, 2, 6);
-      put('3832', BLACK, 0, 4, 6); put('3020', BLACK, 10, 4, 6);
-      for (const x of GAPS) put('3710', RED, x, 2, 7, 1);
-      for (const z of [0, 6]) put('91988', BLACK, 0, z, 6);
-      for (const x of [0, 12]) for (const z of [0, 4]) put('3001', BLACK, x, z, 7, 1);
+      const ember = (x: number) => put('3710', RED, x, 3, 7, 1);
+      put('3832', BLACK, 0, 6, 6); ember(2); ember(5); ember(8); put('3035', DARK, 2, 2, 6);
+      put('3020', BLACK, 10, 6, 6); ember(11); put('3020', BLACK, 10, 2, 6, 1);
+      for (const x of [0, 12]) { put('3001', BLACK, x, 4, 7, 1); put('3020', BLACK, x, 2, 6, 1); }
+      for (const x of [0, 12]) put('3001', BLACK, x, 0, 7, 1);
+      put('3832', BLACK, 0, 0, 6); put('3020', BLACK, 10, 0, 6);
       b.step('Air holes in front and behind');
       for (const x of [2, 8]) { put('3633', BLACK, x, 0, 7); put('3010', ORANGE, x, 1, 7); }
-      put('2877', BLACK, 6, 0, 7);
-      for (const x of [2, 4, 6, 8, 10]) put('2877', BLACK, x, 7, 7, 2);
+      put('2877', DARK, 6, 0, 7);
+      for (const x of [2, 4, 6, 8, 10]) put('2877', DARK, x, 7, 7, 2);
       b.step('Embers');
       for (const x of GAPS) {
-        for (const z of [2, 4]) put('6141', (x + z) % 3 ? EMBER : GLOW, x, z, 8);
-        sockets.push(put('3062b', BLACK, x, 6, 7));
+        for (const z of [3, 4]) put('6141', (x + z) % 3 ? EMBER : GLOW, x, z, 8);
+        sockets.push(put('3062b', BLACK, x, 6, 8));
         for (const z of [1, 7]) put('6141', GLOW, x, z, 10);
       }
       b.step('The grate');
@@ -46,7 +47,7 @@ export default {
       for (const x of BARS) for (const i of [0, 1]) {
         put('2412b', SILVER, x + i, 0, GRATE, 1);
         if (x === 6) put('2412b', SILVER, x + i, 2, GRATE, 1);
-        if (x + i !== 10) put('2412b', SILVER, x + i, 4, GRATE, 1);
+        if (x + i !== 10) put(...(x === 3 || x === 9 ? ['3069b', LIGHT] as const : ['2412b', SILVER] as const), x + i, 4, GRATE, 1);
         if (x !== 3 && x !== 9) put('2412b', SILVER, x + i, 6, GRATE, 1);
       }
       b.step('Four legs, and a shelf');
@@ -66,42 +67,40 @@ export default {
     put('3069b', LIGHT, -1, 3, 6, 1);
 
     /**
-     * The lower half of a mic, 8 long and 4 deep, round below on all sides: `h` is where its belly is.
-     * The plate under it holds the round ends, and the two strips below are the marks of the grate.
+     * A brown one is 8 long and 4 deep, and slopes away on every side, above and below: `h` is where its belly is.
+     * The plate under it holds it together, and the two strips below are the marks of the grate.
      */
-    const belly = (x: number, z: number, h: number, black: boolean, marks: number[]) => {
-      const color = black ? BLACK : BROWN;
-      put('3795', black ? CHAR : BROWN, x + 1, z + 1, h - 1);
-      if (black) for (const k of [1, 2]) { put('3665b', CHAR, x, z + k, h, LEFT); put('3665b', CHAR, x + 6, z + k, h, RIGHT); }
-      else { put('3660b', BROWN, x, z + 1, h, LEFT); put('3660b', BROWN, x + 6, z + 1, h, RIGHT); }
-      if (black) for (const i of [2, 3, 4, 5]) put('32802', BLACK, x + i, z, h);
-      else for (const i of [2, 4]) put('4871', BROWN, x + i, z, h);
-      for (const up of [1, 2]) put('3020', color, x + 2, z + 1, h + up);
+    const belly = (x: number, z: number, h: number, marks: number[], hidden: boolean) => {
+      put('3795', BROWN, x + 1, z + 1, h - 1);
+      for (const i of [2, 4]) put('3660b', BROWN, x + i, z, h);
+      for (const k of hidden ? [1] : [1, 2]) { put('3665b', CHAR, x, z + k, h, LEFT); put('3665b', CHAR, x + 6, z + k, h, RIGHT); }
+      if (hidden) for (const i of [1, 6]) put('3005', BROWN, x + i, z + 2, h);
+      for (const up of [0, 1]) for (const i of [2, 4]) put('3023b', BROWN, x + i, z + 2, h + up);
+      put('3020', BROWN, x + 2, z + 2, h + 2);
       for (const i of marks) put('3023b', BLACK, x + i, z + 1, h - 2, 1);
-      put('3039', color, x, z + 1, h + 3, LEFT); put('3039', color, x + 6, z + 1, h + 3, RIGHT);
     };
-    /** A round edge, one wide: a low piece with a slope on it. */
-    const edge = (x: number, z: number, level: number, turn: number) => put('54200', BROWN, x, z, level + 1, turn);
+    /** The ends, and as many long slopes side by side as make the back. They leave one row of studs on top. */
+    const back = (x: number, z: number, h: number, slopes: number) => {
+      put('3039', BROWN, x, z + 1, h + 3, LEFT); put('3039', BROWN, x + 6, z + 1, h + 3, RIGHT);
+      for (let i = 2; i < 2 + slopes; i++) put('4286', BROWN, x + i, z + 1, h + 3, BACK);
+      for (const i of [1, 6]) put('3069b', DARK, x + i, z + 1, h + 6, 1);
+    };
 
     b.step('The one with the mustard');
     b.assembly('cool', 'The one with the mustard', () => {
       const [x, z, h] = [-1, 1, GRATE + 2];
       b.step('Belly');
-      belly(x, z, h, false, [1, 5]);
+      belly(x, z, h, [1, 5], true);
       b.step('Face');
       const face = [4, 5].map((i) => put('87087', BLACK, x + i, z, h + 3));
-      put('3040b', YELLOW, x + 2, z, h + 3);
-      put('3004', BROWN, x + 3, z + 1, h + 3, 1); put('3004', BROWN, x + 4, z + 1, h + 3);
-      for (const i of [2, 5]) put('3005', BROWN, x + i, z + 2, h + 3);
-      put('3040b', YELLOW, x + 4, z + 2, h + 3, BACK);
-      put('3023b', BROWN, x + 2, z + 3, h + 3); put('6141', BROWN, x + 5, z + 3, h + 3); put('6141', BROWN, x + 3, z, h + 3);
-      edge(x + 3, z, h + 3, 0); for (const i of [2, 3, 5]) edge(x + i, z + 3, h + 3, BACK);
+      put('3023b', BROWN, x + 2, z, h + 3);
+      back(x, z, h, 3);
+      put('3005', BROWN, x + 5, z + 1, h + 3); put('3040b', BROWN, x + 5, z + 2, h + 3, BACK);
       b.step('Mustard, and sunglasses');
-      put('3069b', YELLOW, x + 2, z + 1, h + 6); put('3069b', YELLOW, x + 3, z + 2, h + 6);
-      for (const [i, k] of [[4, 1], [5, 1], [2, 2], [5, 2]] as const) put('3070b', BROWN, x + i, z + k, h + 6);
-      for (const i of [1, 6]) for (const k of [1, 2]) put('3070b', BLACK, x + i, z + k, h + 6);
-      put('3069b', BLACK, x + 4, z, h + 6);
-      for (const [i, f] of face.entries()) b.put('85984', BLACK, i - 1, 0, { on: b.surface(f, front) });
+      put('85984', YELLOW, x + 2, z, h + 4);
+      put('3069b', YELLOW, x + 2, z + 1, h + 6); put('1748', YELLOW, x + 4, z + 1, h + 6); put('3070b', DARK, x + 5, z + 2, h + 6);
+      for (const i of [4, 5]) put('3070b', BROWN, x + i, z, h + 6);
+      for (const f of face) b.put('54200', BLACK, 0, 0, { on: b.surface(f, front) });
     });
 
     b.step('The one who fell asleep');
@@ -109,18 +108,21 @@ export default {
     b.assembly('asleep', 'The one who fell asleep', () => {
       const [x, z, h] = [8, 1, GRATE + 2];
       b.step('Belly');
-      belly(x, z, h, true, [1, 5]);
+      put('3795', CHAR, x + 1, z + 1, h - 1);
+      for (const k of [1, 2]) { put('3665b', CHAR, x, z + k, h, LEFT); put('3665b', CHAR, x + 6, z + k, h, RIGHT); }
+      for (const i of [2, 4]) put('3660b', ORANGE, x + i, z, h);
+      for (const i of [2, 4]) put('3004', BLACK, x + i, z + 2, h);
+      for (const i of [1, 5]) put('3023b', BLACK, x + i, z + 1, h - 2, 1);
+      put('3039', BLACK, x, z + 1, h + 3, LEFT); put('3039', BLACK, x + 6, z + 1, h + 3, RIGHT);
       b.step('Face');
       const eyes = [3, 4].map((i) => put('87087', BLACK, x + i, z, h + 3));
       for (const i of [2, 5]) put('3040b', BLACK, x + i, z, h + 3);
-      put('3004', BLACK, x + 3, z + 1, h + 3);
-      put('3039', BLACK, x + 2, z + 2, h + 3, BACK); put('3040b', BLACK, x + 4, z + 2, h + 3, BACK);
-      hole = put('3062b', BLACK, x + 5, z + 2, h + 3); put('6141', BLACK, x + 5, z + 3, h + 3); put('54200', BLACK, x + 5, z + 3, h + 4, BACK);
+      put('3005', BLACK, x + 3, z + 1, h + 3); hole = put('3062b', BLACK, x + 4, z + 1, h + 3);
+      for (const i of [2, 4]) put('3039', BLACK, x + i, z + 2, h + 3, BACK);
       b.step('Still glowing');
       for (const eye of eyes) b.put('98138p0c', WHITE, 0, 0, { on: b.surface(eye, front) });
-      for (const i of [2, 3, 4]) put('3069b', EMBER, x + i, z + 1, h + 6, 1);
-      for (const i of [1, 6]) put('2412b', BLACK, x + i, z + 1, h + 6, 1);
-      put('2412b', BLACK, x + 3, z, h + 6); put('6141', EMBER, x + 5, z + 1, h + 6);
+      for (const i of [1, 2, 3, 5, 6]) put('3069b', EMBER, x + i, z + 1, h + 6, 1);
+      put('6141', EMBER, x + 4, z + 2, h + 6); put('3069b', EMBER, x + 3, z, h + 6);
     });
 
     b.step('Ice cubes');
@@ -129,18 +131,16 @@ export default {
     b.assembly('worried', 'The one who has noticed', () => {
       const [x, z, h] = [3, 5, GRATE + 8];
       b.step('Belly');
-      belly(x, z, h, false, [1, 6]);
+      belly(x, z, h, [1, 6], false);
       b.step('Face');
       const eyes = [3, 4].map((i) => put('87087', BLACK, x + i, z, h + 3));
-      for (const i of [2, 5]) put('3040b', BROWN, x + i, z, h + 3);
-      put('3004', BROWN, x + 3, z + 1, h + 3); put('3010', BROWN, x + 2, z + 2, h + 3);
-      for (const i of [2, 4]) put('3023b', BROWN, x + i, z + 3, h + 3);
-      for (const i of [2, 3, 4, 5]) edge(x + i, z + 3, h + 3, BACK);
+      for (const i of [2, 5]) put('54200', BROWN, x + i, z, h + 3);
       b.step('Back');
       for (const eye of eyes) b.put('98138p07', WHITE, 0, 0, { on: b.surface(eye, front) });
-      for (const k of [1, 2]) put('2431', BROWN, x + 2, z + k, h + 6);
-      for (const i of [1, 6]) put('3069b', BLACK, x + i, z + 1, h + 6, 1);
-      put('2412b', BLACK, x + 3, z, h + 6);
+      back(x, z, h, 4);
+      for (const i of [2, 5]) put('3070b', BROWN, x + i, z + 1, h + 6);
+      put('3069b', BLACK, x + 3, z + 1, h + 6);
+      put('3069b', BLACK, x + 3, z, h + 6);
     });
 
     b.step('The umbrella');
@@ -155,9 +155,11 @@ export default {
     b.step('A flag on a toothpick');
     b.assembly('flag', 'The flag', () => {
       const stick = b.join('30374', LIGHT, isBar, hole, isBarHole, { slide: 30 });
-      let last = b.join('15712', BLACK, isClip, stick, isBar, { slide: 24, turn: 90 });
-      last = b.join('3004', BLUE, nth(isStud, 0), last, isStudHole, { turn: 90 });
-      for (const color of [YELLOW, RED]) last = b.join('3004', color, nth(isStud, 0), last, nth(isStudHole, 1));
+      const clips = [14, 34].map((slide) => b.join('15712', BLACK, isClip, stick, isBar, { slide, turn: 90 }));
+      b.step('Blue, yellow and red');
+      const blue = b.join('3004', BLUE, nth(isStud, 0), clips[0]!, isStudHole, { turn: 90 });
+      const yellow = [0, 1].map((i) => b.join('3005', YELLOW, isStud, blue, nth(isStudHole, i)));
+      b.join('3004', RED, nth(isStud, 0), yellow[0]!, isStudHole, { turn: 270 });
     });
   },
 } satisfies Design;
