@@ -55,7 +55,8 @@ export default {
         put('2412b', SILVER, x + i, 0, GRATE, 1);
         if (x === 6) put('2412b', SILVER, x + i, 2, GRATE, 1);
         if (x + i !== 10) {
-          if (x === 3 || x === 9) put('3069b', LIGHT, x + i, 4, GRATE, 1);
+          if (x === 9) continue; // here stands the umbrella
+          if (x === 3) put('3069b', LIGHT, x + i, 4, GRATE, 1);
           else put('2412b', SILVER, x + i, 4, GRATE, 1);
         }
         if (x !== 3 && x !== 9) put('2412b', SILVER, x + i, 6, GRATE, 1);
@@ -153,8 +154,9 @@ export default {
     b.step('The umbrella');
     b.assembly('umbrella', 'The umbrella', () => {
       b.step('The pole');
-      const feet = [0, 3, 6].map((up) => put('3062b', up ? BROWN : BLACK, 10, 5, GRATE + up));
-      const pole = b.join('3957b', WHITE, isStudHole, feet[2]!, isStud);
+      put('3004', BLACK, 9, 5, GRATE);
+      const feet = [3, 6].map((up) => put('3062b', BROWN, 10, 5, GRATE + up));
+      const pole = b.join('3957b', WHITE, isStudHole, feet[1]!, isStud);
       b.step('The shade');
       const hub = b.join('59900', RED, isBarHole, pole, (c) => c.kind === 'cylinder' && c.gender === 'male', { slide: 38 });
       const shade = b.join('44375b', WHITE, (c) => c.kind === 'cylinder' && c.gender === 'female' && c.position[0] === 0, hub, isStud, { slide: 4 });
