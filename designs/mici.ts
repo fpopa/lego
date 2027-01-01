@@ -27,8 +27,9 @@ export default {
     b.assembly('grill', 'The grill', () => {
       b.step('The bottom of the grill');
       const ember = (x: number) => put('3710', RED, x, 3, 7, 1);
-      put('3832', BLACK, 0, 6, 6); ember(2); ember(5); ember(8); put('3035', DARK, 2, 2, 6);
-      put('3020', BLACK, 10, 6, 6); ember(11); put('3020', BLACK, 10, 2, 6, 1);
+      // The seam behind is at the other end than the one in front, so that no half lies loose.
+      put('3832', BLACK, 4, 6, 6); ember(5); ember(8); put('3035', DARK, 2, 2, 6);
+      ember(11); put('3020', BLACK, 10, 2, 6, 1); ember(2); put('3020', BLACK, 0, 6, 6);
       for (const x of [0, 12]) { put('3001', BLACK, x, 4, 7, 1); put('3020', BLACK, x, 2, 6, 1); }
       for (const x of [0, 12]) put('3001', BLACK, x, 0, 7, 1);
       put('3832', BLACK, 0, 0, 6); put('3020', BLACK, 10, 0, 6);
@@ -36,6 +37,12 @@ export default {
       for (const x of [2, 8]) { put('3633', BLACK, x, 0, 7); put('3010', ORANGE, x, 1, 7); }
       put('2877', DARK, 6, 0, 7);
       for (const x of [2, 4, 6, 8, 10]) put('2877', DARK, x, 7, 7, 2);
+      b.step('Turn it over: four legs');
+      for (const x of [0, 13]) for (const z of [0, 7]) put('3062b', BLACK, x, z, 3);
+      b.step('The lower half of each leg');
+      for (const x of [0, 13]) for (const z of [0, 7]) put('3062b', BLACK, x, z, 0);
+      b.step('A shelf for the mustard');
+      put('3020', BROWN, -3, 3, 5);
       b.step('Embers');
       for (const x of GAPS) {
         for (const z of [3, 4]) put('6141', (x + z) % 3 ? EMBER : GLOW, x, z, 8);
@@ -47,19 +54,19 @@ export default {
       for (const x of BARS) for (const i of [0, 1]) {
         put('2412b', SILVER, x + i, 0, GRATE, 1);
         if (x === 6) put('2412b', SILVER, x + i, 2, GRATE, 1);
-        if (x + i !== 10) put(...(x === 3 || x === 9 ? ['3069b', LIGHT] as const : ['2412b', SILVER] as const), x + i, 4, GRATE, 1);
+        if (x + i !== 10) {
+          if (x === 3 || x === 9) put('3069b', LIGHT, x + i, 4, GRATE, 1);
+          else put('2412b', SILVER, x + i, 4, GRATE, 1);
+        }
         if (x !== 3 && x !== 9) put('2412b', SILVER, x + i, 6, GRATE, 1);
       }
-      b.step('Four legs, and a shelf');
-      for (const x of [0, 13]) for (const z of [0, 7]) put('3062b', BLACK, x, z, 3);
-      for (const x of [0, 13]) for (const z of [0, 7]) put('3062b', BLACK, x, z, 0);
-      put('3020', BROWN, -3, 3, 5);
     });
     b.step('It is getting warm');
     for (const socket of sockets) b.join('6126b', GLOW, isPin, socket, isBarHole, { flip: true, turn: 90 });
 
     b.step('Mustard');
     b.assembly('mustard', 'The mustard', () => {
+      b.step('A bottle with a red tip');
       put('3003', YELLOW, -3, 3, 6); put('3003', YELLOW, -3, 3, 9); put('3022', YELLOW, -3, 3, 12);
       put('18674', WHITE, -3, 3, 13);
       b.put('59900', RED, -2.5, 3.5, { level: 14 });
@@ -145,8 +152,10 @@ export default {
 
     b.step('The umbrella');
     b.assembly('umbrella', 'The umbrella', () => {
+      b.step('The pole');
       const feet = [0, 3, 6].map((up) => put('3062b', up ? BROWN : BLACK, 10, 5, GRATE + up));
       const pole = b.join('3957b', WHITE, isStudHole, feet[2]!, isStud);
+      b.step('The shade');
       const hub = b.join('59900', RED, isBarHole, pole, (c) => c.kind === 'cylinder' && c.gender === 'male', { slide: 38 });
       const shade = b.join('44375b', WHITE, (c) => c.kind === 'cylinder' && c.gender === 'female' && c.position[0] === 0, hub, isStud, { slide: 4 });
       for (const i of [0, 1]) for (const k of [0, 1]) b.put('54200', RED, i, k, { on: b.surface(shade, isStud), turn: i ? RIGHT : LEFT });
@@ -154,6 +163,7 @@ export default {
 
     b.step('A flag on a toothpick');
     b.assembly('flag', 'The flag', () => {
+      b.step('Two clips on a stick');
       const stick = b.join('30374', LIGHT, isBar, hole, isBarHole, { slide: 30 });
       const clips = [14, 34].map((slide) => b.join('15712', BLACK, isClip, stick, isBar, { slide, turn: 90 }));
       b.step('Blue, yellow and red');
