@@ -46,7 +46,7 @@ The country is a quilt, and somebody has to sew the roads into it. A sewing mach
 
 The whale that once sank ships now carries a lighthouse on its back, to bring them home. Its keepers live in its belly: lift the island off to look in.
 
-**571 pieces · 110 steps** · [how it is made, and its weak points](docs/whale.md)
+**575 pieces · 109 steps** · [how it is made, and its weak points](docs/whale.md)
 
 | A whale with a lighthouse | Lift the island off, and there is the keepers' home |
 |---|---|

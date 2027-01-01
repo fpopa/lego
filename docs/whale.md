@@ -1,12 +1,12 @@
 # The White Whale Who Came Home
 
-It passes all five rules. A judge who had not designed it gave it 3.1 of 5, and 2 for finish; the bar is 4.0 with nothing below 3. So it was left aside at first, and the [canal street](street.md) was designed next. Since 2026-12-31 it is among the finished builds, as it was: the owner wanted it there. What would make it better is under [Taking it up again](#taking-it-up-again).
+It passes all five rules. A judge who had not designed it gave its first version, with another floor, 3.1 of 5, and 2 for finish; the bar is 4.0 with nothing below 3. So it was left aside at first, and the [canal street](street.md) was designed next. Since 2026-12-31 it is among the finished builds, as it was: the owner wanted it there. What would make it better is under [Taking it up again](#taking-it-up-again).
 
 ![Six sides](images/whale.jpg)
 
 The whale that once sank ships now carries a lighthouse on its back, to bring them home. Its keepers live in its belly: lift the island off to look in.
 
-571 pieces of 85 kinds, 110 steps, 10 sub-assemblies; 33 cm long, 23 cm high, 21 cm across the flippers. Twelve boxes together have every piece: 10713, 11036, 11040, 11045, 11206, 40904, 60304, 60411 twice, 60442, 60455 and the freight train, 60509. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/whale.ts`; `npm run app -- designs/whale.json --open` shows the steps.
+575 pieces of 85 kinds, 109 steps, 10 sub-assemblies; 33 cm long, 23 cm high, 21 cm across the flippers. Twelve boxes together have every piece: 10713, 11036, 11040, 11045, 11206, 40904, 60304, 60411 twice, 60442, 60455 and the freight train, 60509. All five rules of the checker pass, and nothing is `unknown`. Made by `designs/whale.ts`; `npm run app -- designs/whale.json --open` shows the steps.
 
 ![The home in the belly, with the island off](images/whale-inside.jpg)
 
@@ -31,22 +31,22 @@ The whale that once sank ships now carries a lighthouse on its back, to bring th
 
 ## A floor that holds the walls
 
-`designs/whale-joined.ts` is the same whale with another floor. It stands beside the first one until the owner has chosen between them.
+Since 2027-01-01 the whale has another floor. The first design is kept as `designs/whale-first.ts`, with its build file.
 
-In `designs/whale.ts` no plate crosses from the floor of the home to the walls. So both walls, 26 and 30 pieces, lie loose beside the middle for 15 steps, and the floor is in two halves for five. In the second design, dark plates two studs wide reach from under the floor to under the walls, and a brown plate crosses the middle of the floor. Each wall is joined in the step that begins it, and `--look` names nothing loose.
+In the first one no plate crossed from the floor of the home to the walls. So both walls, 26 and 30 pieces, lay loose beside the middle for 15 steps, and the floor was in two halves for five. Now dark plates two studs wide reach from under the floor to under the walls, and a brown plate crosses the middle of the floor. Each wall is joined in the step that begins it, and `--look` names nothing loose.
 
-| | `whale.ts` | `whale-joined.ts` |
+| | `whale-first.ts` | `whale.ts` |
 |---|---|---|
 | Pieces | 571 | 575 |
 | Steps, of them in the body | 110, 33 | 109, 32 |
-| Lowest edge at the water, near side | Black at the back, dark gray in front | All dark gray |
-| Lowest edge at the water, far side | All black | Black at the back, dark gray in front |
-| White edge above it, near side | Joints after 6 and 12 studs | Joints after 4, 8 and 12 |
+| Lowest edge at the water, on the side of the boat | Black at the back, dark gray in front | All dark gray |
+| Lowest edge at the water, on the other side | All black | Black at the back, dark gray in front |
+| White edge above it, on the side of the boat | Joints after 6 and 12 studs | Joints after 4, 8 and 12 |
 | Floor of the home | Two joints in one line | Three joints, no longer in one line |
 
 Only the two layers of the floor differ. Everything above them is brick for brick the same, and the same twelve boxes have every piece. In the first step eight plates lie side by side; the second step locks them.
 
-**Also tried:** white plates two studs wide on top of the floor, across the same joint. That takes 569 pieces and leaves the outside as it is but for the joints in the white edge on the far side, but the home gets a white strip along both walls. Building the furniture before the walls, with the pieces as they are, mends the floor only: the walls still lie loose for 12 steps.
+**Also tried:** white plates two studs wide on top of the floor, across the same joint. That takes 569 pieces and leaves the outside as it is but for the joints in the white edge on the other side, but the home gets a white strip along both walls. Building the furniture before the walls, with the pieces of the first design, mends the floor only: the walls still lie loose for 12 steps.
 
 ## Taking it up again
 

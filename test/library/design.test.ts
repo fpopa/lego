@@ -9,7 +9,7 @@ import sewing from '../../designs/sewing.ts';
 import street from '../../designs/street.ts';
 import toaster from '../../designs/toaster.ts';
 import tooth, { headAt } from '../../designs/tooth.ts';
-import whaleJoined from '../../designs/whale-joined.ts';
+import whaleFirst from '../../designs/whale-first.ts';
 import whale from '../../designs/whale.ts';
 import { countPieces } from '../../src/catalog/inventory.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
@@ -194,7 +194,7 @@ test('along a line, a wide wall goes on piece by piece, each after what it stand
 });
 
 const catalog = openCatalog();
-test.each([['whale', whale], ['whale-joined', whaleJoined], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)(
+test.each([['whale', whale], ['whale-first', whaleFirst], ['jukebox', jukebox], ['canal', canal], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)(
   'the %s can be built from the boxes, and its file is what the code makes', async (name, design) => {
     const stock = new Stock(countPieces(design.sets, catalog, library).lines);
     const build = runDesign(design, library, stock);
@@ -207,7 +207,7 @@ const five = async (build: Build, lines: ReturnType<typeof countPieces>['lines']
   (await checkBuild(build, library, { inventory: lines })).rules.map((r) => `${r.rule}: ${r.verdict}`);
 const ALL = ['collision: pass', 'connection: pass', 'stability: pass', 'order: pass', 'inventory: pass'];
 
-test.each([['whale', whale], ['whale-joined', whaleJoined], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)('the %s passes all five rules', async (_, design) => {
+test.each([['whale', whale], ['whale-first', whaleFirst], ['sewing', sewing], ['robot', robot], ['tooth', tooth], ['clock', clock], ['toaster', toaster], ['mici', mici]] as const)('the %s passes all five rules', async (_, design) => {
   const { lines } = countPieces(design.sets, catalog, library);
   expect(await five(runDesign(design, library, new Stock(lines)), lines)).toEqual(ALL);
 }, 180_000);

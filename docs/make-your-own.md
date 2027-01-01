@@ -121,7 +121,7 @@ Our own bar is 4.0 of 5 on average with nothing below 3. All seven large builds 
 | [Afraid of the Dark](afraid.md) | 3.41 |
 | [The White Whale Who Came Home](whale.md) | 3.1 |
 
-The Day Shift, The Lodger and Afraid of the Dark were mended after that and not judged again. The three small builds were not judged. The judges were AI agents: no person has judged any of them that way.
+The Day Shift, The Lodger and Afraid of the Dark were mended after that and not judged again. Nor was the whale, which got another floor. The three small builds were not judged. The judges were AI agents: no person has judged any of them that way.
 
 ## 6. Put it into the app
 
