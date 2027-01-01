@@ -107,6 +107,8 @@ summary::after { content: ''; width: 7px; height: 7px; border: solid; border-wid
 @media (min-width: 761px) {
   .spread:is(:first-child, .alone, :nth-child(even):last-child) { grid-column: 1 / -1; grid-template: 1fr auto / minmax(0, 40fr) minmax(0, 60fr); align-items: center; min-height: calc(100dvh - 92px); padding: 0 0 36px var(--side); }
   .spread:is(:first-child, .alone, :nth-child(even):last-child) .words { padding-bottom: 24px; }
+  /* The picture reaches 9vw into the words' column. Its edge is empty, but not all of that: a wide model began under the ends of the lines. */
+  .spread:is(:first-child, .alone, :nth-child(even):last-child) .lead { margin-right: 6.5vw; }
   .spread:is(:first-child, .alone, :nth-child(even):last-child) .build { grid-area: 1 / 2 / 3 / 3; width: calc(100% + 9vw); max-height: calc(100dvh - 100px); margin-left: -9vw; object-fit: contain; }
   .spread:not(:first-child, .alone, :nth-child(even):last-child) { grid-template-rows: auto 1fr auto; padding: 56px var(--side) 36px; }
 }
