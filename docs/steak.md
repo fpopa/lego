@@ -6,7 +6,7 @@ A T-bone steak and two mushrooms took the grill for a beach. The steak is half a
 
 190 pieces of 54 kinds, 49 steps, five sub-assemblies. Five boxes: 10698, 10713, 11036, 31010 and 40904. All five rules of the checker pass and nothing is `unknown`, and nothing lies loose for long while it is built. Made by `designs/steak.ts`; `npm run app -- designs/steak.json --open` shows the steps.
 
-It is not on the showcase page: `"website": false` in its `about.json`.
+It is among the finished builds and on the showcase page, as `builds/well-done`.
 
 ## What can be done with it
 
