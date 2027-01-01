@@ -165,9 +165,28 @@ function body(b: Builder): void {
   const plates = (level: number, runs: readonly Run[]): void => void course(b, level, layer(runs), C, { x: FROM, tries: 200, kinds: PLATES });
 
   b.step('Floor of the home');
-  for (const x of [2, 10]) b.put('3035', DARK, x, 2, { level: 1 });
-  plates(1, [['D..', 3, 4, 17]]);
-  plates(2, [['WB', 3, 4, 15], ['WH', 3, 16, 17], ['D', 2, 2, 3]]);
+  // In the front half the plates are two wide, so that the outer ones reach from under the floor to under the walls.
+  b.put('3035', DARK, 2, 2, { level: 1 });
+  for (const [x, z] of [[10, 1], [14, 1], [14, 5]] as const) b.put('3020', DARK, x, z, { level: 1 });
+  b.put('3795', WHITE, 10, 3, { level: 1 });
+  for (const [x, z] of [[16, 3], [10, 5], [12, 5]] as const) b.put('3022', DARK, x, z, { level: 1 });
+  b.step('Floor of the home');
+  b.put('3020', DARK, 2, 2, { level: 2, turn: 1 });
+  for (const x of [4, 10]) b.put('3795', BROWN, x, 2, { level: 2 });
+  // No joint above the one at x 10 in this row: it ties the two halves.
+  for (const x of [4, 13]) b.put('3021', BROWN, x, 4, { level: 2 });
+  b.put('3795', BROWN, 7, 4, { level: 2 });
+  b.put('3021', 14, 16, 2, { level: 2, turn: 1 });
+  b.put('3023b', 0, 16, 5, { level: 2 });
+  for (const z of [1, 6]) {
+    b.step('Foot of a flank');
+    if (z === 1) b.put('3666', DARK, 4, z, { level: 1 });
+    else for (const x of [4, 7]) b.put('3623', 0, x, z, { level: 1 });
+    for (const x of [4, 8, 12]) b.put('3710', WHITE, x, z, { level: 2 });
+    b.put('3023b', WHITE, 16, z, { level: 2 });
+  }
+  // `whale-first.ts` has these two in the walls. Kept back, they leave every brick above as it was there.
+  b.stock.hold('3666', WHITE, 2);
 
   b.step('Furniture');
   home(b);

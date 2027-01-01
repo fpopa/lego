@@ -151,7 +151,7 @@ The command with all rules but the inventory, in seconds, on this project's Mac 
 |---|---:|---:|---:|
 | `examples/cottage.json`, 49 pieces in 15 steps | 0.9 | 0.3 | |
 | A wall of 505 bricks in 51 steps | 4 | 1 | 2 |
-| `designs/whale.json`, 571 pieces in 110 steps, 10 assemblies | 13 | 3 | |
+| `designs/whale-first.json`, 571 pieces in 110 steps, 10 assemblies | 13 | 3 | |
 | Two rough whales on one floor, 704 pieces in 79 steps | 18 | 2 | 3 |
 | The same with an arm that is `unknown` | 28 | 7 | 14 |
 | Two canal houses on one floor, 928 pieces in 78 steps | 14 to 22 | 2 to 4 | 7 to 9 |

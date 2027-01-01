@@ -18,7 +18,7 @@ priv const STREET_DONE: [u32; 1] = [3560u32]
 
 // The whale, from the start of its shot: the page it opens on, the clicks on Next, and when the pieces of each are in.
 // Then the cut to the 3D view, and the turn from and to.
-priv const WHALE_PAGE: [u32; 1] = [84u32]
+priv const WHALE_PAGE: [u32; 1] = [83u32]
 priv const WHALE_CLICK: [u32; 3] = [450u32, 950u32, 1450u32]
 priv const WHALE_IN: [u32; 3] = [780u32, 1280u32, 1900u32]
 priv const WHALE_TURN: [u32; 3] = [2250u32, 2350u32, 4450u32]

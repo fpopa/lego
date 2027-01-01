@@ -29,5 +29,6 @@
     "Four studs hold the island, on a smooth rim, so that it lifts off again."
   ],
   "afterwards": "Take the lighthouse by its foot and lift the island off: below it is the keepers' home. To move the whale, hold it by its base, not by its body or its flippers. The checks look at it standing still, and say nothing about lifting it.",
-  "judged": 3.1
+  "judged": 3.1,
+  "changedSinceJudged": true
 }
