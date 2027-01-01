@@ -9,7 +9,7 @@ It shows what this project is. The first page is short, to be taken in within a 
 
 | Page | What is on it |
 |---|---|
-| `/` | Every build with its picture, one sentence and its number of pieces, and the ways to its instructions, its 3D view and its page. About 460 words with nine builds: keep it near that |
+| `/` | Every build with its picture, one sentence and its number of pieces, and the ways to its instructions, its 3D view and its page. About 480 words with ten builds: keep it near that |
 | `/builds/<name>/` | The story, more pictures, how it grows, its colors, the boxes to open. `steps` below it is the viewer |
 | `/sets/` | A list of the sets, without pictures of them, and all of their pieces on one table, where a build lights up what it takes |
 | `/how/` | The five steps in full, the five rules each broken on purpose, a build as it grows |

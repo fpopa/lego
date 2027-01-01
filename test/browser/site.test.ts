@@ -39,8 +39,8 @@ it('has every file of every build', () => {
   }
 });
 
-it('has nine builds, the whale first, and nothing of the one that is kept off', () => {
-  expect(builds.length).toBe(9);
+it('has ten builds, the whale first, and nothing of the one that is kept off', () => {
+  expect(builds.length).toBe(10);
   const cards = [...read('index.html').matchAll(/<li id="([\w-]+)" style/g)].map((m) => m[1]!);
   expect(cards[0]).toBe('whale');
   expect([...cards].sort()).toEqual(builds);

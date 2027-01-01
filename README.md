@@ -8,9 +8,9 @@
 
 **[See the builds on the web: lego.filippopa.com](https://lego.filippopa.com)** · [Start on your own computer](#start) · [Make one from your own sets](docs/make-your-own.md) · [Get in touch](#get-in-touch)
 
-## Nine builds so far
+## Ten builds so far
 
-Four of the large ones use only pieces from the same 14 sets, and two others share 15. The three small ones need one, two and three boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions. So is a tenth, [The Day Shift](docs/day-shift.md), a theater with a sky that turns: whether the sky has room to turn with real bricks is calculated only.
+Four of the large ones use only pieces from the same 14 sets, and two others share 15. The four small ones need one, two, three and five boxes. Each passes all five [checks](#how-it-works), and is in the app with its instructions. So is an eleventh, [The Day Shift](docs/day-shift.md), a theater with a sky that turns: whether the sky has room to turn with real bricks is calculated only.
 
 ### Number Five and a Half
 
@@ -102,6 +102,16 @@ The toaster has gone off. One slice is wide awake. The other has pulled up the s
 |---|---|
 | ![A blue toaster with two slices of bread; the one at the back stands up with wide open eyes, the one in front has its eyes closed](builds/five-more-minutes/cover.jpg) | ![The same toaster, now with both slices awake](docs/images/small/toaster-awake.jpg) |
 
+### Well Done
+
+A steak and two mushrooms took the grill for a beach. The steak is half asleep and has not turned over yet. The big mushroom has just noticed.
+
+**190 pieces · 49 steps · five boxes: 10698, 10713, 11036, 31010 and 40904** · [how it is made, and its weak points](docs/steak.md)
+
+| Sunbathing on a grill | The one who has noticed |
+|---|---|
+| ![A T-bone steak with half-closed eyes leans back on a black grill, beside a small white mushroom and a big one with wide open eyes under its cap](builds/well-done/cover.jpg) | ![The same grill without the steak: the big mushroom looks out from under its cap](builds/well-done/picture-2.jpg) |
+
 ## The sets they are made from
 
 Ordinary sets, most of them small. These are the 14 of the first large builds. The other builds also use five that are not in the list: 10698, 11198, 31010, 60447 and 60491. Every build was designed as if it were the only one, so two at once may run out of pieces.
@@ -166,7 +176,7 @@ Looking around, building and checking cost nothing and need no account.
 
 ## Make your own
 
-Four of the large builds here need only the 14 sets above. The Lodger and Afraid of the Dark need [15 sets](docs/lodger.md), and the small ones 10698 or 31010 as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
+Four of the large builds here need only the 14 sets above. The Lodger and Afraid of the Dark need [15 sets](docs/lodger.md), and the small ones 10698, 31010 or both as well. Yours need a design of their own, and for that you need an AI agent. **[Make a build from your own sets](docs/make-your-own.md)** goes through it from an empty folder to a new build in the app. With it come the two briefs that worked here, to give to your own agent: one for the [designer](docs/briefs/designer.md), one for the [judge](docs/briefs/judge.md).
 
 Tried with two other sets, 10698 and 31058, it gave [a robot that sat down in a meadow](docs/make-your-own.md), 129 pieces, in ten minutes. The large builds took about four hours each.
 

@@ -1,6 +1,6 @@
 # Well Done
 
-**The first version, kept for the record.** In the app, [a steak and mushrooms](steak.md) have taken its place on the same grill.
+**The first version, kept for the record.** In the app and on the showcase page, [a steak and mushrooms](steak.md) have taken its place on the same grill.
 
 ![Six sides](images/small/mici.jpg)
 
@@ -8,7 +8,7 @@ Mici, also called mititei, are small Romanian sausages without a skin: minced me
 
 213 pieces of 58 kinds, 53 steps, seven sub-assemblies. Seven boxes: 10698, 10713, 11036, 31010, 40904, 60304 and 60447. All five rules of the checker pass and nothing is `unknown`. Made by `designs/mici.ts`; `npm run app -- designs/mici.json --open` shows the steps.
 
-It is not on the showcase page yet: `"website": false` in its `about.json`.
+It is neither in the app nor on the showcase page.
 
 ## What can be done with it
 
