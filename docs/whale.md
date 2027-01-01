@@ -29,6 +29,25 @@ The whale that once sank ships now carries a lighthouse on its back, to bring th
 - The checker looks at a build at rest. Lifting the whale by its body or its flippers was not tested: move it by its base.
 - Both figures wear the same rescue uniform, the only one in the boxes.
 
+## A floor that holds the walls
+
+`designs/whale-joined.ts` is the same whale with another floor. It stands beside the first one until the owner has chosen between them.
+
+In `designs/whale.ts` no plate crosses from the floor of the home to the walls. So both walls, 26 and 30 pieces, lie loose beside the middle for 15 steps, and the floor is in two halves for five. In the second design, dark plates two studs wide reach from under the floor to under the walls, and a brown plate crosses the middle of the floor. Each wall is joined in the step that begins it, and `--look` names nothing loose.
+
+| | `whale.ts` | `whale-joined.ts` |
+|---|---|---|
+| Pieces | 571 | 575 |
+| Steps, of them in the body | 110, 33 | 109, 32 |
+| Lowest edge at the water, near side | Black at the back, dark gray in front | All dark gray |
+| Lowest edge at the water, far side | All black | Black at the back, dark gray in front |
+| White edge above it, near side | Joints after 6 and 12 studs | Joints after 4, 8 and 12 |
+| Floor of the home | Two joints in one line | Three joints, no longer in one line |
+
+Only the two layers of the floor differ. Everything above them is brick for brick the same, and the same twelve boxes have every piece. In the first step eight plates lie side by side; the second step locks them.
+
+**Also tried:** white plates two studs wide on top of the floor, across the same joint. That takes 569 pieces and leaves the outside as it is but for the joints in the white edge on the far side, but the home gets a white strip along both walls. Building the furniture before the walls, with the pieces as they are, mends the floor only: the walls still lie loose for 12 steps.
+
 ## Taking it up again
 
 `designs/whale-low.ts` is a second shape, without sea, island or room: its stand-ins use pieces that are not in the boxes, and it has only been checked for collisions.
