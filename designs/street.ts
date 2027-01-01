@@ -43,6 +43,9 @@ const GLASS = 'VYB';
 /** Without the large ones, of which the white ones are kept for the floors. */
 const SMALL = PLATES.filter((k) => !['3020', '3021', '3034', '3795'].includes(k.part));
 
+/** The step that starts a house of two plates. */
+const FIRST_BRICK = 'Ground floor, and the first brick';
+
 /** Every house is six deep: a front two bricks thick, a room, and an open back. */
 const DEEP = 6;
 
@@ -236,8 +239,10 @@ function warehouse(b: Builder, x: number): void {
 /** The pizzeria: wide and low, with a straight cornice and a pizza in the window. The cook plays the piano upstairs. */
 function pizzeria(b: Builder, x: number): void {
   const THICK = Array.from({ length: 4 }, () => 'oo....oo');
-  b.step('Ground floor');
+  b.step(FIRST_BRICK);
   floor8(b, x, 0, GRAY);
+  // The first brick of the wall holds the two plates together.
+  b.put('3004', 191, x, 1, { level: 1, turn: 1 });
   b.step('Oven');
   b.put('6182', GRAY, x + 1, 4, { level: 1 });
   for (const level of [1, 4]) b.put('3010', RED, x + 1, 3, { level });
@@ -257,7 +262,8 @@ function pizzeria(b: Builder, x: number): void {
   b.put('14769p15', TAN, 0, 0, { on: b.surface(show, near) });
   b.put('3622', 191, x + 1, 1, { level: 1 });
   b.put('98138p0a', NOUGAT, x + 1, 1);
-  for (const level of [1, 4, 7]) storey(b, x, level, '....o..o', 'o', { left: '.ooooo', thick: 'right' });
+  for (const [part, k, z, turn] of [['3004', 4, 0, 1], ['3004', 7, 0, 1], ['3001', 6, 2, 1], ['3622', 0, 3, 1]] as const) b.put(part, 191, x + k, z, { level: 1, turn });
+  for (const level of [4, 7]) storey(b, x, level, '....o..o', 'o', { left: '.ooooo', thick: 'right' });
   door(b, post, '3021', TURQUOISE, [['3069b', TURQUOISE, 0, 0], ['6141', SILVER, 0, 1], ['3070b', BLACK, 0, 2], ['3069b', TURQUOISE, 1, 1, 1]]);
   b.step('Living room');
   for (const k of [0, 4]) b.put('3710', WHITE, x + k, 0, { level: 10 });
@@ -454,8 +460,10 @@ function painter(b: Builder, x: number): void {
   const free = b.stock.hold('3010', PINK, 2);
   // The single bricks beside the tulip: so many for each of its rows.
   const single = [1, 1, 3].map((n) => b.stock.hold('3005', PINK, n));
-  b.step('Ground floor');
+  b.step(FIRST_BRICK);
   floor8(b, x, 0, GRAY);
+  // The first brick of the wall holds the two plates together.
+  b.put('3010', PINK, x, 0, { level: 1, turn: 1 });
   b.step('Kitchen');
   // A stove with two hot plates and a pan; a table and a stool.
   b.put('3003', BLACK, x + 4, 3, { level: 1 });
@@ -476,8 +484,7 @@ function painter(b: Builder, x: number): void {
   };
   across(1);
   for (const k of [3, 5]) b.put('98283', GRAY, x + k, 0, { level: 1 });
-  b.put('3004', PINK, x + 7, 0, { level: 1, turn: 1 });
-  storey(b, x, 1, 'p..SSSSp', 'p', { thick: 'left', right: 'SSSSpp', back: 'p...pppp' });
+  for (const [part, k, z, turn] of [['3004', 7, 0, 1], ['3004', 4, 1, 0], ['3005', 6, 1, 0], ['3010', 1, 2, 1], ['3004', 0, 4, 1], ['3004', 7, 4, 1]] as const) b.put(part, PINK, x + k, z, { level: 1, turn });
   b.step('Kitchen window');
   for (const level of [1, 4, 7]) {
     b.put('3004', 226, x + 3, 2, { level });
@@ -672,6 +679,8 @@ export default {
   description: 'Four houses on a canal, and a fifth that is on no map.',
   sets: SETS,
   perStep: 7,
+  // Both plates, then the brick across them: otherwise the step shows a plate pushed in from below.
+  along: { [FIRST_BRICK]: ([, y]) => -y },
   design(b: Builder) {
     quay(b);
     life(b);

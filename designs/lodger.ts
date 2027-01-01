@@ -45,10 +45,17 @@ interface Fitting {
   readonly x: number; readonly z: number; readonly wide: number; readonly deep: number; readonly from: number; readonly high: number; readonly make?: (level: number) => void;
 }
 
-function walls(b: Builder, floor: number, color: string, fittings: readonly Fitting[]): void {
+/** With `first`, the lowest course is these bricks, and the first of them goes on before the fittings. */
+function walls(b: Builder, floor: number, color: string, fittings: readonly Fitting[], first?: readonly Laid[]): void {
   const { at, courses } = FLOORS[floor]!;
+  const lay = ([part, x, z, turn = 0, tint]: Laid): void => { b.put(part, tint ?? (C[color] as number), x, z, { level: at, turn }); };
+  if (first) lay(first[0]!);
   for (let i = 0; i < courses; i++) {
     for (const f of fittings) if (f.from === i && !f.hangs) f.make?.(at + 3 * i);
+    if (i === 0 && first) {
+      first.slice(1).forEach(lay);
+      continue;
+    }
     course(b, at + 3 * i, plan((x, z) => {
       const wall = wallAt(x, z);
       if (!wall || fittings.some((f) => x >= f.x && x < f.x + f.wide && z >= f.z && z < f.z + f.deep && i >= f.from && i < f.from + f.high)) return '.';
@@ -333,6 +340,12 @@ function sittingRoom(b: Builder): void {
   b.put('4032a', GREEN, 12, 4);
 }
 
+/** The long one ties the edge at the back, on which the flowers stand, to the rest of the floor. */
+const BEDROOM_FIRST: readonly Laid[] = [
+  ['3001', 3, 8], ['3004', 0, 0, 0, WHITE], ['3004', 14, 0, 0, WHITE], ['3004', 0, 1, 0, WHITE], ['3004', 14, 1, 0, WHITE], ['2456', 0, 2, 1], ['3001', 14, 2, 1], ['3003', 14, 6],
+  ['3004', 0, 8, 0, WHITE], ['3004', 2, 8, 1], ['3004', 7, 8, 1], ['3004', 8, 8], ['3010', 10, 8], ['3004', 14, 8, 1, WHITE], ['3004', 15, 8, 1, WHITE], ['3004', 0, 9, 0, WHITE], ['3004', 12, 9],
+];
+
 function bedroom(b: Builder): void {
   walls(b, 2, 'A', [
     ...[0, 15].flatMap((x): Fitting[] => [{ x: x === 0 ? 0 : 14, z: 4, wide: 2, deep: 2, from: 1, high: 3, make: (level) => {
@@ -346,7 +359,7 @@ function bedroom(b: Builder): void {
     } }]),
     small(b, 13, WHITE), small(b, 3, WHITE), flowerBox(b, 8, [['33291', GILT], ['6141', LIME], ['33291', GILT], ['6141', LIME]]),
     { x: 8, z: 8, wide: 4, deep: 2, from: 1, high: 3, make: (level) => { b.put('60598', WHITE, 8, 8, { level, turn: 2 }); } },
-  ]);
+  ], BEDROOM_FIRST);
   const floor = 39;
   b.step('A balcony');
   b.put('3633', BLACK, 6, -2, { level: floor - 1 });

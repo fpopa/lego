@@ -113,7 +113,8 @@ function gilt(b: Builder): void {
   for (const x of [4, 5, 8, 9]) b.put('54200', BROWN, x, 13, { level: 4, turn: 2 });
   for (const level of [4, 7]) for (const x of [3, 10]) b.put('30136', 484, x, level === 4 ? 10 : 9, { level, turn: 1 });
   course(b, 4, ['OOOOOOOO', '.OOOOOO.', '.OOOOOO.', 'OOYYYYOO'], C, at);
-  course(b, 7, ['.OOOOOO.', '.OOOOOO.', 'OOOOOOOO', 'OOYYYYOO'], C, at);
+  // First the brick that the lower log at the right hangs from: with the rest in place and a red foot on the floor, the log finds no way in.
+  for (const [part, color, x, z] of [['3003', GILT, 9, 11], ['2456', GILT, 4, 9], ['3003', GILT, 3, 11], ['3010', GILT, 5, 11], ['3010', CREAM, 5, 12]] as const) b.put(part, color, x, z, { level: 7 });
   b.step('Its mouth is open');
   for (const [x, turn] of [[3, 3], [9, 1]] as const) b.put('3039', GILT, x, 9, { level: 10, turn });
   course(b, 10, ['..OOOO..', '..OOOO..', 'OOOOOOOO', 'OOOKKOOO'], C, at);
@@ -134,7 +135,8 @@ function gilt(b: Builder): void {
 function red(b: Builder): void {
   b.step('And a low red one that is all teeth');
   const at = { x: 12, z: 9 };
-  course(b, 1, ['..........', ...rows(3, 'RRRRRRRRRR'), '.RR....RR.'], C, at);
+  // One brick of this layer, at the right, came with the floor.
+  for (const [part, x, z, turn] of [['3009', 12, 10, 0], ['3002', 18, 10, 1], ['2456', 12, 11, 0], ['3004', 13, 13, 0], ['3004', 19, 13, 0]] as const) b.put(part, RED, x, z, { level: 1, turn });
   for (const x of [13, 14, 19, 20]) b.put('6141', YELLOW, x, 13, { level: 4 });
   course(b, 4, [...rows(2, 'RRRRRRRRRR'), 'KRRRRRRRRW', 'WKWKWKWKWK'], C, at);
   course(b, 7, [...rows(2, 'RRRRRRRRRR'), 'WRRRRRRRRK', 'KWKWKWKWKW'], C, at);
@@ -155,47 +157,60 @@ function red(b: Builder): void {
   }
 }
 
-/** Gray boards around a rug of two large plates. Tiles cross every joint, and leave studs only under the bed. */
+/** Steps whose pieces go on along a line, rather than layer by layer. */
+const AT_THE_BACK = 'The floor at the back';
+const RIGHT_EDGE = 'The right edge, and a red foot that holds it';
+const FOOT_END = 'The frame, at the foot, and a fourth hand';
+
+/**
+ * Gray boards around a rug of two large plates. Tiles cross every joint, and leave studs only under the bed.
+ * It grows from the front to the back, and then to both sides, so that no part of it lies loose for long.
+ */
 function floor(b: Builder): void {
   const lay = (part: string, color: number, x: number, z: number, turn = 0, level = 0): void => { b.put(part, color, x, z, { level, turn }); };
   b.step('The floor');
   lay('3020', DARK, 0, 0);
   lay('3022', DARK, 0, 2);
-  lay('3022', TAN, 2, 2);
   lay('3029', DARK, 4, 0);
   lay('3035', DARK, 16, 0);
-  lay('3035', DARK, 0, 4, 1);
   b.step('Boards');
   lay('87079', DARK, 0, 0, 1, 1);
-  lay('87079', DARK, 0, 4, 1, 1);
-  for (const x of [2, 6, 20]) lay('87079', DARK, x, 0, 0, 1);
+  for (const x of [2, 6]) lay('87079', DARK, x, 0, 0, 1);
   lay('2431', DARK, 10, 0, 0, 1);
   for (const [x, z] of [[10, 1], [14, 0]] as const) lay('3070b', DARK, x, z, 0, 1);
   for (const z of [0, 1]) lay('3069b', DARK, 15, z, 0, 1);
   lay('3069b', DARK, 18, 0, 1, 1);
-  lay('87079', LIGHT, 2, 2, 1, 1);
-  lay('87079', DARK, 6, 2, 1, 1);
+  for (const z of [0, 2]) lay('87079', DARK, 20, z, 0, 1);
   lay('3070b', DARK, 10, 3, 0, 1);
-  b.step('The floor goes on');
-  for (const x of [18, 20]) lay('3034', LIGHT, x, 4, 1);
-  for (const z of [4, 6, 8, 10]) lay('3022', DARK, 22, z);
-  for (const z of [2, 4]) lay('87079', DARK, 20, z, 0, 1);
-  for (const z of [6, 8]) lay('87079', DARK, 20, z, 0, 1);
-  lay('87079', DARK, 18, 6, 1, 1);
-  lay('2431', DARK, 19, 2, 1, 1);
-  b.step('The floor at the back');
-  for (const x of [0, 8, 16]) lay('3035', DARK, x, 12);
-  for (const z of [8, 12]) lay('87079', DARK, 0, z, 1, 1);
-  lay('87079', DARK, 22, 11, 1, 1);
-  for (const z of [10, 15]) lay('3069b', DARK, 22, z, 0, 1);
-  for (const z of [6, 10]) lay('87079', LIGHT, 2, z, 1, 1);
-  lay('2431', DARK, 15, 13, 0, 1);
-  for (const x of [10, 11, 12, 21]) lay('3070b', DARK, x, 13, 0, 1);
-  for (const x of [2, 6, 10, 14, 18]) lay('87079', DARK, x, 14, 0, 1);
   b.step('A rug');
   for (const x of [6, 12]) lay('3036', 28, x, 4, 1);
+  lay('87079', DARK, 6, 2, 1, 1);
   for (const x of [15, 17]) lay('2431', DARK, x, 2, 1, 1);
+  b.step(AT_THE_BACK);
+  for (const x of [0, 8, 16]) lay('3035', DARK, x, 12);
   for (const x of [6, 7]) lay('2431', DARK, x, 10, 1, 1);
+  for (const x of [6, 14]) lay('87079', DARK, x, 14, 0, 1);
+  lay('2431', DARK, 15, 13, 0, 1);
+  for (const x of [2, 10, 18]) lay('87079', DARK, x, 14, 0, 1);
+  for (const x of [10, 11, 12, 21]) lay('3070b', DARK, x, 13, 0, 1);
+  lay('3022', DARK, 22, 10);
+  lay('87079', DARK, 22, 11, 1, 1);
+  for (const z of [10, 15]) lay('3069b', DARK, 22, z, 0, 1);
+  b.step('The floor on the left');
+  lay('3022', TAN, 2, 2);
+  lay('3035', DARK, 0, 4, 1);
+  for (const z of [2, 6, 10]) lay('87079', LIGHT, 2, z, 1, 1);
+  for (const z of [4, 8, 12]) lay('87079', DARK, 0, z, 1, 1);
+  b.step('The floor on the right');
+  lay('3034', LIGHT, 18, 4, 1);
+  lay('2431', DARK, 19, 2, 1, 1);
+  lay('87079', DARK, 18, 6, 1, 1);
+  b.step(RIGHT_EDGE);
+  lay('3034', LIGHT, 20, 4, 1);
+  for (const z of [4, 6, 8]) lay('3022', DARK, 22, z);
+  for (const z of [4, 6, 8]) lay('87079', DARK, 20, z, 0, 1);
+  // Of the one with the teeth. Nothing else joins the edge to the floor.
+  lay('3002', RED, 20, 10, 1, 1);
 }
 
 /** A lantern on a white foot, and what the monsters have found under the bed. */
@@ -223,12 +238,13 @@ const BACK = '.OO....OO..RR....RR.';
 
 function bed(b: Builder): void {
   // Hollow in the middle, where the horns and the nightcap need the room. Under the mattress long plates cross every joint.
-  const hidden: Palette = { h: [NOUGAT, RED, AZURE, BLUE] };
-  const edge = (hands: string, back: boolean, title: string): void => {
-    b.step(title);
+  // The last hand at the front holds the foot end as well, and goes on together with it.
+  const LAST = 19;
+  const edge = (hands: string, back: boolean): void => {
     const [outer, inner, low] = back ? [13, 12, 12] : [2, 3, 2];
     for (const { index, 0: run } of hands.matchAll(/LL|PP|OO|RR|\.{2,}/g)) {
       const x = 2 + index;
+      if (!back && x === LAST) continue;
       if (run.length === 4) {
         b.put('3010', BROWN, x, outer, { level: BED });
         b.put('3010', NOUGAT, x, inner, { level: BED });
@@ -243,18 +259,27 @@ function bed(b: Builder): void {
     }
     // The first bricks of the mattress cross the joints, and carry half of the bottom.
     for (const x of [4, 12]) b.put('3035', GREEN, x, back ? 8 : 4, { level: BED + 3 });
-    for (const [part, x] of [['3001', 3], ['2456', 7], ['2456', 13], ['3003', 19]] as const) b.put(part, WHITE, x, back ? 11 : 3, { level: BED + 4 });
+    for (const [part, x] of [['3001', 3], ['2456', 7], ['2456', 13], ['3003', LAST]] as const) if (back || x !== LAST) b.put(part, WHITE, x, back ? 11 : 3, { level: BED + 4 });
   };
-  for (const [title, outer, inner] of [['The frame, at the head', 2, 3], ['The frame, at the foot', 21, 20]] as const) {
-    b.step(title);
+  const frame = (outer: number, inner: number): void => {
     for (const [part, z] of [['3004', 2], ['3010', 4], ['3010', 8], ['3004', 12]] as const) b.put(part, BROWN, outer, z, { level: BED, turn: 1 });
-    course(b, BED, rows(8, 'h'), hidden, { x: inner, z: 4 });
+    for (const [z, color] of [[4, AZURE], [8, NOUGAT]] as const) b.put('3010', color, inner, z, { level: BED, turn: 1 });
     b.put('3020', BLACK, Math.min(outer, inner), 5, { level: BED + 3, turn: 1 });
     b.put('3022', BLACK, Math.min(outer, inner), 9, { level: BED + 3 });
     for (const z of [2, 11]) b.put('3623', BLACK, outer, z, { level: BED + 3, turn: 1 });
-  }
-  edge(FRONT, false, 'Four hands that hold it');
-  edge(BACK, true, 'Four more hands');
+  };
+  b.step('The frame, at the head');
+  frame(2, 3);
+  b.step('Three hands that hold it');
+  edge(FRONT, false);
+  // Only now: laid out before the hands, it would lie loose until the last of them.
+  b.step(FOOT_END);
+  b.put('3003', PINK, LAST, 2, { level: BED });
+  b.put('3023b', AZURE, 20, 3, { level: BED + 3, turn: 1 });
+  frame(21, 20);
+  b.put('3003', WHITE, LAST, 3, { level: BED + 4 });
+  b.step('Four more hands');
+  edge(BACK, true);
   b.step('Claws');
   for (const [hands, z] of [[FRONT, 2], [BACK, 13]] as const) {
     [...hands].forEach((c, i) => {
@@ -326,6 +351,13 @@ export default {
   description: 'There are monsters under the bed. Four hold it up and one keeps the lamp on, because of what is up there.',
   sets: SETS,
   perStep: 8,
+  along: {
+    // The plates first, then what lies across them: otherwise the steps show plates pushed in from below.
+    ...Object.fromEntries(['A rug', 'The floor on the left', 'The floor on the right'].map((title) => [title, ([, y]) => -y])),
+    [AT_THE_BACK]: ([x]) => x,
+    [RIGHT_EDGE]: ([, , z]) => z,
+    [FOOT_END]: ([, , z]) => z,
+  },
   design(b: Builder) {
     floor(b);
     lamp(b);
