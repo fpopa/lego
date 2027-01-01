@@ -127,7 +127,7 @@ it('ships neither the checker, nor what it knows of connections, nor the validat
   expect(ours).toContain('src/app/main.ts');
   expect(ours.filter((f) => /checker|connections|format\/build/.test(f))).toEqual([]);
   expect(new Set(exported.inScripts.viewer.filter((f) => f.includes('node_modules')).map((f) => f.split('node_modules/')[1]!.split('/')[0]))).toEqual(new Set(['three']));
-  expect([...exported.inScripts.visits].sort()).toEqual(['site/posthog.ts', 'site/visits.ts']);
+  expect([...exported.inScripts.visits].sort()).toEqual(['site/country.ts', 'site/posthog.ts', 'site/visits.ts']);
   expect([...exported.inScripts.choose].sort()).toEqual(['site/choice.ts', 'site/choose.ts']);
 });
 
@@ -261,6 +261,22 @@ it.each(['/', `/builds/${builds[0]}/steps`, '/no/such/page'])('counts a visit of
   expect(events.map((e) => [e.event, e.properties['$pathname'], e.properties['$cookieless_mode']])).toEqual([['$pageview', path, true]]);
   expect(asked.filter((url) => url.startsWith(HOST))).toHaveLength(1);
   expect(await kept()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+it.each<[string, Parameters<typeof openOnline>[1], object]>([
+  ['with its country', {}, { $geoip_country_code: 'RO', $geoip_country_name: 'Romania' }],
+  ['without a country that is not known', { country: 'XX' }, {}],
+  ['without a country when that cannot be had', { country: 'fails' }, {}],
+  ['without a country when no answer comes', { country: 'silent' }, {}],
+])('counts a visit and its links %s', async (_, how, country) => {
+  const { page, errors, sent } = await openOnline('/', how);
+  await page.evaluate(() => addEventListener('click', (e) => e.preventDefault()));
+  await page.$eval(`a[href="${REPO}"]`, (a) => (a as HTMLElement).click());
+  await page.waitForFunction(async () => (await (globalThis as unknown as { sentBodies: () => Promise<unknown[]> }).sentBodies()).length >= 2, { timeout: 30_000, polling: 200 });
+  const geo = (await sent()).map((e) => [e.event, Object.fromEntries(Object.entries(e.properties).filter(([name]) => name.startsWith('$geoip') || name === '$ip'))]);
+  expect(new Map(geo as [string, object][])).toEqual(new Map([['$pageview', country], ['link opened', country]]));
+  expect(geo).toHaveLength(2);
   expect(errors).toEqual([]);
 });
 

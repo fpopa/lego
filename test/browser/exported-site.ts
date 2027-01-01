@@ -15,6 +15,7 @@ import { HOST } from '../../site/posthog.ts';
 import { serveSite } from '../../site/serve.ts';
 import { FIRST, LATER } from '../../site/sets.ts';
 import { ADDRESS, LEAD, REPO } from '../../site/settings.ts';
+import worker from '../../site/worker.ts';
 import { openCatalog } from '../../src/catalog/open.ts';
 import { openLibrary } from '../../src/data/folder.ts';
 import { launchChrome } from '../../src/headless/chrome.ts';
@@ -81,9 +82,9 @@ export interface Sent {
 
 /**
  * Opens a page as if it were online at `host`, for somebody whose browser does not say that a program drives it: PostHog does not
- * count those. Every request is answered here, and what slips past ends at a proxy that is not there, so nothing reaches PostHog.
+ * count those. `country` is where Cloudflare says they are. Every request is answered here, and what slips past ends at a proxy that is not there, so nothing reaches PostHog.
  */
-export async function openOnline(path: string, { host = new URL(ADDRESS).host, posthog = 'answers' }: { host?: string; posthog?: 'answers' | 'blocked' | 'silent' } = {}): Promise<{ page: Page; asked: string[]; errors: string[]; sent: () => Promise<Sent[]>; kept: () => Promise<number> }> {
+export async function openOnline(path: string, { host = new URL(ADDRESS).host, posthog = 'answers', country = 'RO' }: { host?: string; country?: 'RO' | 'XX' | 'fails' | 'silent'; posthog?: 'answers' | 'blocked' | 'silent' } = {}): Promise<{ page: Page; asked: string[]; errors: string[]; sent: () => Promise<Sent[]>; kept: () => Promise<number> }> {
   const context = await browser.createBrowserContext({ proxyServer: 'http://127.0.0.1:9' });
   const page = await context.newPage();
   const [asked, errors]: [string[], string[]] = [[], []];
@@ -106,6 +107,12 @@ export async function openOnline(path: string, { host = new URL(ADDRESS).host, p
     const url = new URL(request.url());
     if (/^(?:data|blob):$/.test(url.protocol)) return request.continue();
     asked.push(url.href);
+    if (url.host === host && url.pathname === '/country') {
+      if (country === 'silent') return;
+      if (country === 'fails') return request.respond({ status: 429, body: 'Too many requests' });
+      const answer = await worker.fetch(Object.assign(new Request(url), { cf: { country } }), { ASSETS: { fetch } });
+      return request.respond({ status: answer.status, headers: Object.fromEntries(answer.headers), body: await answer.text() });
+    }
     if (url.host === host) {
       const file = await fetch(address + url.pathname);
       const headers = Object.fromEntries([...file.headers].filter(([name]) => !/^content-(?:encoding|length)$/.test(name)));
