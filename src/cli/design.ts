@@ -12,8 +12,9 @@ import { openMemory } from '../data/memory.ts';
 import { runDesign, type Design } from '../design/design.ts';
 import { Live, type Trouble } from '../design/live.ts';
 import { Stock } from '../design/stock.ts';
-import { flattenBuild, type Build } from '../format/build.ts';
+import { flattenBuild, type Build, type PlacedPart } from '../format/build.ts';
 import { encodePng } from '../headless/png.ts';
+import { looseParts } from '../look/loose.ts';
 import { lookAt } from '../look/measures.ts';
 import { drawMarks } from '../look/picture.ts';
 import { Model } from '../look/view.ts';
@@ -35,7 +36,8 @@ const rules = values.rules?.split(',') as RuleName[] | undefined;
 if (path === undefined || rules?.some((r) => !RULES.includes(r))) {
   console.error(`Usage: npm run design -- designs/<name>.ts [--rules ${RULES.join(',')}] [--sketch] [--look]
   --sketch   does not look at the pieces while they are placed, for a rough model that is only for looks
-  --look     also lists narrow gaps, plain walls and bare studs, with pictures in out/ that mark them; it never fails a build`);
+  --look     also lists narrow gaps, plain walls and bare studs, with pictures in out/ that mark them,
+             and what lies loose beside the rest for several steps; it never fails a build`);
   process.exit(2);
 }
 const { default: design } = (await import(pathToFileURL(resolve(path)).href)) as { default: Design };
@@ -78,7 +80,10 @@ for (const rule of report.rules) {
   if (rule.rule === 'inventory') for (const a of rule.accepted) console.log(`  accepted: ${a.message}`);
 }
 if (settled && settled.passedOver > 0) console.log(`placed loosely, and not sound: ${settled.passedOver}. The rules above count them all the same`);
-if (values.look) tellLooks();
+if (values.look) {
+  tellLooks();
+  tellLoose();
+}
 process.exitCode = failed ? 1 : 0;
 
 /** A design that stops half way has no build yet, but the line where it stopped, and what was wrong before. */
@@ -127,14 +132,31 @@ function tellLooks(): void {
     }
     console.log(`${measure.title}: ${measure.spots.length === 0 ? 'none' : `${measure.spots.length} ${measure.spots.length === 1 ? 'place' : 'places'}, marked in ${file}`}`);
     measure.spots.slice(0, LOOKED_AT).forEach((spot, i) => {
-      const named = spot.pieces.slice(0, 3).map((n) => {
-        const p = model.pieces[n]!;
-        // The line that places it and the one that called it: more of them would drown the list.
-        const line = live?.lineOf(p.path)?.split(', ').slice(0, 2).join(', ');
-        return `${p.path} (${p.part} in ${p.color}${line === undefined ? '' : `, ${line}`})`;
-      });
-      const more = spot.pieces.length - named.length;
-      console.log(`  ${i + 1}. ${Math.round(spot.size)} ${measure.unit}, ${spot.note}; seen from ${[...spot.marks.keys()].join(', ')}: ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`);
+      console.log(`  ${i + 1}. ${Math.round(spot.size)} ${measure.unit}, ${spot.note}; seen from ${[...spot.marks.keys()].join(', ')}: ${named(spot.pieces.map((n) => model.pieces[n]!))}`);
     });
   }
+}
+
+/** Also for the eye: a floor laid out in parts is fine, half a model that waits for the other half is not. */
+function tellLoose(): void {
+  const loose = looseParts(build, library, kept.memory);
+  console.log(`Loose beside the rest: ${loose.length === 0 ? 'none' : `${loose.length} ${loose.length === 1 ? 'place' : 'places'}. They can slide apart on the table until something joins them`}`);
+  loose.slice(0, LOOKED_AT).forEach(({ assembly, from, to, pieces: parts, others, joinedBy }, i) => {
+    const where = `${assembly === undefined ? 'steps' : `assembly "${assembly}", steps`} ${from + 1} to ${to + 1}`;
+    const what = parts.length === 1 ? '1 piece lies' : `${parts.length} pieces lie`;
+    const advice = joinedBy
+      ? `Joined in step ${to + 2} by ${named([joinedBy])}: place that sooner, or these later`
+      : 'Nothing in this assembly joins them';
+    console.log(`  ${i + 1}. ${where}: ${what} loose beside the other ${others}: ${named(parts)}. ${advice}`);
+  });
+  if (loose.length > LOOKED_AT) console.log(`  and ${loose.length - LOOKED_AT} more`);
+}
+
+/** The first three, each with the line that places it and the one that called it: more would drown the list. */
+function named(parts: readonly PlacedPart[]): string {
+  const names = parts.slice(0, 3).map((p) => {
+    const line = live?.lineOf(p.path)?.split(', ').slice(0, 2).join(', ');
+    return `${p.path} (${p.part} in ${p.color}${line === undefined ? '' : `, ${line}`})`;
+  });
+  return `${names.join(', ')}${parts.length > names.length ? ` and ${parts.length - names.length} more` : ''}`;
 }

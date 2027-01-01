@@ -111,7 +111,7 @@ While the finished build fails, the steps towards it are not looked at, and afte
 Per step, with sub-assemblies built on their own first and then put on as one:
 
 - **Each piece joins something**: what stands, or another piece of the step. The finding says to which step to move it.
-- **Or it lies on the table, and a later step joins it to the rest.** That is how many real booklets start, so it is `accepted`; if it takes longer than the next step, the message says which one, as a hint to join sooner.
+- **Or it lies on the table, and a later step joins it to the rest.** That is how many real booklets start, so it is `accepted`; if it takes longer than the next step, the message says which one, as a hint to join sooner. Whole groups that stay loose for long are listed by [`--look`](designing.md#what-to-look-at).
 - **Each piece has a way in.** It goes straight onto its joint, a peg only along its hole, past everything that is there. The step's pieces may go on in any order that works. The finding names what bars the least blocked way, and the step to move the piece to, or the piece that should wait. Such a move is only suggested after the rule has passed it.
 
 **One turn is allowed on the way in**: straight onto the joint, after coming in from any free side. Straight all the way would refuse what hands do easily, such as a flower on a baseplate far below a lamp that hangs over its edge.

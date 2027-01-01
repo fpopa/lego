@@ -17,12 +17,16 @@ afterEach(() => rmSync(folder, { recursive: true }));
 
 /** Runs a pile of so many 2 x 4 bricks as a design. */
 function run(bricks: number, ...options: string[]): string {
+  return runCode(`for (let i = 0; i < ${bricks}; i++) { b.step('Brick ' + i); b.put('3001', 4, 0, 0, i === 0 ? { level: 0 } : {}); }`, ...options);
+}
+
+function runCode(code: string, ...options: string[]): string {
   const file = join(folder, 'pile.ts');
   writeFileSync(
     file,
     `export default {
       title: 'Pile', description: '', sets: [],
-      design(b) { for (let i = 0; i < ${bricks}; i++) { b.step('Brick ' + i); b.put('3001', 4, 0, 0, i === 0 ? { level: 0 } : {}); } },
+      design(b) { ${code} },
     };`,
   );
   const { stdout, stderr } = spawnSync(process.execPath, [COMMAND, file, ...options], { cwd: folder, encoding: 'utf8', env: { ...process.env, BRICK_DATA_DIR: join(folder, 'data') } });
@@ -54,4 +58,13 @@ it('says with --look what to look at, with pictures, and changes nothing else', 
   expect(looked.startsWith(plain)).toBe(true);
   expect(looked).toMatch(/Plain walls: \d places?, marked in out\/pile-walls\.png\n  1\. \d+ studs squared, Red; seen from .*: \S+ \(3001 in 4, .*pile\.ts:3\)/);
   expect(readFileSync(join(folder, 'out', 'pile-walls.png')).subarray(1, 4).toString()).toBe('PNG');
+}, 60_000);
+
+it('says with --look what lies loose for long, where it is placed, and what joins it', () => {
+  expect(run(5, '--look')).toMatch(/\nLoose beside the rest: none\n$/);
+  const piles = `for (let i = 0; i < 5; i++) { b.step('Layer ' + i); for (const x of [0, 4]) b.put('3001', 4, x, 0, i === 0 ? { level: 0 } : {}); }
+    b.step('Across'); b.put('3034', 4, 0, 0);`;
+  const looked = runCode(piles, '--look');
+  expect(looked).toMatch(/order: pass/);
+  expect(looked).toMatch(/Loose beside the rest: 1 place\. .*\n  1\. steps 1 to 5: 5 pieces lie loose beside the other 5: \S+ \(3001 in 4, .*pile\.ts:3\), .* and 2 more\. Joined in step 6 by \S+ \(3034 in 4, .*pile\.ts:4\)/);
 }, 60_000);
