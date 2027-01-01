@@ -22,6 +22,9 @@ const LEAN: Transform = (() => {
   return { position: [-20, AXIS.there[0] - c * (y + z), AXIS.there[1] - c * (z - y)], rotation: [1, 0, 0, 0, c, c, 0, -c, c] };
 })();
 
+/** Studs to the front. */
+const TO_THE_FRONT = [1, 0, 0, 0, 0, -1, 0, 1, 0] as const;
+
 /** A quarter of a circle each. */
 const QUARTERS = [[1, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, -1, 0, 1, 0, 1, 0, 0], [-1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 0, 1, 0, 1, 0, -1, 0, 0]] as const;
 
@@ -61,11 +64,11 @@ export default {
       }
       b.step('The grate');
       for (const x of BARS) put('3034', LIGHT, x, 0, 10, 1);
-      const free = new Set(['6 0', '9 0', '0 2', '1 2', '3 4', '4 4', '12 2', '13 2']);
-      const plain = new Set(['3 2', '4 2', '0 4', '1 4', '6 4', '7 4', '9 4', '12 4']);
+      const free = new Set(['6 0', '0 2', '1 2', '3 4', '4 4', '12 2', '13 2']);
+      const plain = new Set(['9 0', '3 2', '4 2', '0 4', '1 4', '6 4', '7 4', '9 4', '12 4']);
       for (const x of BARS) for (const i of [0, 1]) for (const z of [0, 2, 4, 6]) {
         if (free.has(`${x + i} ${z}`)) continue;
-        // Plain under the steak and the big cap: there are only 24 of the others.
+        // Plain under the steak and the big cap, and at one end in front: there are only 24 of the others.
         const hidden = plain.has(`${x + i} ${z}`);
         put(hidden ? '3069b' : '2412b', hidden ? LIGHT : SILVER, x + i, z, GRATE, 1);
       }
@@ -130,34 +133,39 @@ export default {
       b.assembly('meat', 'The meat', meat, LEAN);
     });
 
-    b.step('Two small ones');
-    for (const [key, x] of [['left', 6], ['right', 9]] as const) {
-      b.assembly(key, 'A small mushroom', () => {
-        const stem = put('3005', WHITE, x, 0, GRATE);
-        const over = (up: number): Transform => ({ position: [stem.position[0], stem.position[1] - up, stem.position[2]], rotation: stem.rotation });
-        // The stud goes into the tube in the middle under the plate. Nobody described that joint: the checker finds it by its shape.
-        b.place('3022', TAN, over(8));
-        b.place('30367c', WHITE, over(8 + 24));
-      });
-    }
+    b.step('A small one');
+    b.assembly('small', 'The small mushroom', () => {
+      const over = (up: number): Transform => ({ position: [130, -GRATE * 8 - up, 20], rotation: IDENTITY });
+      put('15573', LIGHT, 6, 0, GRATE, 1); // holds on two studs, and has the one in the middle that the stem needs
+      b.place('59900', WHITE, over(32));
+      b.place('18674', WHITE, over(40));
+      b.place('14769', WHITE, over(48));
+    });
     b.step('The mushroom that has noticed');
     b.assembly('mushroom', 'The big mushroom', () => {
       const [x, z] = [12, 2];
-      const at = (up: number): Vec3 => [(x + 1) * 20, -(GRATE + 7) * 8 - up, (z + 1) * 20];
-      b.step('The stem, and two eyes');
+      /** Where the cap begins: two plates above the round stem, so that the face is not in its shadow. */
+      const cap = GRATE + 9;
+      const at = (up: number): Vec3 => [(x + 1) * 20, -cap * 8 - up, (z + 1) * 20];
+      b.step('The stem');
       put('3941', WHITE, x, z, GRATE);
-      const eyes = [0, 1].map((i) => put('36841', WHITE, x + i, z, GRATE + 3));
+      const brackets = [0, 1].map((i) => put('36841', WHITE, x + i, z, GRATE + 3));
       for (const i of [0, 1]) put('36841', WHITE, x + i, z + 1, GRATE + 3, BACK);
       put('3941', WHITE, x, z, GRATE + 4);
-      for (const eye of eyes) b.put('98138p07', WHITE, 0, 0, { on: b.surface(eye, front) });
+      for (const i of [0, 1]) put('3023b', TAN, x + i, z, GRATE + 7, 1);
+      put('3022', TAN, x, z, GRATE + 8);
+      b.step('Two eyes, a plate further out than the brackets');
+      const [left, , ahead] = brackets[0].position;
+      const middle = brackets[0].position[1] + 10;
+      b.place('3023b', WHITE, { position: [left + 10, middle, ahead - 22], rotation: TO_THE_FRONT });
+      for (const i of [0, 1]) b.place('98138p07', WHITE, { position: [left + i * 20, middle, ahead - 30], rotation: TO_THE_FRONT });
       b.step('The cap');
-      put('22888', WHITE, x - 3, z - 3, GRATE + 7); put('22888', WHITE, x - 3, z + 1, GRATE + 7, BACK);
-      put('3003', WHITE, x, z, GRATE + 8);
+      put('22888', WHITE, x - 3, z - 3, cap); put('22888', WHITE, x - 3, z + 1, cap, BACK);
+      put('3003', WHITE, x, z, cap + 1);
       for (const rotation of QUARTERS) b.place('5651', WHITE, { position: at(32), rotation });
       b.step('Round on top');
-      put('3022', BLACK, x, z, GRATE + 11);
+      put('3022', TAN, x, z, cap + 4); // seen through the hole in the dish
       b.place('44375b', WHITE, { position: at(48), rotation: QUARTERS[0] });
-      put('14769', WHITE, x, z, GRATE + 13);
     });
   },
 } satisfies Design;

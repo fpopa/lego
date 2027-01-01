@@ -1,32 +1,32 @@
 {
-  "build": "38468a8643a233a3b9cf8b3292cfa84304cce45f3e2dce84751806eb74404215",
-  "pictures": "e1a61bd2c8a4ee4e4b25e19ea96254abba40afe4ac1a8696b525c888e694af36",
+  "build": "dae5289d696a4be4ae8d4c2aacc69d1280a76c523107485742892b5a37d0ca19",
+  "pictures": "4c71c14ddcccde1b73e069b5946bedd089334f8bfabc685657ed12d9b607c35f",
   "checked": "2027-01-01",
   "rules": [
     {
       "rule": "collision",
       "verdict": "pass",
-      "summary": "188 pieces, 870 pairs close enough to touch"
+      "summary": "190 pieces, 881 pairs close enough to touch"
     },
     {
       "rule": "connection",
       "verdict": "pass",
-      "summary": "188 pieces in 1 group: 239 pairs joined by described connections, 2 by shape, 0 undecided; 0 pieces have no described connections"
+      "summary": "190 pieces in 1 group: 245 pairs joined by described connections, 0 by shape, 0 undecided; 0 pieces have no described connections"
     },
     {
       "rule": "stability",
       "verdict": "pass",
-      "summary": "188 pieces, about 142.1 g; 47 stages of building looked at"
+      "summary": "190 pieces, about 141.26 g; 49 stages of building looked at"
     },
     {
       "rule": "order",
       "verdict": "pass",
-      "summary": "47 steps, 6 assemblies built on their own"
+      "summary": "49 steps, 5 assemblies built on their own"
     },
     {
       "rule": "inventory",
       "verdict": "pass",
-      "summary": "188 pieces of 53 kinds needed, 0 missing"
+      "summary": "190 pieces of 54 kinds needed, 0 missing"
     }
   ],
   "sets": [

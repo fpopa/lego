@@ -1,13 +1,13 @@
 {
-  "story": "A steak and three mushrooms took the grill for a beach. The steak is half asleep and has not turned over yet. The biggest mushroom has just noticed.",
+  "story": "A steak and two mushrooms took the grill for a beach. The steak is half asleep and has not turned over yet. The big mushroom has just noticed.",
   "short": "A steak sunbathes on a grill. The mushroom beside it has just noticed.",
   "page": "#b9d48f",
-  "side": { "angle": 8, "height": 16 },
+  "side": { "angle": -4, "height": 16 },
   "pictures": [
     { "side": { "angle": 192, "height": 10 }, "caption": "Red in front, well done behind. It leans on a black stand, and nobody has told it." },
-    { "side": { "angle": 22, "height": 6 }, "caption": "The one who has noticed looks out from under its cap. The two small ones have no idea.", "leaveOut": ["steak"] },
+    { "side": { "angle": 22, "height": 6 }, "caption": "The one who has noticed looks out from under its cap. The small one has no idea.", "leaveOut": ["steak"] },
     { "side": { "angle": 0, "height": 42 }, "caption": "A T-bone from above: the bone is its brow and its nose." },
-    { "side": { "angle": 24, "height": 34 }, "caption": "Everybody is off the grill: embers under the bars, four flames, and the slope that the steak leans on.", "leaveOut": ["steak", "mushroom", "left", "right"] }
+    { "side": { "angle": 24, "height": 34 }, "caption": "Everybody is off the grill: embers under the bars, four flames, and the slope that the steak leans on.", "leaveOut": ["steak", "mushroom", "small"] }
   ],
   "techniques": [
     "The steak is built upright, brick on brick, so its face is smooth. Then it leans back by two clicks of one hinge.",
