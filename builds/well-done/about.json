@@ -1,0 +1,19 @@
+{
+  "story": "Mici (say “meech”) are small Romanian sausages without a skin, grilled and eaten with mustard. These three took the grill for a beach. One has fallen asleep, and one has just noticed.",
+  "short": "Three small Romanian sausages sunbathe on a grill. One has just noticed.",
+  "page": "#f3d9a4",
+  "side": { "angle": -20, "height": 16 },
+  "pictures": [
+    { "side": { "angle": 158, "height": 18 }, "caption": "The one who noticed stands on four ice cubes. They will not last." },
+    { "side": { "angle": -12, "height": 34 }, "caption": "With the other two off the grill: sunglasses, and mustard, which is muștar in Romanian.", "leaveOut": ["asleep", "worried", "umbrella", "flag"] },
+    { "side": { "angle": 30, "height": 14 }, "caption": "Asleep since noon. The flag of Romania is on a stick, as in a snack at a party.", "leaveOut": ["umbrella", "worried"] },
+    { "side": { "angle": -20, "height": 38 }, "caption": "All three are off the grill, or grătar: embers under the bars, four flames, and the ice.", "leaveOut": ["cool", "asleep", "worried", "umbrella", "flag"] }
+  ],
+  "techniques": [
+    "Each of the three is built on its own and lifts off. The black strips under its belly are the marks of the grill.",
+    "Slopes above and slopes upside down below make the bodies nearly round without one round piece.",
+    "The flag is built sideways: three colors of bricks lie on their sides, and two clips hold them on the stick."
+  ],
+  "afterwards": "Lift one off and turn it over, as one does with mici. Then look whether it is done.",
+  "website": false
+}
